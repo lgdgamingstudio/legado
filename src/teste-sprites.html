@@ -331,7 +331,8 @@ window.iniciarJogo = () => {
   const NOMES = Object.keys(PERSONAGENS).filter(c => SPRITES[c]);
 
   const BARRA_MAX = 100;
-  const GANHO = { acertar: 2.5, apanhar: 1.5, defender: 4, bloqueioCerto: 8 };   // acertar/apanhar = x dano
+  // acertar/apanhar = x dano · bloqueioCerto = 1º golpe bloqueado no tempo · bloqueioSeguido = os seguintes
+  const GANHO = { acertar: 2.5, apanhar: 1.5, defender: 4, bloqueioCerto: 20, bloqueioSeguido: 5 };
   // bloqueio certo: apertar defesa até 0,2 s antes do golpe chegar. Depois de um bloqueio certo,
   // os golpes que chegam em seguida (até 0,35 s um do outro) também são bloqueados
   const JANELA_BLOQUEIO = 0.2, GUARDA_CERTA = 0.35;
@@ -371,6 +372,8 @@ window.iniciarJogo = () => {
       chaoY: 690,                    // linha do chão na imagem original (areia da frente)
       luz: { mul: [1.07, 1.02, 0.88], soma: [10, 6, -4], sat: 1.08 },   // sol do meio-dia, quente
       sombra: 'rgba(70,45,20,0.38)', // sombra no chão (areia)
+      // sol: posição na imagem original; brilha de tempos em tempos (cada 'cada' s, dura 'dura' s)
+      sol: { x: 486, y: 80, r: 60, cada: 6, dura: 1.4 },
     },
     'treino': { nome: 'Sala de treino', img: null, luz: null, sombra: null },
   };
@@ -649,9 +652,17 @@ window.iniciarJogo = () => {
       if (certo) {
         // bloqueio certo: sem dano, ganha barra e fica uns instantes "na guarda" (pega a sequência
         // de golpes seguidos do especial sem precisar acertar o tempo de cada um)
+        // pontos pra barra: o 1º bloqueio no tempo vale mais; os golpes seguidos (na guarda) valem menos
+        const seguido = jogo.t < this.guardaAte;
+        const pts = seguido ? GANHO.bloqueioSeguido : GANHO.bloqueioCerto;
         this.tDefesa = -9; this.guardaAte = jogo.t + GUARDA_CERTA;
+        // golpes seguidos somam no mesmo número (+20 → +25 → +30) em vez de empilhar textos
+        const tx = jogo.textos.find(t => t.dono === this && t.t < 0.9);
+        if (tx) { tx.total += pts; tx.txt = `+${tx.total} BARRA`; tx.t = Math.min(tx.t, 0.2); }
+        else jogo.textos.push({ dono: this, total: pts, x: this.x, y: CHAO + this.y - 340, txt: `+${pts} BARRA`, cor: '#6ff2ff', t: 0, grande: true });
+        this.barraBrilho = 0.5;
         this.set(this.tem('defesa-agachado') && this.controlado && tecla.baixo ? 'defesa-agachado' : 'defesa', true);
-        this.empurrao = 18; this.ganhar(GANHO.bloqueioCerto);
+        this.empurrao = 18; this.ganhar(pts);
         jogo.faiscas.push({ x: this.x - this.dir * 40, y: CHAO + this.y - 230, t: 0 });
         jogo.mensagem('BLOQUEIO CERTO!', '#6ff2ff'); return;
       }
@@ -793,7 +804,7 @@ window.iniciarJogo = () => {
   // ---------- estado do jogo ----------
   const jogo = {
     lenta: false, pausa: false, caixas: false, defende: false, infinita: false, tremer: 0, superDe: null,
-    projeteis: [], faiscas: [], t: 0,   // t = tempo de jogo (pausa e câmera lenta contam)
+    projeteis: [], faiscas: [], textos: [], t: 0,   // t = tempo de jogo (pausa e câmera lenta contam)
     msg: '', msgCor: '#fff', msgT: 0,
     mensagem(t, c) { this.msg = t; this.msgCor = c; this.msgT = 0.9; },
   };
@@ -902,6 +913,33 @@ window.iniciarJogo = () => {
   }
 
   // ---------- desenho ----------
+  // brilho do sol: de tempos em tempos cresce um clarão com raios girando e some
+  function brilhoSol(sol, x, y, s) {
+    const t = (performance.now() / 1000) % sol.cada;
+    if (t > sol.dura) return;
+    const p = t / sol.dura, forca = Math.sin(Math.PI * p);      // sobe e desce
+    const r = sol.r * s;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(x, y, r * 0.3, x, y, r * (2.2 + 1.2 * forca));
+    g.addColorStop(0, `rgba(255,250,220,${0.75 * forca})`);
+    g.addColorStop(0.35, `rgba(255,230,150,${0.35 * forca})`);
+    g.addColorStop(1, 'rgba(255,220,120,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r * (2.2 + 1.2 * forca), 0, Math.PI * 2); ctx.fill();
+    // raios finos girando devagar
+    ctx.translate(x, y); ctx.rotate(p * 0.6);
+    for (let k = 0; k < 12; k++) {
+      ctx.rotate(Math.PI / 6);
+      const len = r * (2.6 + (k % 2 ? 0.8 : 1.6) * forca);
+      const gr = ctx.createLinearGradient(0, 0, len, 0);
+      gr.addColorStop(0, `rgba(255,248,210,${0.5 * forca})`); gr.addColorStop(1, 'rgba(255,240,180,0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.moveTo(r * 0.6, -r * 0.08); ctx.lineTo(len, 0); ctx.lineTo(r * 0.6, r * 0.08); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function cenario() {
     const c = CENARIOS[cenarioAtual];
     const im = c.imagem;
@@ -912,6 +950,7 @@ window.iniciarJogo = () => {
       let top = CHAO - c.chaoY * s;
       top = Math.min(0, Math.max(H - h, top));
       ctx.drawImage(im, (W - w) / 2, top, w, h);
+      if (c.sol) brilhoSol(c.sol, (W - w) / 2 + c.sol.x * s, top + c.sol.y * s, s);
       return;
     }
     const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -941,6 +980,12 @@ window.iniciarJogo = () => {
       ctx.fillRect(inverter ? x + L - w : x, y, w, 14);
       ctx.fillStyle = '#fff'; ctx.fillRect(x + L / 2 - 1, y - 2, 2, 18);      // marca da metade
       ctx.strokeStyle = '#cfa8ff'; ctx.lineWidth = 2; ctx.strokeRect(x, y, L, 14);
+      // ganhou barra no bloqueio certo: contorno azul-claro brilhando
+      if (p.barraBrilho > 0) {
+        ctx.save(); ctx.shadowColor = '#6ff2ff'; ctx.shadowBlur = 18;
+        ctx.strokeStyle = `rgba(111,242,255,${Math.min(1, p.barraBrilho * 2)})`; ctx.lineWidth = 4;
+        ctx.strokeRect(x - 2, y - 2, L + 4, 18); ctx.restore();
+      }
       ctx.font = 'bold 14px system-ui'; ctx.textAlign = inverter ? 'right' : 'left';
       ctx.fillStyle = cheia ? '#f0d8ff' : meia ? '#c99bff' : '#7a6a90';
       ctx.fillText(cheia ? 'SUPER PRONTO!' : meia ? 'ESPECIAL' : 'BARRA', inverter ? x + L : x, y + 32);
@@ -979,6 +1024,9 @@ window.iniciarJogo = () => {
     if (jogo.msgT > 0) {
       ctx.globalAlpha = Math.min(1, jogo.msgT * 2);
       ctx.fillStyle = jogo.msgCor; ctx.font = 'bold 64px system-ui';
+      // contorno escuro: dá pra ler em cima do céu claro do cenário
+      ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(10,10,30,.85)'; ctx.lineJoin = 'round';
+      ctx.strokeText(jogo.msg, W / 2, 250);
       ctx.fillText(jogo.msg, W / 2, 250);
       ctx.globalAlpha = 1;
     }
@@ -1047,6 +1095,9 @@ window.iniciarJogo = () => {
       jogo.t += dt;
       for (const fa of jogo.faiscas) fa.t += dt;
       jogo.faiscas = jogo.faiscas.filter(fa => fa.t < 0.3);
+      for (const tx of jogo.textos) tx.t += dt;
+      jogo.textos = jogo.textos.filter(tx => tx.t < 1);
+      for (const p of [p1, p2]) if (p.barraBrilho > 0) p.barraBrilho -= dt;
     }
     ctx.save();
     if (jogo.tremer > 0) ctx.translate((Math.random() - .5) * 12, (Math.random() - .5) * 8);
@@ -1059,6 +1110,15 @@ window.iniciarJogo = () => {
     for (const p of ordem) p.desenhar();
     desenharProjeteis();
     // bloqueio certo: anel azul-claro que abre no ponto do golpe
+    // pontos que sobem do lutador (ex.: +20 BARRA no bloqueio certo)
+    for (const tx of jogo.textos) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, (1 - tx.t) * 2.5);
+      ctx.font = `bold ${tx.grande ? 34 : 24}px system-ui`; ctx.textAlign = 'center';
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,20,40,.85)'; ctx.fillStyle = tx.cor;
+      const y = tx.y - 60 * tx.t;
+      ctx.strokeText(tx.txt, tx.x, y); ctx.fillText(tx.txt, tx.x, y);
+      ctx.restore();
+    }
     for (const fa of jogo.faiscas) {
       const p = fa.t / 0.3;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -1111,7 +1171,7 @@ window.iniciarJogo = () => {
   const bLenta = document.getElementById('bLenta'), bPausa = document.getElementById('bPausa');
   const bCaixas = document.getElementById('bCaixas'), bDefende = document.getElementById('bDefende');
   function alternar(chave, botao) { jogo[chave] = !jogo[chave]; botao.classList.toggle('on', jogo[chave]); }
-  function reiniciar() { p1.reset(); p2.reset(); jogo.msgT = 0; jogo.superDe = null; jogo.projeteis = []; }
+  function reiniciar() { p1.reset(); p2.reset(); jogo.msgT = 0; jogo.superDe = null; jogo.projeteis = []; jogo.textos = []; }
   const bInfinita = document.getElementById('bInfinita');
   bInfinita.onclick = () => alternar('infinita', bInfinita);
   bLenta.onclick = () => alternar('lenta', bLenta);
