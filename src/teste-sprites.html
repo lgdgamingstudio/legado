@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <!-- adicionado à Tela de Início, abre sem as barras do navegador (iPhone e Android) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -86,6 +86,23 @@
                      column-gap:14px; }
   body.cheia #jogo canvas { border:0; border-radius:0; }
   body.cheia #girar { display:none !important; }
+  /* deitado: a luta preenche a tela inteira e os controles ficam por cima das laterais do cenário
+     (o jogo deixa os lutadores só no meio, longe dos botões) */
+  @media (orientation: landscape) {
+    body.cheia #jogo { display:block; padding:0; }
+    body.cheia #jogo canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+    body.cheia #ladoEsq, body.cheia #ladoDir { position:absolute; z-index:1; bottom:max(14px, env(safe-area-inset-bottom)); }
+    body.cheia #ladoEsq { left:max(18px, env(safe-area-inset-left)); }
+    body.cheia #ladoDir { right:max(18px, env(safe-area-inset-right)); }
+    body.cheia .tq { background:rgba(25,20,40,.55); }
+    body.cheia .tq.esp { background:rgba(80,40,150,.6); }
+    body.cheia .tq.sup { background:rgba(120,55,200,.65); }
+    body.cheia .tq.on { background:rgba(200,180,255,.6); }
+    body.cheia #pad { background:rgba(0,0,0,.25); }
+  }
+  /* sem zoom de toque duplo / pinça em cima do jogo */
+  html { touch-action:manipulation; }
+  body.toque #jogo, body.toque #jogo * { touch-action:none; }
   #dica { position:absolute; left:50%; top:12px; transform:translateX(-50%); z-index:2; max-width:90%; padding:10px 14px;
           background:#2b1f45; border:1px solid var(--acc); border-radius:10px; font-size:13px; text-align:center; }
   #dica.on { display:block; }
@@ -173,7 +190,12 @@ const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala'];
 window.iniciarJogo = () => {
   // ---------- configuração ----------
   const SPRITES = window.LEGADO_SPRITES || {};
-  const W = 1280, H = 720, CHAO = 650;
+  const H = 720, CHAO = 650;
+  // largura do cenário: 1280 (16:9) normalmente; na tela de jogo do celular fica mais larga
+  // pra preencher a tela toda (os controles ficam por cima das laterais, fora da arena)
+  let W = 1280;
+  let ARENA = { esq: 80, dir: W - 80 };   // até onde os lutadores podem ir
+  let M = 40;                             // margem do HUD (desvia do entalhe da câmera)
   const ESCALA = 0.75;              // sprites têm ~400px de altura → ~300px na tela
   const GRAVIDADE = 2600, PULO_VY = -1150;
   const VEL_FRENTE = 260, VEL_TRAS = 200;
@@ -313,7 +335,7 @@ window.iniciarJogo = () => {
       this.reset();
     }
     reset() {
-      this.x = this.x0; this.y = 0; this.vy = 0; this.vx = 0; this.dir = this.dir0;
+      this.x = W / 2 + this.x0; this.y = 0; this.vy = 0; this.vx = 0; this.dir = this.dir0;
       this.hp = 100; this.ko = false; this.demo = false; this.empurrao = 0;
       this.barra = 0; this.flash = 0; this.anim = null;
       this.set('parado', true);
@@ -552,8 +574,19 @@ window.iniciarJogo = () => {
     }
   }
 
-  const p1 = new Lutador('P1', 420, 1, true, NOMES[0]);
-  const p2 = new Lutador('P2', 860, -1, false, NOMES[0]);
+  const p1 = new Lutador('P1', -220, 1, true, NOMES[0]);   // posição = distância do meio
+  const p2 = new Lutador('P2', 220, -1, false, NOMES[0]);
+
+  // tela de jogo: muda a largura do cenário e a área da luta (chamado pelos controles de toque)
+  window.ajustarCena = (largura, esq, dir, margem) => {
+    const antes = W;
+    W = Math.round(largura); cv.width = W; cv.height = H;
+    ARENA = { esq: esq ?? 80, dir: dir ?? W - 80 };
+    M = margem ?? 40;
+    for (const p of [p1, p2]) p.x = Math.max(ARENA.esq, Math.min(ARENA.dir, p.x + (W - antes) / 2));
+  };
+  // os controles podem ter pedido um ajuste antes do jogo carregar
+  if (window.cenaPendente) window.ajustarCena(...window.cenaPendente);
 
   // ---------- estado do jogo ----------
   const jogo = {
@@ -622,7 +655,7 @@ window.iniciarJogo = () => {
       const meio = (p1.x + p2.x) / 2, lado = p1.x < p2.x ? -1 : 1;
       p1.x = meio + lado * min / 2; p2.x = meio - lado * min / 2;
     }
-    for (const p of [p1, p2]) p.x = Math.max(80, Math.min(W - 80, p.x));
+    for (const p of [p1, p2]) p.x = Math.max(ARENA.esq, Math.min(ARENA.dir, p.x));
   }
 
   // ---------- desenho ----------
@@ -652,7 +685,7 @@ window.iniciarJogo = () => {
       ctx.fillStyle = cheia ? '#f0d8ff' : meia ? '#c99bff' : '#7a6a90';
       ctx.fillText(cheia ? 'SUPER PRONTO!' : meia ? 'ESPECIAL' : 'BARRA', inverter ? x + L : x, y + 32);
     };
-    especial(40, p1, false); especial(W - 340, p2, true);
+    especial(M, p1, false); especial(W - 300 - M, p2, true);
     const barra = (x, hp, inverter) => {
       ctx.fillStyle = '#400'; ctx.fillRect(x, 30, 500, 28);
       ctx.fillStyle = hp > 30 ? '#ffd84a' : '#ff5050';
@@ -660,13 +693,13 @@ window.iniciarJogo = () => {
       ctx.fillRect(inverter ? x + 500 - w : x, 30, w, 28);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(x, 30, 500, 28);
     };
-    barra(40, p1.hp, false); barra(W - 540, p2.hp, true);
+    barra(M, p1.hp, false); barra(W - 500 - M, p2.hp, true);
     ctx.font = 'bold 22px system-ui'; ctx.fillStyle = '#fff';
-    ctx.textAlign = 'left';  ctx.fillText(`${p1.pers.nome} (P1)`, 360, 82);
-    ctx.textAlign = 'right'; ctx.fillText(`${p2.pers.nome} (P2)`, W - 360, 82);
+    ctx.textAlign = 'left';  ctx.fillText(`${p1.pers.nome} (P1)`, M + 320, 82);
+    ctx.textAlign = 'right'; ctx.fillText(`${p2.pers.nome} (P2)`, W - M - 320, 82);
     ctx.font = '16px ui-monospace, monospace'; ctx.fillStyle = '#bbb';
-    ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, 40, 128);
-    ctx.textAlign = 'right'; ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - 40, 128);
+    ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, M, 128);
+    ctx.textAlign = 'right'; ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - M, 128);
     ctx.textAlign = 'center';
     const st = [jogo.pausa && 'PAUSADO', jogo.lenta && 'CÂMERA LENTA'].filter(Boolean).join(' · ');
     if (st) { ctx.fillStyle = '#a46bff'; ctx.font = 'bold 20px system-ui'; ctx.fillText(st, W / 2, 50); }
@@ -831,7 +864,49 @@ window.iniciarJogo = () => {
     document.body.classList.toggle('cheia', on);
     bCheia.textContent = on ? '✕ Sair' : '⛶ Tela cheia';
     scrollTo(0, 0);
+    ajustarCena();
   }
+
+  // tela de jogo deitada: o cenário estica pra largura da tela (sem bordas pretas) e a arena
+  // fica entre os controles; fora dela (página normal, em pé) volta pro 16:9 de sempre
+  function cena(...args) {
+    window.cenaPendente = args;
+    window.ajustarCena?.(...args);
+  }
+  function ajustarCena() {
+    requestAnimationFrame(() => {
+      const deitado = innerWidth > innerHeight;
+      if (!document.body.classList.contains('cheia') || !deitado) return cena(1280, 80, 1200, 40);
+      const tela = document.getElementById('tela').getBoundingClientRect();
+      const largura = Math.max(1280, 720 * tela.width / tela.height);
+      // escala da tela (com "contain", sobra borda só em telas mais quadradas que 16:9, ex. iPad)
+      const s = Math.min(tela.width / largura, tela.height / 720);
+      const x0 = tela.left + (tela.width - largura * s) / 2;
+      const paraCena = px => (px - x0) / s;
+      const meioLutador = 90;   // metade da largura de um lutador na cena
+      let esq = paraCena(document.getElementById('ladoEsq').getBoundingClientRect().right) + meioLutador;
+      let dir = paraCena(document.getElementById('ladoDir').getBoundingClientRect().left) - meioLutador;
+      // arena estreita demais (tela pequena): usa a largura toda mesmo
+      if (dir - esq < 560) { esq = 80; dir = largura - 80; }
+      // HUD desvia do entalhe da câmera (safe area) nos dois lados
+      const entalhe = parseFloat(getComputedStyle(document.getElementById('ladoEsq')).left) || 0;
+      const margem = Math.max(40, (entalhe - x0) / s);
+      cena(largura, esq, dir, margem);
+    });
+  }
+  addEventListener('resize', ajustarCena);
+  addEventListener('orientationchange', () => setTimeout(ajustarCena, 300));
+
+  // sem zoom: toque duplo, pinça e clique duplo em cima do jogo
+  const noJogo = e => e.target.closest?.('#jogo');
+  let ultimoToque = 0;
+  document.addEventListener('touchend', e => {
+    const t = Date.now();
+    if (noJogo(e) && !e.target.closest('.cheia, #dica') && t - ultimoToque < 350) e.preventDefault();
+    ultimoToque = t;
+  }, { passive: false });
+  document.addEventListener('dblclick', e => { if (noJogo(e)) e.preventDefault(); }, { passive: false });
+  for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
   function mostrarDica(txt) {
     dica.textContent = txt; dica.classList.add('on');
     clearTimeout(mostrarDica.t); mostrarDica.t = setTimeout(() => dica.classList.remove('on'), 7000);
