@@ -16,3 +16,4 @@ queda=0.97
 levantar=0.70
 vitoria=0.661
 derrota=0.62
+super=2.30

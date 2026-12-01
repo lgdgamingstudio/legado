@@ -1,4 +1,4 @@
-<#
+﻿<#
   LEGADO - recortador de sprite sheets
   Uso:  powershell -ExecutionPolicy Bypass -File ferramentas\recortar-sprites.ps1 -Personagem natsu
 
@@ -93,6 +93,9 @@ public static class LegadoSlicer {
           sr += (p >> 16) & 255; sg += (p >> 8) & 255; sb += p & 255; n++;
         }
     int br = (int)(sr / n), bgc = (int)(sg / n), bb = (int)(sb / n);
+
+    // fundo preto = sheet de especial com efeitos (brilho, fogo, raio): modo proprio
+    if (br + bgc + bb < 45) return ProcessEscuro(px, w, h, prefix, previewPath, scale);
 
     // mascara: o que nao e fundo
     var fg = new bool[w * h];
@@ -208,6 +211,160 @@ public static class LegadoSlicer {
       using (var b = ToBitmap(pv, PW, PH)) b.Save(previewPath, ImageFormat.Png);
     }
     return log.ToString();
+  }
+
+  // ---------- modo fundo preto (especiais com efeitos) ----------
+  // - fundo = preto ligado a borda da imagem (a camisa preta, cercada pelo contorno, fica)
+  // - brilho roxo/branco perto do preto vira semi-transparente (some suave)
+  // - quadros separados por grade (linhas e colunas vazias), nao por pedaco
+  // - ancora = bota (pixels marrons mais baixos), pq o fogo cobre o chao
+  static int MaxC(int p) { return Math.Max((p >> 16) & 255, Math.Max((p >> 8) & 255, p & 255)); }
+
+  static List<int[]> Runs(int[] cnt, int min, int gapMin) {
+    var r = new List<int[]>(); int s = -1, lastOn = -1000;
+    for (int i = 0; i < cnt.Length; i++) {
+      if (cnt[i] >= min) {
+        if (s < 0) s = i;
+        else if (i - lastOn > gapMin) { r.Add(new[] { s, lastOn }); s = i; }
+        lastOn = i;
+      }
+    }
+    if (s >= 0) r.Add(new[] { s, lastOn });
+    return r;
+  }
+
+  static string ProcessEscuro(int[] px, int w, int h, string prefix, string previewPath, double scale) {
+    const int T = 22;
+    var bg = new bool[w * h];
+    var queue = new int[w * h]; int qh = 0, qt = 0;
+    for (int x = 0; x < w; x++) { queue[qt++] = x; queue[qt++] = (h - 1) * w + x; }
+    for (int y = 0; y < h; y++) { queue[qt++] = y * w; queue[qt++] = y * w + w - 1; }
+    int q0 = qt; qt = 0;
+    for (int i = 0; i < q0; i++) { int p = queue[i]; if (!bg[p] && MaxC(px[p]) <= T) { bg[p] = true; queue[qt++] = p; } }
+    while (qh < qt) {
+      int q = queue[qh++]; int x = q % w, y = q / w;
+      for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) {
+        int nx = x + ox, ny = y + oy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        int ni = ny * w + nx;
+        if (!bg[ni] && MaxC(px[ni]) <= T) { bg[ni] = true; queue[qt++] = ni; }
+      }
+    }
+    // buracos pretos fechados (ex.: dentro da curva do dragao): preto puro em area grande vira fundo
+    // (a camisa e o cabelo sao cinza-escuro, mais claros que isso, e ficam)
+    var vis = new bool[w * h];
+    var comp = new List<int>();
+    for (int i = 0; i < px.Length; i++) {
+      if (bg[i] || vis[i] || MaxC(px[i]) > 12) continue;
+      comp.Clear(); qh = 0; qt = 0; queue[qt++] = i; vis[i] = true;
+      while (qh < qt) {
+        int q = queue[qh++]; comp.Add(q); int x = q % w, y = q / w;
+        for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) {
+          int nx = x + ox, ny = y + oy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          int ni = ny * w + nx;
+          if (!bg[ni] && !vis[ni] && MaxC(px[ni]) <= T) { vis[ni] = true; queue[qt++] = ni; }
+        }
+      }
+      if (comp.Count >= 150) foreach (int q in comp) bg[q] = true;
+    }
+
+    // alfa: fundo 0; brilho roxo escuro vira transparente aos poucos
+    var a = new int[w * h];
+    for (int i = 0; i < px.Length; i++) {
+      if (bg[i]) continue;
+      int p = px[i], r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255, m = MaxC(p);
+      bool roxo = b >= r && b > g + 10;
+      a[i] = (roxo && m < 110) ? Math.Max(0, Math.Min(255, (m - T) * 255 / (110 - T))) : 255;
+    }
+
+    // grade: linhas de quadros, depois colunas dentro de cada linha
+    var rowCnt = new int[h];
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (a[y * w + x] > 40 && MaxC(px[y * w + x]) > 60) rowCnt[y]++;
+    // linhas quase vazias (so ponta de fogo encostando) contam como separacao
+    var rows = Runs(rowCnt, 20, 3);
+    rows.RemoveAll(r => r[1] - r[0] < 40);
+    var boxes = new List<int[]>();
+    foreach (var r in rows) {
+      var colCnt = new int[w];
+      for (int y = r[0]; y <= r[1]; y++) for (int x = 0; x < w; x++) if (a[y * w + x] > 40 && MaxC(px[y * w + x]) > 60) colCnt[x]++;
+      var cols = Runs(colCnt, 2, 6);
+      foreach (var c in cols) if (c[1] - c[0] >= 60) boxes.Add(new[] { c[0], r[0], c[1], r[1] });
+    }
+
+    // ancora pela bota em cada quadro
+    int n = boxes.Count; var ax = new int[n]; var ay = new int[n];
+    int L = 0, R = 0, U = 0, D = 0;
+    for (int k = 0; k < n; k++) {
+      var bx = boxes[k]; int foot = -1;
+      for (int y = bx[3]; y >= bx[1] && foot < 0; y--)
+        for (int x = bx[0]; x <= bx[2]; x++) if (Bota(px[y * w + x]) && ContaBota(px, w, x, y) >= 6) { foot = y; break; }
+      long sx = 0; int c = 0;
+      // bota nao achada (ou achou mao/braco bem acima do chao): usa o pe do quadro
+      if (foot < 0 || bx[3] - foot > (bx[3] - bx[1]) / 4) foot = -1;
+      else
+        for (int y = Math.Max(bx[1], foot - 22); y <= foot; y++)
+          for (int x = bx[0]; x <= bx[2]; x++) if (Bota(px[y * w + x])) { sx += x; c++; }
+      if (foot < 0) foot = bx[3] - 6;
+      ax[k] = c > 0 ? (int)(sx / c) : (bx[0] + bx[2]) / 2; ay[k] = foot;
+      L = Math.Max(L, ax[k] - bx[0]); R = Math.Max(R, bx[2] - ax[k]);
+      U = Math.Max(U, foot - bx[1]); D = Math.Max(D, bx[3] - foot);
+    }
+    int W = L + R + 1, H = U + D + 1;
+    int SW = Math.Max(1, (int)Math.Round(W * scale)), SH = Math.Max(1, (int)Math.Round(H * scale));
+    var log = new StringBuilder();
+    log.AppendFormat("{0} frames (fundo preto) | escala {1:0.00} | quadro {2}x{3}", n, scale, SW, SH);
+    var outs = new List<int[]>();
+    for (int k = 0; k < n; k++) {
+      var bx = boxes[k]; var o = new int[W * H];
+      for (int y = bx[1]; y <= bx[3]; y++)
+        for (int x = bx[0]; x <= bx[2]; x++) {
+          int i = y * w + x; if (a[i] == 0) continue;
+          int oy = y - ay[k] + U, ox = x - ax[k] + L;
+          o[oy * W + ox] = (px[i] & 0xFFFFFF) | (a[i] << 24);
+        }
+      using (var b = ToBitmap(o, W, H))
+      using (var sbmp = scale > 1 ? ResizeNearest(b, SW, SH) : Resize(b, SW, SH)) {
+        sbmp.Save(string.Format("{0}_{1:00}.png", prefix, k + 1), ImageFormat.Png);
+        outs.Add(Pixels(sbmp));
+      }
+    }
+    LastW = SW; LastH = SH; LastAX = (int)Math.Round(L * scale); LastAY = (int)Math.Round(U * scale); LastN = n;
+
+    if (n > 0) {
+      int gap = 16, cols = Math.Min(n, 4), lin = (n + cols - 1) / cols;
+      int PW = cols * SW + (cols + 1) * gap, PH = lin * (SH + gap) + gap;
+      var pv = new int[PW * PH];
+      for (int i = 0; i < pv.Length; i++) pv[i] = unchecked((int)0xFF2A2A33);
+      for (int k = 0; k < n; k++) {
+        int ox0 = gap + (k % cols) * (SW + gap), oy0 = gap + (k / cols) * (SH + gap);
+        Blend(pv, PW, outs[k], SW, SH, ox0, oy0);
+        for (int x = ox0; x < ox0 + SW; x++) pv[(oy0 + LastAY) * PW + x] = unchecked((int)0xFFFF3030);
+        for (int y = oy0; y < oy0 + SH; y++) pv[y * PW + ox0 + LastAX] = unchecked((int)0xFF00C8FF);
+      }
+      using (var b = ToBitmap(pv, PW, PH)) b.Save(previewPath, ImageFormat.Png);
+    }
+    return log.ToString();
+  }
+
+  // cor de bota/couro (marrom claro): vermelho > verde > azul, bem menos azul
+  static bool Bota(int p) {
+    int r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+    return r > 90 && g > b && r - b > 45;
+  }
+  static int ContaBota(int[] px, int w, int x0, int y) {
+    int c = 0; for (int x = x0; x < Math.Min(w, x0 + 12); x++) if (Bota(px[y * w + x])) c++; return c;
+  }
+
+  static Bitmap ResizeNearest(Bitmap src, int w, int h) {
+    var dst = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+    using (var g = Graphics.FromImage(dst)) {
+      g.InterpolationMode = InterpolationMode.NearestNeighbor;
+      g.PixelOffsetMode = PixelOffsetMode.Half;
+      g.CompositingMode = CompositingMode.SourceCopy;
+      g.DrawImage(src, new Rectangle(0, 0, w, h), 0, 0, src.Width, src.Height, GraphicsUnit.Pixel);
+    }
+    return dst;
   }
 
   static void Blend(int[] dst, int DW, int[] src, int sw, int sh, int ox, int oy) {

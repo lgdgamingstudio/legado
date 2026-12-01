@@ -98,6 +98,13 @@ window.LEGADO_SPRITES['natsu'] = {
                        "ancoraX":  117,
                        "ancoraY":  399
                    },
+    "super":  {
+                  "frames":  11,
+                  "largura":  1187,
+                  "altura":  612,
+                  "ancoraX":  382,
+                  "ancoraY":  580
+              },
     "vitoria":  {
                     "frames":  4,
                     "largura":  219,

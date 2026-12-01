@@ -28,6 +28,7 @@
 <div id="ajuda">
   <kbd>A</kbd><kbd>D</kbd> andar · <kbd>W</kbd> pular · <kbd>S</kbd> agachar · <kbd>L</kbd> defesa ·
   <kbd>J</kbd> soco fraco · <kbd>U</kbd> soco forte · <kbd>K</kbd> chute fraco · <kbd>I</kbd> chute forte<br>
+  <kbd>O</kbd> especial (meia barra) · <kbd>Espaço</kbd> super Purple Dragon (barra cheia) — a barra enche batendo, apanhando e defendendo<br>
   <kbd>P</kbd> pausar · <kbd>.</kbd> próximo frame (pausado) · <kbd>H</kbd> caixas/âncora · <kbd>R</kbd> reiniciar
 </div>
 
@@ -39,6 +40,7 @@
   <button id="bPausa">Pausar</button>
   <button id="bCaixas">Caixas / âncora</button>
   <button id="bDefende">Boneco P2 defende</button>
+  <button id="bInfinita">Barra infinita</button>
   <button id="bReset">Reiniciar</button>
 </div>
 
@@ -61,10 +63,10 @@
     'andar-tras':  { ms: 90,  loop: true },
     'agachar':     { ms: 45,  segura: true },
     'defesa':      { ms: 50,  segura: true },
-    'soco-fraco':  { ms: [60, 110, 90],        golpe: { frame: 1, dano: 5 } },
-    'soco-forte':  { ms: [110, 90, 170, 140],  golpe: { frame: 2, dano: 12, forte: true } },
-    'chute-fraco': { ms: [60, 120, 90],        golpe: { frame: 1, dano: 6 } },
-    'chute-forte': { ms: [110, 100, 190, 150], golpe: { frame: 2, dano: 14, forte: true } },
+    'soco-fraco':  { ms: [60, 110, 90],        golpe: { frame: 1, dano: 3 } },
+    'soco-forte':  { ms: [110, 90, 170, 140],  golpe: { frame: 2, dano: 6, forte: true } },
+    'chute-fraco': { ms: [60, 120, 90],        golpe: { frame: 1, dano: 3 } },
+    'chute-forte': { ms: [110, 100, 190, 150], golpe: { frame: 2, dano: 7, forte: true } },
     'dano':        { ms: [70, 150, 120] },
     'queda':       { ms: [110, 140, 140, 600], prox: 'levantar' },
     'levantar':    { ms: 150 },
@@ -72,7 +74,16 @@
     'vitoria':     { ms: [180, 180, 180, 1000], segura: true },
     'derrota':     { ms: [300, 1000], segura: true },
     'pular':       { ms: 100 },
+    // meia barra: especial leve (provisório: usa o soco forte + bola de energia até ter sprite próprio)
+    'especial':    { ms: [110, 90, 260, 160], custo: 50, projetil: { frame: 2, dano: 9, vel: 760 } },
+    // barra cheia: Purple Dragon — tela escurece, oponente congela, raio acerta 3x
+    'super':       { ms: [130, 130, 130, 140, 140, 160, 260, 220, 140, 140, 520], custo: 100,
+                     multi: { frames: [8, 9, 10], dano: 8, forte: true }, congela: 8 },
   };
+  // animação sem sprite próprio usa a de outra
+  const ALIAS = { 'especial': 'soco-forte' };
+  const BARRA_MAX = 100;
+  const GANHO = { acertar: 2.5, apanhar: 1.5, defender: 4 };   // acertar/apanhar = x dano
   const LIVRES = ['parado', 'andar-frente', 'andar-tras', 'agachar', 'defesa'];
 
   const cv = document.getElementById('tela');
@@ -102,6 +113,26 @@
     }
   }
   const tem = a => !!META[a];
+  const sprDe = a => tem(a) ? a : ALIAS[a];
+
+  // piscar branco: desenha o sprite numa tela auxiliar e pinta só os pixels dele de branco
+  const aux = document.createElement('canvas');
+  const auxCtx = aux.getContext('2d');
+  function silhuetaBranca(img) {
+    if (aux.width !== img.naturalWidth || aux.height !== img.naturalHeight) {
+      aux.width = img.naturalWidth; aux.height = img.naturalHeight;
+    }
+    auxCtx.globalCompositeOperation = 'source-over';
+    auxCtx.clearRect(0, 0, aux.width, aux.height);
+    auxCtx.drawImage(img, 0, 0);
+    auxCtx.globalCompositeOperation = 'source-atop';
+    auxCtx.fillStyle = '#fff';
+    auxCtx.fillRect(0, 0, aux.width, aux.height);
+    return aux;
+  }
+
+  // projéteis (bola de energia do especial leve)
+  const projeteis = [];
 
   // ---------- lutador ----------
   class Lutador {
@@ -112,26 +143,41 @@
     reset() {
       this.x = this.x0; this.y = 0; this.vy = 0; this.vx = 0; this.dir = this.dir0;
       this.hp = 100; this.ko = false; this.demo = false; this.empurrao = 0;
+      this.barra = 0; this.flash = 0;
       this.set('parado', true);
     }
     set(anim, forcar = false) {
-      if (!tem(anim)) anim = anim === 'ko' ? 'queda' : 'parado';
+      if (!sprDe(anim)) anim = anim === 'ko' ? 'queda' : 'parado';
       if (!forcar && this.anim === anim) return;
-      this.anim = anim; this.f = 0; this.t = 0; this.acertou = false;
+      this.anim = anim; this.f = 0; this.t = 0; this.acertou = false; this.acertos = new Set(); this.lancou = false;
       this.fasePulo = anim === 'pular' ? 'prep' : null;
     }
+    ganhar(v) { this.barra = Math.min(BARRA_MAX, this.barra + v); }
+    // tenta soltar especial/super gastando barra
+    usar(anim) {
+      const custo = ANIM[anim].custo;
+      if (!this.livre || !sprDe(anim)) return false;
+      if (this.barra < custo && !jogo.infinita) { jogo.mensagem('SEM BARRA', '#888'); return false; }
+      if (!jogo.infinita) this.barra -= custo;
+      this.set(anim, true);
+      if (anim === 'super') { jogo.superDe = this; jogo.mensagem('PURPLE DRAGON!', '#c07bff'); jogo.tremer = 0.25; }
+      return true;
+    }
+    get spr() { return sprDe(this.anim); }
     dur(f) { const ms = ANIM[this.anim]?.ms ?? 120; return Array.isArray(ms) ? ms[Math.min(f, ms.length - 1)] : ms; }
-    get n() { return META[this.anim].frames; }
+    get n() { return META[this.spr].frames; }
     get livre() { return LIVRES.includes(this.anim) && !this.demo; }
 
     fim() {
       const cfg = ANIM[this.anim] || {};
       this.demo = false;
+      if (jogo.superDe === this) jogo.superDe = null;
       if (this.anim === 'queda' && this.ko) { this.f = this.n - 1; return; }
       this.set(cfg.prox || 'parado');
     }
 
     passo(dt, outro) {
+      this.flash = Math.max(0, this.flash - dt);
       // empurrão de golpe
       if (this.empurrao) { this.x -= this.dir * this.empurrao * dt * 6; this.empurrao *= Math.max(0, 1 - dt * 6); if (this.empurrao < 1) this.empurrao = 0; }
 
@@ -172,26 +218,42 @@
     }
 
     checarGolpe(outro) {
-      const g = ANIM[this.anim]?.golpe;
-      if (!g || this.acertou || this.f !== g.frame || outro.ko) return;
-      const m = META[this.anim];
+      const cfg = ANIM[this.anim] || {};
+      // especial leve: solta a bola de energia no frame certo
+      const pj = cfg.projetil;
+      if (pj && !this.lancou && this.f === pj.frame) {
+        this.lancou = true;
+        projeteis.push({ x: this.x + this.dir * 150, y: CHAO + this.y - 215, dir: this.dir, vel: pj.vel, dano: pj.dano, dono: this, t: 0 });
+      }
+      if (outro.ko) return;
+      const m = META[this.spr];
       const alcance = (m.largura - m.ancoraX) * ESCALA;
       const dist = (outro.x - this.x) * this.dir;
-      if (dist > 0 && dist <= alcance + 30 && Math.abs(outro.y - this.y) < 150) {
-        this.acertou = true;
-        outro.receber(g, this);
+      const perto = dist > 0 && dist <= alcance + 30 && Math.abs(outro.y - this.y) < 150;
+      const g = cfg.golpe;
+      if (g && !this.acertou && this.f === g.frame && perto) { this.acertou = true; outro.receber(g, this); }
+      // super: acerta uma vez em cada frame da lista (o raio)
+      const mu = cfg.multi;
+      if (mu && mu.frames.includes(this.f) && !this.acertos.has(this.f) && perto) {
+        this.acertos.add(this.f);
+        const ultimo = this.f === mu.frames[mu.frames.length - 1];
+        outro.receber({ dano: mu.dano, forte: ultimo && mu.forte, multi: !ultimo }, this);
       }
     }
 
     receber(g, atacante) {
       if (this.anim === 'defesa') {
-        this.hp = Math.max(1, this.hp - 1); this.empurrao = 25;
+        this.hp = Math.max(1, this.hp - (g.multi !== undefined ? 3 : 1)); this.empurrao = 25;
+        this.ganhar(GANHO.defender);
         jogo.mensagem('DEFENDEU', '#7fd0ff'); return;
       }
       this.hp = Math.max(0, this.hp - g.dano);
-      this.empurrao = g.forte ? 60 : 30;
+      this.flash = 0.22;
+      atacante.ganhar(g.dano * GANHO.acertar);
+      this.ganhar(g.dano * GANHO.apanhar);
+      this.empurrao = g.forte ? 60 : g.multi ? 12 : 30;
       this.demo = false; this.y = 0; this.fasePulo = null;
-      if (g.forte) jogo.tremer = 0.15;
+      if (g.forte || g.multi) jogo.tremer = 0.15;
       if (this.hp === 0) {
         this.ko = true; this.set('queda', true);
         jogo.mensagem('K.O.!', '#ff5050');
@@ -200,13 +262,18 @@
     }
 
     desenhar() {
-      const m = META[this.anim];
-      const img = imgs[this.anim][this.f];
+      const m = META[this.spr];
+      const img = imgs[this.spr][this.f];
       ctx.save();
       ctx.translate(Math.round(this.x), Math.round(CHAO + this.y));
       ctx.scale(this.dir, 1);
       if (img && img.complete && img.naturalWidth) {
-        ctx.drawImage(img, -m.ancoraX * ESCALA, -m.ancoraY * ESCALA, m.largura * ESCALA, m.altura * ESCALA);
+        // levou dano: pisca branco (alterna a cada ~45ms)
+        const branco = this.flash > 0 && Math.floor(this.flash / 0.045) % 2 === 0;
+        const fonte = branco ? silhuetaBranca(img) : img;
+        if (this.anim === 'especial') { ctx.shadowColor = '#b46bff'; ctx.shadowBlur = 30; }
+        ctx.drawImage(fonte, -m.ancoraX * ESCALA, -m.ancoraY * ESCALA, m.largura * ESCALA, m.altura * ESCALA);
+        ctx.shadowBlur = 0;
       }
       if (jogo.caixas) {
         ctx.strokeStyle = 'rgba(0,255,120,.8)'; ctx.lineWidth = 2;
@@ -222,7 +289,7 @@
       // rótulo
       ctx.fillStyle = this.controlado ? '#ffd84a' : '#9ad0ff';
       ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center';
-      ctx.fillText(this.nome, this.x, CHAO + this.y - (m.ancoraY * ESCALA) - 10);
+      ctx.fillText(this.nome, this.x, CHAO + this.y - 330);
     }
   }
 
@@ -231,7 +298,7 @@
 
   // ---------- estado do jogo ----------
   const jogo = {
-    lenta: false, pausa: false, caixas: false, defende: false, tremer: 0,
+    lenta: false, pausa: false, caixas: false, defende: false, infinita: false, tremer: 0, superDe: null,
     msg: '', msgCor: '#fff', msgT: 0,
     mensagem(t, c) { this.msg = t; this.msgCor = c; this.msgT = 0.9; },
   };
@@ -247,6 +314,8 @@
     if (MAPA[k]) { tecla[MAPA[k]] = true; e.preventDefault(); if (p1.demo && LIVRES.includes(p1.anim)) p1.demo = false; }
     if (e.repeat) return;
     if (['soco-fraco', 'soco-forte', 'chute-fraco', 'chute-forte'].includes(MAPA[k]) && p1.livre && p1.anim !== 'agachar') p1.set(MAPA[k], true);
+    if (k === 'o') { e.preventDefault(); p1.usar('especial'); }
+    if (k === ' ') { e.preventDefault(); p1.usar('super'); }
     if (MAPA[k] === 'cima' && p1.livre) {
       p1.vx = tecla.dir ? VEL_FRENTE : tecla.esq ? -VEL_FRENTE : 0;
       p1.set('pular', true);
@@ -297,7 +366,53 @@
     for (let x = 0; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CHAO); ctx.stroke(); }
   }
 
+  // ---------- projéteis ----------
+  function passoProjeteis(dt) {
+    for (let i = projeteis.length - 1; i >= 0; i--) {
+      const p = projeteis[i];
+      p.t += dt; p.x += p.dir * p.vel * dt;
+      const alvo = p.dono === p1 ? p2 : p1;
+      if (!alvo.ko && Math.abs(alvo.x - p.x) < 60 && alvo.y > -200) {
+        alvo.receber({ dano: p.dano }, p.dono); projeteis.splice(i, 1); continue;
+      }
+      if (p.x < -100 || p.x > W + 100) projeteis.splice(i, 1);
+    }
+  }
+  function desenharProjeteis() {
+    for (const p of projeteis) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 4; k >= 1; k--) {               // rastro
+        ctx.globalAlpha = 0.12 * k;
+        ctx.fillStyle = '#8a3cff';
+        ctx.beginPath(); ctx.arc(p.x - p.dir * (5 - k) * 22, p.y, 18 + k * 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, 46);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#d8b4ff'); g.addColorStop(1, 'rgba(120,40,255,0)');
+      ctx.fillStyle = g;
+      const pulsa = 1 + Math.sin(p.t * 40) * 0.08;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 46 * pulsa, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
   function hud() {
+    // barra de especial: metade = especial leve, cheia = super
+    const especial = (x, p, inverter) => {
+      const L = 300, y = 66, v = jogo.infinita ? BARRA_MAX : p.barra, w = L * v / BARRA_MAX;
+      ctx.fillStyle = '#1b1030'; ctx.fillRect(x, y, L, 14);
+      const cheia = v >= BARRA_MAX, meia = v >= BARRA_MAX / 2;
+      const pisca = 0.65 + 0.35 * Math.sin(performance.now() / 90);
+      ctx.fillStyle = cheia ? `rgba(220,160,255,${pisca})` : meia ? '#a24bff' : '#5b2a99';
+      ctx.fillRect(inverter ? x + L - w : x, y, w, 14);
+      ctx.fillStyle = '#fff'; ctx.fillRect(x + L / 2 - 1, y - 2, 2, 18);      // marca da metade
+      ctx.strokeStyle = '#cfa8ff'; ctx.lineWidth = 2; ctx.strokeRect(x, y, L, 14);
+      ctx.font = 'bold 14px system-ui'; ctx.textAlign = inverter ? 'right' : 'left';
+      ctx.fillStyle = cheia ? '#f0d8ff' : meia ? '#c99bff' : '#7a6a90';
+      ctx.fillText(cheia ? 'SUPER PRONTO!' : meia ? 'ESPECIAL' : 'BARRA', inverter ? x + L : x, y + 32);
+    };
+    especial(40, p1, false); especial(W - 340, p2, true);
     const barra = (x, hp, inverter) => {
       ctx.fillStyle = '#400'; ctx.fillRect(x, 30, 500, 28);
       ctx.fillStyle = hp > 30 ? '#ffd84a' : '#ff5050';
@@ -307,11 +422,11 @@
     };
     barra(40, p1.hp, false); barra(W - 540, p2.hp, true);
     ctx.font = 'bold 22px system-ui'; ctx.fillStyle = '#fff';
-    ctx.textAlign = 'left';  ctx.fillText('NATSU (P1)', 40, 86);
-    ctx.textAlign = 'right'; ctx.fillText('NATSU (P2)', W - 40, 86);
+    ctx.textAlign = 'left';  ctx.fillText('NATSU (P1)', 360, 82);
+    ctx.textAlign = 'right'; ctx.fillText('NATSU (P2)', W - 360, 82);
     ctx.font = '16px ui-monospace, monospace'; ctx.fillStyle = '#bbb';
-    ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, 40, 110);
-    ctx.textAlign = 'right'; ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - 40, 110);
+    ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, 40, 128);
+    ctx.textAlign = 'right'; ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - 40, 128);
     ctx.textAlign = 'center';
     const st = [jogo.pausa && 'PAUSADO', jogo.lenta && 'CÂMERA LENTA'].filter(Boolean).join(' · ');
     if (st) { ctx.fillStyle = '#a46bff'; ctx.font = 'bold 20px system-ui'; ctx.fillText(st, W / 2, 50); }
@@ -335,14 +450,26 @@
     if (jogo.lenta) dt *= 0.25;
     if (dt > 0) {
       controlarP1(); controlarP2();
-      p1.passo(dt, p2); p2.passo(dt, p1);
+      // durante o super, o oponente fica congelado até o raio sair
+      const sd = jogo.superDe;
+      if (sd && sd.anim !== 'super') jogo.superDe = null;
+      const congelado = jogo.superDe && jogo.superDe.f < ANIM.super.congela ? (jogo.superDe === p1 ? p2 : p1) : null;
+      if (congelado !== p1) p1.passo(dt, p2);
+      if (congelado !== p2) p2.passo(dt, p1);
+      passoProjeteis(dt);
       virar();
       jogo.msgT -= dt; jogo.tremer = Math.max(0, jogo.tremer - dt);
     }
     ctx.save();
     if (jogo.tremer > 0) ctx.translate((Math.random() - .5) * 12, (Math.random() - .5) * 8);
     cenario();
-    for (const p of [p2, p1]) p.desenhar();
+    // super: escurece o cenário e desenha quem soltou por cima
+    if (jogo.superDe) {
+      ctx.fillStyle = 'rgba(10,0,25,0.72)'; ctx.fillRect(-20, -20, W + 40, H + 40);
+    }
+    const ordem = jogo.superDe === p2 ? [p1, p2] : [p2, p1];
+    for (const p of ordem) p.desenhar();
+    desenharProjeteis();
     ctx.restore();
     hud();
     requestAnimationFrame(quadro);
@@ -352,19 +479,22 @@
   const painel = document.getElementById('anims');
   for (const anim of Object.keys(ANIM)) {
     const b = document.createElement('button');
-    b.textContent = anim;
-    if (!tem(anim)) { b.disabled = true; b.title = 'sprite ainda não existe'; }
+    b.textContent = anim === 'especial' && !tem(anim) ? 'especial (provisório)' : anim;
+    if (!sprDe(anim)) { b.disabled = true; b.title = 'sprite ainda não existe'; }
     b.onclick = () => {
       p1.y = 0; p1.vx = 0; p1.demo = true;
       if (anim === 'pular') p1.vx = 0;
       p1.set(anim, true);
+      if (anim === 'super') jogo.superDe = p1;
     };
     painel.appendChild(b);
   }
   const bLenta = document.getElementById('bLenta'), bPausa = document.getElementById('bPausa');
   const bCaixas = document.getElementById('bCaixas'), bDefende = document.getElementById('bDefende');
   function alternar(chave, botao) { jogo[chave] = !jogo[chave]; botao.classList.toggle('on', jogo[chave]); }
-  function reiniciar() { p1.reset(); p2.reset(); jogo.msgT = 0; }
+  function reiniciar() { p1.reset(); p2.reset(); jogo.msgT = 0; jogo.superDe = null; projeteis.length = 0; }
+  const bInfinita = document.getElementById('bInfinita');
+  bInfinita.onclick = () => alternar('infinita', bInfinita);
   bLenta.onclick = () => alternar('lenta', bLenta);
   bPausa.onclick = () => alternar('pausa', bPausa);
   bCaixas.onclick = () => alternar('caixas', bCaixas);

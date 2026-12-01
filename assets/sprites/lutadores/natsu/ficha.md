@@ -1,4 +1,4 @@
-﻿# Natsu
+# Natsu
 
 Tipo: Jogável · **Lote 1 (v1)**
 
@@ -14,7 +14,8 @@ Tipo: Jogável · **Lote 1 (v1)**
 - Cores principais: preto, azul-claro (jeans), caramelo (bota)
 
 ## Habilidades
-- Especial e super: _(em desenvolvimento — definir depois)_
+- Especial (meia barra): _(em desenvolvimento — por enquanto usa soco forte + bola de energia roxa)_
+- Super (barra cheia): **Purple Dragon** — carrega aura roxa, invoca um dragão e solta um raio (acerta 3x)
 
 ## Checklist de arte — movimentos básicos (foco agora)
 `[s]` = sheet original em `_sheet.jpg` · `[x]` = recortado em PNG transparente
@@ -46,6 +47,6 @@ Recorte: `ferramentas/recortar-sprites.ps1 -Personagem natsu`
 ## Depois
 - [ ] Fotos de referência em `_referencias/`
 - [ ] Retrato da tela de seleção em `retrato/`
-- [ ] especial - [ ] super
+- [ ] especial - [x] super (Purple Dragon, 11 frames, fundo preto)
 
 > Sprites já existem — falta organizar nas pastas de `frames/`.
