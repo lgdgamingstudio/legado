@@ -1,0 +1,12 @@
+{
+  "name": "LEGADO",
+  "short_name": "LEGADO",
+  "description": "Jogo de luta 2D da LGD com artistas de Fortaleza",
+  "start_url": "src/teste-sprites.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "lang": "pt-BR"
+}

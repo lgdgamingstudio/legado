@@ -2,7 +2,14 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- adicionado à Tela de Início, abre sem as barras do navegador (iPhone e Android) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LEGADO">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="../manifest.webmanifest">
 <title>LEGADO — teste de sprites</title>
 <style>
   :root { --bg:#111; --fg:#eee; --acc:#a46bff; --linha:#333; }
@@ -23,60 +30,85 @@
   kbd { background:#333; padding:1px 6px; border-radius:4px; font-family:inherit; }
   h3 { margin:4px 0 0; font-size:12px; text-transform:uppercase; letter-spacing:.08em; opacity:.6; }
 
-  /* ---------- controles de toque ---------- */
+  /* ---------- área do jogo ---------- */
   #jogo { position:relative; width:min(100%, calc(72vh * 16 / 9)); }
   #jogo canvas { width:100%; display:block; }
-  #toque { display:none; position:absolute; inset:0; pointer-events:none; user-select:none; -webkit-user-select:none; }
-  body.toque #toque { display:block; }
+  #ladoEsq, #ladoDir, #girar, #dica { display:none; }
+
+  /* ---------- controles de toque: ficam AO LADO da luta, nunca por cima ---------- */
   body.toque #ajuda { display:none; }   /* teclas não servem no celular */
-  #toque > *, #golpes > * { pointer-events:auto; touch-action:none; }
-  #pad { position:absolute; left:2%; bottom:5%; width:clamp(110px, 24%, 180px); aspect-ratio:1; border-radius:50%;
-         background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.25); }
+  body.toque #jogo { width:100%; max-width:1400px; display:grid; align-items:center; gap:10px;
+                     grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"esq tela dir"; }
+  body.toque #jogo canvas { grid-area:tela; justify-self:center;
+                            width:min(100%, calc((100vh - 24px) * 16 / 9)); width:min(100%, calc((100dvh - 24px) * 16 / 9)); }
+  body.toque #ladoEsq { grid-area:esq; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  body.toque #ladoDir { grid-area:dir; display:block; }
+  #ladoEsq, #ladoDir { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  #pad, .tq { touch-action:none; }
+  #pad { position:relative; width:clamp(96px, 15vw, 150px); aspect-ratio:1; border-radius:50%;
+         background:rgba(255,255,255,.06); border:2px solid rgba(255,255,255,.22); }
   #padBola { position:absolute; left:50%; top:50%; width:42%; aspect-ratio:1; border-radius:50%; transform:translate(-50%,-50%);
-             background:rgba(164,107,255,.55); border:2px solid rgba(255,255,255,.5); pointer-events:none; }
-  #golpes { position:absolute; right:2%; bottom:5%; display:grid; grid-template-columns:repeat(4, clamp(48px, 8.5vmin, 72px));
-            gap:clamp(5px, 1.2vmin, 10px); }
-  .tq { width:100%; aspect-ratio:1; border-radius:50%; padding:0; font:bold clamp(10px, 2.2vmin, 14px)/1.05 system-ui, sans-serif;
-        color:#fff; background:rgba(30,25,45,.55); border:2px solid rgba(255,255,255,.4); cursor:pointer; }
+             background:rgba(164,107,255,.6); border:2px solid rgba(255,255,255,.5); pointer-events:none; }
+  /* golpes: especiais em cima, socos, chutes e defesa embaixo */
+  #golpes { --b:clamp(44px, 7.2vw, 64px); display:grid; gap:8px; grid-template-columns:repeat(2, var(--b));
+            grid-template-areas:"es su" "sf sF" "cf cF" "de de"; }
+  .tq { width:100%; aspect-ratio:1; border-radius:50%; padding:0; font:bold 12px/1.05 system-ui, sans-serif;
+        color:#fff; background:#221c30; border:2px solid rgba(255,255,255,.35); cursor:pointer; }
+  .a-sf { grid-area:sf; } .a-sF { grid-area:sF; } .a-cf { grid-area:cf; } .a-cF { grid-area:cF; }
+  .a-es { grid-area:es; } .a-su { grid-area:su; }
+  .a-de { grid-area:de; aspect-ratio:auto; height:calc(var(--b) * .62); border-radius:999px; }
   .tq.forte { border-color:#ffd84a; }
   .tq.def { border-color:#7fd0ff; }
-  .tq.esp { border-color:#a46bff; background:rgba(110,50,200,.5); }
-  .tq.sup { border-color:#e2b6ff; background:rgba(160,70,255,.6); }
-  .tq.on { background:rgba(255,255,255,.45); }
-  .tq.cheia { position:absolute; top:3%; right:2%; width:40px; font-size:18px; }
-  /* celular em pé: a tela do jogo fica pequena, então os controles vão pra baixo dela */
+  .tq.esp { border-color:#a46bff; background:#3d2366; }
+  .tq.sup { border-color:#e2b6ff; background:#5a2c99; }
+  .tq.on { background:#8f78b8; }
+  .cheia { width:auto; aspect-ratio:auto; padding:6px 12px; border-radius:999px; font-size:13px; }
+
+  /* celular em pé: luta em cima, controles embaixo */
   @media (orientation: portrait) {
-    body.toque #toque { position:static; display:flex; justify-content:space-between; align-items:center; padding:14px 4px 4px; }
-    body.toque #pad, body.toque #golpes { position:static; }
-    body.toque #pad { width:min(36vw, 170px); position:relative; }
-    body.toque #golpes { grid-template-columns:repeat(4, min(13vw, 64px)); gap:min(2vw, 10px); }
-    body.toque .tq { font-size:min(3.2vw, 14px); }
-    body.toque .tq.cheia { position:static; order:3; display:none; }
+    body.toque #jogo { grid-template-columns:1fr 1fr; grid-template-areas:"tela tela" "esq dir" "girar girar"; row-gap:14px; }
+    body.toque #jogo canvas { width:100%; }
+    body.toque #pad { width:min(38vw, 170px); }
+    body.toque #golpes { --b:min(15vw, 64px); grid-template-columns:repeat(3, var(--b));
+                         grid-template-areas:"sf sF es" "cf cF su" "de de de"; justify-content:end; }
+    body.toque #ladoDir { justify-self:end; }
+    body.toque #girar { grid-area:girar; display:block; margin:0; text-align:center; opacity:.6; font-size:13px; }
   }
-  /* tela cheia: o jogo ocupa tudo */
-  #jogo:fullscreen { width:100vw; height:100vh; background:#000; display:flex; align-items:center; justify-content:center; }
-  #jogo:fullscreen canvas { width:min(100vw, calc(100vh * 16 / 9)); }
-  #jogo:-webkit-full-screen { width:100vw; height:100vh; background:#000; }
+
+  /* tela de jogo (tela cheia de verdade, ou o modo do iPhone): só a luta e os controles */
+  body.cheia { overflow:hidden; }
+  body.cheia #jogo { position:fixed; inset:0; z-index:50; max-width:none; width:100%; height:100%; background:#000;
+                     padding:max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+                             max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+                     column-gap:14px; }
+  body.cheia #jogo canvas { border:0; border-radius:0; }
+  body.cheia #girar { display:none !important; }
+  #dica { position:absolute; left:50%; top:12px; transform:translateX(-50%); z-index:2; max-width:90%; padding:10px 14px;
+          background:#2b1f45; border:1px solid var(--acc); border-radius:10px; font-size:13px; text-align:center; }
+  #dica.on { display:block; }
 </style>
 </head>
 <body>
 <div id="jogo">
-  <canvas id="tela" width="1280" height="720"></canvas>
   <!-- controles de toque (celular): direcional analógico à esquerda, golpes à direita -->
-  <div id="toque" aria-label="Controles de toque">
-    <div id="pad"><div id="padBola"></div></div>
-    <button class="tq cheia" id="tqCheia" title="Tela cheia">⛶</button>
+  <div id="ladoEsq">
+    <button class="tq cheia" id="tqCheia">⛶ Tela cheia</button>
+    <div id="pad" aria-label="Direcional"><div id="padBola"></div></div>
+  </div>
+  <canvas id="tela" width="1280" height="720"></canvas>
+  <div id="ladoDir">
     <div id="golpes">
-      <button class="tq g" data-k="j">Soco</button>
-      <button class="tq g forte" data-k="u">Soco<br>forte</button>
-      <button class="tq g def" data-k="l">Defesa</button>
-      <button class="tq g esp" data-k="o">Especial</button>
-      <button class="tq g" data-k="k">Chute</button>
-      <button class="tq g forte" data-k="i">Chute<br>forte</button>
-      <span></span>
-      <button class="tq g sup" data-k=" ">Super</button>
+      <button class="tq a-es esp" data-k="o">Especial</button>
+      <button class="tq a-su sup" data-k=" ">Super</button>
+      <button class="tq a-sf" data-k="j">Soco</button>
+      <button class="tq a-sF forte" data-k="u">Soco<br>forte</button>
+      <button class="tq a-cf" data-k="k">Chute</button>
+      <button class="tq a-cF forte" data-k="i">Chute<br>forte</button>
+      <button class="tq a-de def" data-k="l">Defesa</button>
     </div>
   </div>
+  <p id="girar">↻ Deite o celular pra jogar com a tela maior</p>
+  <div id="dica"></div>
 </div>
 
 <div id="ajuda">
@@ -106,11 +138,36 @@
   <button id="bReset">Reiniciar</button>
 </div>
 
-<!-- dados de sprite de cada personagem (gerados por ferramentas/recortar-sprites.ps1) -->
-<script src="../assets/sprites/lutadores/natsu/frames/natsu.js"></script>
-<script src="../assets/sprites/lutadores/breno-bala/frames/breno-bala.js"></script>
 <script>
-(() => {
+// ---------- versão: sempre pega os arquivos da última publicação ----------
+// O navegador guarda cópias dos arquivos por uns minutos. versao.json (escrito por
+// ferramentas/publicar.ps1) é lido sem cache; o número dele vai no endereço de cada
+// arquivo, então cada publicação nova vira "arquivo novo" pro navegador.
+window.VERSAO = new URLSearchParams(location.search).get('v') || '';
+window.comVersao = url => window.VERSAO ? `${url}?v=${window.VERSAO}` : url;
+// dados de sprite de cada personagem (gerados por ferramentas/recortar-sprites.ps1)
+const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala'];
+(async () => {
+  try {
+    const r = await fetch('../versao.json', { cache: 'no-store' });
+    const v = String((await r.json()).v || '');
+    // página aberta sem a versão certa (link antigo, cópia velha): recarrega já com ela
+    if (v && v !== window.VERSAO) {
+      const u = new URL(location.href); u.searchParams.set('v', v);
+      location.replace(u.href); return;
+    }
+  } catch (_) { /* aberto direto do arquivo, sem servidor: segue sem versão */ }
+  await Promise.all(PERSONAGENS_ARQUIVOS.map(ch => new Promise(ok => {
+    const s = document.createElement('script');
+    s.src = window.comVersao(`../assets/sprites/lutadores/${ch}/frames/${ch}.js`);
+    s.onload = s.onerror = ok;
+    document.head.appendChild(s);
+  })));
+  window.iniciarJogo();
+})();
+</script>
+<script>
+window.iniciarJogo = () => {
   // ---------- configuração ----------
   const SPRITES = window.LEGADO_SPRITES || {};
   const W = 1280, H = 720, CHAO = 650;
@@ -220,7 +277,7 @@
           img.onload = ok;
           img.onerror = () => { faltando.push(nome); ok(); };
         }));
-        img.src = nome;
+        img.src = window.comVersao(nome);
         imgs[ch][anim].push(img);
       }
     }
@@ -708,7 +765,7 @@
     if (faltando.length) console.warn('Imagens que não carregaram:', faltando);
     requestAnimationFrame(quadro);
   });
-})();
+};
 </script>
 <script>
 // ---------- controles de toque: viram as mesmas teclas do teclado ----------
@@ -759,19 +816,41 @@
   pad.addEventListener('pointercancel', soltarPad);
   pad.addEventListener('lostpointercapture', soltarPad);
 
-  // tela cheia (e tenta deitar a tela no celular); iPhone não deixa, então o botão some lá
-  const bCheia = document.getElementById('tqCheia');
-  if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) bCheia.style.display = 'none';
+  // ---------- tela de jogo ----------
+  // Android/iPad: tela cheia de verdade. iPhone: o Safari não deixa, então o jogo
+  // ocupa a tela toda dentro da página (e a dica ensina a pôr na Tela de Início).
+  const bCheia = document.getElementById('tqCheia'), jogo = document.getElementById('jogo');
+  const dica = document.getElementById('dica');
+  const podeReal = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const appInstalado = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  const telaReal = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function modoCheia(on) {
+    document.body.classList.toggle('cheia', on);
+    bCheia.textContent = on ? '✕ Sair' : '⛶ Tela cheia';
+    scrollTo(0, 0);
+  }
+  function mostrarDica(txt) {
+    dica.textContent = txt; dica.classList.add('on');
+    clearTimeout(mostrarDica.t); mostrarDica.t = setTimeout(() => dica.classList.remove('on'), 7000);
+  }
+  dica.onclick = () => dica.classList.remove('on');
   bCheia.onclick = async () => {
-    const jogo = document.getElementById('jogo');
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else {
+    const dentro = document.body.classList.contains('cheia');
+    if (telaReal()) { try { await (document.exitFullscreen?.() ?? document.webkitExitFullscreen?.()); } catch (_) {} return; }
+    if (dentro) return modoCheia(false);
+    if (podeReal) {
+      try {
         await (jogo.requestFullscreen?.() ?? jogo.webkitRequestFullscreen?.());
-        await screen.orientation?.lock?.('landscape');
-      }
-    } catch (_) { /* navegador não deixa: segue sem tela cheia */ }
+        try { await screen.orientation?.lock?.('landscape'); } catch (_) {}
+        return;
+      } catch (_) { /* não deixou: cai no modo dentro da página */ }
+    }
+    modoCheia(true);
+    if (!appInstalado) mostrarDica('Pra sumir com as barras do navegador: Compartilhar → "Adicionar à Tela de Início" e abra o LEGADO pelo ícone.');
   };
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => modoCheia(!!telaReal()));
+  // aberto pelo ícone da Tela de Início: já entra na tela de jogo
+  if (appInstalado && document.body.classList.contains('toque')) modoCheia(true);
   // perdeu o foco (ligação, troca de app): solta tudo pra ele não ficar andando sozinho
   addEventListener('blur', () => { soltarPad(); for (const b of document.querySelectorAll('#golpes .tq.on')) b.dispatchEvent(new PointerEvent('pointercancel')); });
 })();
