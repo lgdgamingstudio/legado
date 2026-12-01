@@ -85,6 +85,33 @@ public static class LegadoSlicer {
   public static int Esperado = 0;   // quantos quadros a sheet tem (0 = descobre sozinho)
   public static bool Grade = false;
   public static bool Tronco = false; // ancora pelo tronco (quadros no ar)
+  public static HashSet<int> Rebarba = null; // quadros (contando de 0) onde tira pontinhos claros soltos
+  // pedacos claros (neutros ou azulados) pequenos que encostam no transparente: rebarba do fundo
+  static void TirarRebarbas(int[] o, int W, int H) {
+    Func<int, bool> claro = i => {
+      int p = o[i]; if (((p >> 24) & 255) < 20) return false;
+      int r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+      return (r + g + b) / 3 >= 120 && b >= r - 12;   // amarelo do tiro (azul bem menor) fica
+    };
+    var vis = new bool[W * H]; var fila = new List<int>();
+    for (int i = 0; i < o.Length; i++) {
+      if (vis[i] || !claro(i)) continue;
+      fila.Clear(); fila.Add(i); vis[i] = true; bool borda = false;
+      for (int k = 0; k < fila.Count; k++) {
+        int q = fila[k], x = q % W, y = q / W;
+        for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) {
+          int nx = x + ox, ny = y + oy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) { borda = true; continue; }
+          int ni = ny * W + nx;
+          if (((o[ni] >> 24) & 255) < 20) borda = true;
+          else if (!vis[ni] && claro(ni)) { vis[ni] = true; fila.Add(ni); }
+        }
+      }
+      // abaixo da cabeca (30% de cima) qualquer pontinho claro pequeno sai; em cima, so se encostar no vazio (mascara fica)
+      int ymin = H; foreach (int q in fila) ymin = Math.Min(ymin, q / W);
+      if ((borda && fila.Count < 60) || (ymin > H * 0.3 && fila.Count < 200)) foreach (int q in fila) o[q] = 0;
+    }
+  }
   public static bool Nevoa = false; // fumaca clara (quase cor do fundo) vira semi-transparente
   public static bool SemSoltos = false; // descarta pedacinhos soltos (risco de movimento da sheet)
   public static bool Linha = false; // sheet numa linha so com bonecos no ar (pulo): ordem so pela esquerda->direita // forca o modo de especial (grade + efeitos) mesmo com fundo nao preto
@@ -337,6 +364,7 @@ public static class LegadoSlicer {
         if (cor == 0) continue;
         o[(y - f.MaxY + H - 1) * W + (x - anchor[k] + L)] = cor;
       }
+      if (Rebarba != null && Rebarba.Contains(k)) TirarRebarbas(o, W, H);
       // sheet com bonecos pequenos (aumentar 2x ou mais): pixel duro, sem borrar
       using (var b = ToBitmap(o, W, H))
       using (var sbmp = scale >= 2 ? ResizeNearest(b, SW, SH) : Resize(b, SW, SH)) {
@@ -592,6 +620,9 @@ if ($escalas.ContainsKey('_tolerancia')) { $Tolerancia = [int]$escalas['_toleran
 # "n-parado=4": a sheet do parado tem 4 quadros (separa bonecos que encostam um no outro)
 # "ordem-<anim>=lista": ordem dos quadros (lida a parte, por ter virgulas)
 $ordens = @{}
+# "rebarba-super=3-17": quadros (contando de 0, antes da troca de ordem) onde tira pontinhos claros soltos
+$rebarbas = @{}
+if (Test-Path $arqEscala) { Get-Content $arqEscala | Where-Object { $_ -match '^\s*rebarba-([\w-]+)\s*=\s*(\d+)-(\d+)\s*$' } | ForEach-Object { $rebarbas[$Matches[1]] = @([int]$Matches[2]..[int]$Matches[3]) } }
 if (Test-Path $arqEscala) { Get-Content $arqEscala | Where-Object { $_ -match '^\s*ordem-([\w-]+)\s*=\s*([\d,\s]+)$' } | ForEach-Object { $ordens[$Matches[1]] = @($Matches[2] -split ',' | ForEach-Object { [int]$_.Trim() }) } }
 
 $meta = [ordered]@{}
@@ -609,6 +640,9 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   [LegadoSlicer]::Linha = $escalas.ContainsKey("linha-$anim") -and $escalas["linha-$anim"] -gt 0
   # "nevoa-super-saida=1": fumaca clara vira semi-transparente
   [LegadoSlicer]::Nevoa = $escalas.ContainsKey("nevoa-$anim") -and $escalas["nevoa-$anim"] -gt 0
+  # "rebarba-super=1": tira pontinhos claros soltos na borda
+  [LegadoSlicer]::Rebarba = $null
+  if ($rebarbas.ContainsKey($anim)) { $hs = New-Object "System.Collections.Generic.HashSet[int]"; foreach ($q in $rebarbas[$anim]) { [void]$hs.Add($q) }; [LegadoSlicer]::Rebarba = $hs }
   # "soltos-soco-forte=0": nao gruda pedacinhos soltos no boneco (riscos de movimento)
   [LegadoSlicer]::SemSoltos = $escalas.ContainsKey("soltos-$anim") -and $escalas["soltos-$anim"] -eq 0
   # "tronco-chute-forte-ar=1": ancora no tronco em vez do pe

@@ -136,6 +136,7 @@
   <kbd>J</kbd> soco fraco · <kbd>U</kbd> soco forte · <kbd>K</kbd> chute fraco · <kbd>I</kbd> chute forte<br>
   <kbd>W</kbd>+frente/trás mortal · golpe no meio do pulo = golpe aéreo · <kbd>S</kbd>+<kbd>U</kbd> uppercut · <kbd>S</kbd>+<kbd>I</kbd> rasteira<br>
   <kbd>O</kbd> especial (meia barra) · <kbd>Espaço</kbd> super (barra cheia) — a barra enche batendo, apanhando e defendendo<br>
+  <b>Bloqueio certo:</b> aperte <kbd>L</kbd> bem na hora que o golpe chega — é o único jeito de defender especial e super (segurar não adianta)<br>
   <kbd>P</kbd> pausar · <kbd>.</kbd> próximo frame (pausado) · <kbd>H</kbd> caixas/âncora · <kbd>R</kbd> reiniciar
 </div>
 
@@ -145,6 +146,12 @@
   <button id="bTrocar" title="P1 vira o personagem do P2 e vice-versa">⇄ Trocar</button>
   <label class="sel"><b>P2</b> <select id="selP2"></select></label>
   <label class="sel"><b>Cenário</b> <select id="selCenario"></select></label>
+  <label class="sel"><b>IA do P2</b> <select id="selIA">
+    <option value="off">Desligada</option>
+    <option value="lil-baby">LIL BABY (fácil)</option>
+    <option value="thugg">THUGG (médio)</option>
+    <option value="og-gangsta">OG GANGSTA (difícil)</option>
+  </select></label>
 </div>
 <h3>Tocar animação no P1</h3>
 <div class="linha" id="anims"></div>
@@ -306,11 +313,13 @@ window.iniciarJogo = () => {
         // barra cheia: vira o Ghostface (aura azul), rajada de AK e o tiro final que explode no oponente
         'super':    { ms: [110, 110, 120, 120, 130, 130, 130, 130, 130, 130,  120, 120, 120, 140,  90, 90, 90, 160],
                       custo: 100, congela: 14, prox: 'super-saida',
+                      aura: { de: 2, ate: 17, cor: '70,130,255', tam: 34 },   // brilho azul em volta do Ghostface
                       multi: { frames: [14, 15, 16, 17], dano: 3, longe: true, tiroX: 186, tiroY: 249 },
                       projetil: { img: 'rajada', explosao: 'explosao', x: 196, y: 249, vel: 1500, dano: 11,
                                   escala: 1.9, escalaExplosao: 1.25 } },
         // a aura some e ele volta a ser o Breno
-        'super-saida': { ms: [120, 120, 120, 120, 120, 110, 110, 100, 100, 100, 140] },
+        'super-saida': { ms: [120, 120, 120, 120, 120, 110, 110, 100, 100, 100, 140],
+                         aura: { de: 0, ate: 4, cor: '70,130,255', tam: 26 } },   // o brilho apaga junto com a aura
         // Kalashnikov (set antigo): fica no painel "Tocar animação"
         'especial-fraco':       { ms: [130, 170, 170, 120, 70, 70], prox: 'especial-fraco-saida',
                                   multi: { frames: [4, 5], dano: 2, danoFinal: 4, longe: true, tiroY: 236 },
@@ -322,7 +331,25 @@ window.iniciarJogo = () => {
   const NOMES = Object.keys(PERSONAGENS).filter(c => SPRITES[c]);
 
   const BARRA_MAX = 100;
-  const GANHO = { acertar: 2.5, apanhar: 1.5, defender: 4 };   // acertar/apanhar = x dano
+  const GANHO = { acertar: 2.5, apanhar: 1.5, defender: 4, bloqueioCerto: 8 };   // acertar/apanhar = x dano
+  // bloqueio certo: apertar defesa até 0,2 s antes do golpe chegar. Depois de um bloqueio certo,
+  // os golpes que chegam em seguida (até 0,35 s um do outro) também são bloqueados
+  const JANELA_BLOQUEIO = 0.2, GUARDA_CERTA = 0.35;
+
+  // ---------- IA do P2 ----------
+  // reacao: segundos entre decisões (min, max) · agressao: chance de atacar quando está perto ·
+  // defesa: chance de defender golpe normal · perfeito: chance de acertar o bloqueio certo no especial ·
+  // especial: vontade de gastar barra · pulo: chance de mortal pra chegar · antiAereo: uppercut em quem pula
+  const IA_NIVEIS = {
+    'lil-baby':   { nome: 'LIL BABY',   reacao: [0.5, 0.9],   agressao: 0.35, defesa: 0.12, perfeito: 0.05,
+                    especial: 0.25, pulo: 0.03, antiAereo: 0.0,  recua: 0.3 },
+    'thugg':      { nome: 'THUGG',      reacao: [0.25, 0.45], agressao: 0.6,  defesa: 0.4,  perfeito: 0.25,
+                    especial: 0.6,  pulo: 0.08, antiAereo: 0.35, recua: 0.15 },
+    'og-gangsta': { nome: 'OG GANGSTA', reacao: [0.1, 0.22],  agressao: 0.8,  defesa: 0.7,  perfeito: 0.55,
+                    especial: 0.9,  pulo: 0.1,  antiAereo: 0.8,  recua: 0.1 },
+  };
+  let iaNivel = 'thugg';
+  try { const s = localStorage.getItem('legado-ia'); if (s && (s === 'off' || IA_NIVEIS[s])) iaNivel = s; } catch (_) {}
   const LIVRES = ['parado', 'andar-frente', 'andar-tras', 'agachar', 'defesa', 'defesa-agachado'];
   const DEFESAS = ['defesa', 'defesa-agachado'];
 
@@ -445,6 +472,7 @@ window.iniciarJogo = () => {
       this.x = W / 2 + this.x0; this.y = 0; this.vy = 0; this.vx = 0; this.dir = this.dir0;
       this.hp = 100; this.ko = false; this.demo = false; this.empurrao = 0;
       this.barra = 0; this.flash = 0; this.anim = null;
+      this.tDefesa = -9; this.guardaAte = 0;     // bloqueio certo: quando apertou defesa por último
       this.set('parado', true);
     }
     tem(a) { return !!this.meta[a]; }
@@ -605,10 +633,32 @@ window.iniciarJogo = () => {
       jogo.tremer = 0.2;
     }
 
+    // nível da IA se este lutador é o P2 controlado pela IA (senão null)
+    nivelIA() { return !this.controlado && iaNivel !== 'off' ? IA_NIVEIS[iaNivel] : null; }
+
     frameDeGolpe(g) { return g.frames ? g.frames.includes(this.f) : this.f === g.frame; }
 
     receber(g, atacante) {
-      if (DEFESAS.includes(this.anim)) {
+      // especial e super (meia barra / barra cheia): segurar a defesa não adianta,
+      // só o bloqueio certo (apertar defesa no tempo do golpe)
+      const especial = !!(atacante.cfg.custo || atacante.cfg.semGanho || g.projetil);
+      const podeDefender = !this.ko && this.y === 0 && (this.livre || this.anim === 'dano');
+      const n = this.nivelIA();
+      let certo = podeDefender && (jogo.t - this.tDefesa <= JANELA_BLOQUEIO || jogo.t < this.guardaAte);
+      if (!certo && n && podeDefender && especial) certo = Math.random() < n.perfeito;      // IA tenta o tempo certo
+      if (certo) {
+        // bloqueio certo: sem dano, ganha barra e fica uns instantes "na guarda" (pega a sequência
+        // de golpes seguidos do especial sem precisar acertar o tempo de cada um)
+        this.tDefesa = -9; this.guardaAte = jogo.t + GUARDA_CERTA;
+        this.set(this.tem('defesa-agachado') && this.controlado && tecla.baixo ? 'defesa-agachado' : 'defesa', true);
+        this.empurrao = 18; this.ganhar(GANHO.bloqueioCerto);
+        jogo.faiscas.push({ x: this.x - this.dir * 40, y: CHAO + this.y - 230, t: 0 });
+        jogo.mensagem('BLOQUEIO CERTO!', '#6ff2ff'); return;
+      }
+      // golpe normal: segurando a defesa (ou a IA defendendo) segura o golpe
+      const iaDefende = n && podeDefender && !especial && Math.random() < n.defesa * 0.6;
+      if (!especial && (DEFESAS.includes(this.anim) || iaDefende)) {
+        if (iaDefende && !DEFESAS.includes(this.anim)) this.set('defesa', true);
         this.hp = Math.max(1, this.hp - 1); this.empurrao = 25;
         this.ganhar(GANHO.defender);
         jogo.mensagem('DEFENDEU', '#7fd0ff'); return;
@@ -657,7 +707,18 @@ window.iniciarJogo = () => {
         // levou dano: pisca branco (alterna a cada ~45ms)
         const branco = this.flash > 0 && Math.floor(this.flash / 0.045) % 2 === 0;
         const fonte = branco ? silhuetaBranca(img) : img;
+        // aura: brilho que pulsa em volta do boneco (ex.: Ghostface no super)
+        const au = this.cfg.aura;
+        if (au && !branco && this.f >= au.de && this.f <= au.ate) {
+          const pulso = 0.5 + 0.5 * Math.sin(performance.now() / 140);
+          ctx.shadowColor = `rgba(${au.cor},${0.75 + 0.25 * pulso})`;
+          ctx.shadowBlur = au.tam * (0.7 + 0.5 * pulso);
+          // duas passadas: brilho largo e um mais forte colado no contorno
+          ctx.drawImage(fonte, -m.ancoraX * ESCALA, -m.ancoraY * ESCALA, m.largura * ESCALA, m.altura * ESCALA);
+          ctx.shadowBlur = au.tam * 0.35;
+        }
         ctx.drawImage(fonte, -m.ancoraX * ESCALA, -m.ancoraY * ESCALA, m.largura * ESCALA, m.altura * ESCALA);
+        ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
       }
       if (jogo.caixas) {
         ctx.strokeStyle = 'rgba(0,255,120,.8)'; ctx.lineWidth = 2;
@@ -732,7 +793,7 @@ window.iniciarJogo = () => {
   // ---------- estado do jogo ----------
   const jogo = {
     lenta: false, pausa: false, caixas: false, defende: false, infinita: false, tremer: 0, superDe: null,
-    projeteis: [],
+    projeteis: [], faiscas: [], t: 0,   // t = tempo de jogo (pausa e câmera lenta contam)
     msg: '', msgCor: '#fff', msgT: 0,
     mensagem(t, c) { this.msg = t; this.msgCor = c; this.msgT = 0.9; },
   };
@@ -748,6 +809,7 @@ window.iniciarJogo = () => {
     const k = e.key.toLowerCase();
     if (MAPA[k]) { tecla[MAPA[k]] = true; e.preventDefault(); if (p1.demo && LIVRES.includes(p1.anim)) p1.demo = false; }
     if (e.repeat) return;
+    if (MAPA[k] === 'defesa') p1.tDefesa = jogo.t;   // hora do aperto (bloqueio certo)
     const golpe = MAPA[k];
     if (['soco-fraco', 'soco-forte', 'chute-fraco', 'chute-forte'].includes(golpe)) {
       if (p1.golpeAr(golpe)) { /* no ar: golpe aéreo */ }
@@ -784,8 +846,46 @@ window.iniciarJogo = () => {
   }
 
   function controlarP2() {
+    if (iaNivel !== 'off') return controlarIA();
     if (!p2.livre || p2.ko) return;
     p2.set(jogo.defende ? 'defesa' : 'parado');
+  }
+
+  // IA: decide de tempos em tempos (mais rápido quanto mais difícil) e segura a ação um pouco
+  const ia = { prox: 0, acao: null, ate: 0 };
+  const sorteio = (a, b) => a + Math.random() * (b - a);
+  const escolher = l => l[Math.floor(Math.random() * l.length)];
+  function controlarIA() {
+    const eu = p2, ele = p1, n = IA_NIVEIS[iaNivel];
+    if (eu.ko || ele.ko) { if (eu.livre && !eu.demo) eu.set('parado'); return; }
+    if (jogo.superDe === ele) return;   // congelado pelo super do outro
+    const dist = Math.abs(ele.x - eu.x);
+    // no meio do pulo: golpe aéreo quando chega perto
+    if (eu.fasePulo === 'ar' && !eu.usouAr && dist < 260 && Math.random() < 0.15)
+      eu.golpeAr(escolher(['chute-forte', 'chute-fraco', 'soco-forte']));
+    if (!eu.livre) return;
+    const segura = (anim, s) => { ia.acao = anim; ia.ate = jogo.t + s; eu.set(anim); };
+    if (ia.acao && jogo.t < ia.ate) { eu.set(ia.acao); return; }
+    ia.acao = null;
+    if (jogo.t < ia.prox) { eu.set('parado'); return; }
+    ia.prox = jogo.t + sorteio(...n.reacao);
+    // quem pula em cima leva uppercut
+    if (ele.y < -60 && dist < 260 && eu.tem('uppercut') && Math.random() < n.antiAereo) { eu.set('uppercut', true); return; }
+    // barra: super de qualquer distância, especial de longe (os dois pegam a tela toda)
+    if (eu.barra >= BARRA_MAX && Math.random() < n.especial * 0.6 && eu.usar('super')) return;
+    if (eu.barra >= BARRA_MAX / 2 && dist > 200 && Math.random() < n.especial * 0.5 && eu.usar('especial')) return;
+    // oponente soltando golpe perto: defende
+    if (ele.cfg.golpe && !ele.cfg.custo && dist < 320 && Math.random() < n.defesa) { segura('defesa', 0.4); return; }
+    if (dist > 240) {
+      if (eu.tem('mortal-frente') && Math.random() < n.pulo) { eu.set('mortal-frente', true); return; }
+      segura('andar-frente', sorteio(0.2, 0.5)); return;
+    }
+    if (Math.random() < n.agressao) {
+      const golpes = ['soco-fraco', 'chute-fraco', 'soco-forte', 'chute-forte', 'rasteira', 'uppercut'].filter(a => eu.tem(a));
+      eu.set(escolher(golpes), true); return;
+    }
+    if (Math.random() < n.recua) segura('andar-tras', sorteio(0.2, 0.4));
+    else segura(Math.random() < 0.5 ? 'defesa' : 'parado', sorteio(0.2, 0.4));
   }
 
   function virar() {
@@ -866,6 +966,10 @@ window.iniciarJogo = () => {
     ctx.font = 'bold 22px system-ui'; ctx.fillStyle = '#fff';
     ctx.textAlign = 'left';  ctx.fillText(`${p1.pers.nome} (P1)`, M + 320, 82);
     ctx.textAlign = 'right'; ctx.fillText(`${p2.pers.nome} (P2)`, W - M - 320, 82);
+    if (iaNivel !== 'off') {
+      ctx.font = 'bold 15px system-ui'; ctx.fillStyle = '#ffb347';
+      ctx.fillText(`IA: ${IA_NIVEIS[iaNivel].nome}`, W - M - 320, 104);
+    }
     ctx.font = '16px ui-monospace, monospace'; ctx.fillStyle = '#bbb';
     ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, M, 128);
     ctx.textAlign = 'right'; ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - M, 128);
@@ -894,7 +998,7 @@ window.iniciarJogo = () => {
         const chegou = !pr.alvo.ko ? (pr.alvo.x - pr.x) * pr.dir <= 40 : pr.x < -200 || pr.x > W + 200;
         if (chegou) {
           pr.fase = 'explosao'; pr.t = 0; pr.ex = pr.alvo.x;
-          if (!pr.alvo.ko) pr.alvo.receber({ dano: pr.cfg.dano, forte: true }, pr.dono);
+          if (!pr.alvo.ko) pr.alvo.receber({ dano: pr.cfg.dano, forte: true, projetil: true }, pr.dono);
           jogo.tremer = 0.45;
           pr.dono.esperaProj = false;     // quem soltou continua (volta pro normal)
         }
@@ -940,6 +1044,9 @@ window.iniciarJogo = () => {
       moverProjeteis(dt);
       for (const p of [p1, p2]) if (p.gasto) p.gasto.t -= dt;
       jogo.msgT -= dt; jogo.tremer = Math.max(0, jogo.tremer - dt);
+      jogo.t += dt;
+      for (const fa of jogo.faiscas) fa.t += dt;
+      jogo.faiscas = jogo.faiscas.filter(fa => fa.t < 0.3);
     }
     ctx.save();
     if (jogo.tremer > 0) ctx.translate((Math.random() - .5) * 12, (Math.random() - .5) * 8);
@@ -951,6 +1058,14 @@ window.iniciarJogo = () => {
     const ordem = jogo.superDe === p2 ? [p1, p2] : [p2, p1];
     for (const p of ordem) p.desenhar();
     desenharProjeteis();
+    // bloqueio certo: anel azul-claro que abre no ponto do golpe
+    for (const fa of jogo.faiscas) {
+      const p = fa.t / 0.3;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(110,240,255,${1 - p})`; ctx.lineWidth = 6 * (1 - p) + 1;
+      ctx.beginPath(); ctx.arc(fa.x, fa.y, 20 + 70 * p, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
     ctx.restore();
     hud();
     requestAnimationFrame(quadro);
@@ -1004,6 +1119,16 @@ window.iniciarJogo = () => {
   bCaixas.onclick = () => alternar('caixas', bCaixas);
   bDefende.onclick = () => alternar('defende', bDefende);
   document.getElementById('bReset').onclick = reiniciar;
+
+  // IA do P2: liga/desliga e dificuldade (fica guardada no aparelho)
+  const selIA = document.getElementById('selIA');
+  selIA.value = iaNivel;
+  selIA.onchange = () => {
+    iaNivel = selIA.value; ia.acao = null; ia.prox = 0;
+    try { localStorage.setItem('legado-ia', iaNivel); } catch (_) {}
+    if (iaNivel === 'off' && p2.livre) p2.set('parado');
+    selIA.blur();
+  };
 
   // escolha de cenário (a luz dos lutadores muda junto)
   const selCenario = document.getElementById('selCenario');
