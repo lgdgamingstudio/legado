@@ -1,0 +1,98 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    0,
+                                    222,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 2.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    222,
+                                    0,
+                                    188,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 2.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    410,
+                                    0,
+                                    195,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 2.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    605,
+                                    0,
+                                    165,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 2.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    770,
+                                    0,
+                                    152,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 2.jpg",
+                      "apagar":  [
+                                     [
+                                         878,
+                                         400,
+                                         44,
+                                         368
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    878,
+                                    0,
+                                    257,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 2.jpg",
+                      "apagar":  [
+                                     [
+                                         878,
+                                         0,
+                                         44,
+                                         400
+                                     ],
+                                     [
+                                         1095,
+                                         300,
+                                         40,
+                                         468
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    1095,
+                                    0,
+                                    281,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 2.jpg",
+                      "apagar":  [
+                                     [
+                                         1095,
+                                         0,
+                                         40,
+                                         262
+                                     ]
+                                 ]
+                  }
+              ],
+    "saida":  "../../frames/especial-2/_sheet.png"
+}

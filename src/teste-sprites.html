@@ -296,16 +296,18 @@ window.iniciarJogo = () => {
         'soco-forte-ar':  { ms: [50, 150, 120, 120, 120], ar: true, golpe: { frames: [1, 2], dano: 6 } },
         'chute-fraco-ar': { ms: [40, 60, 150, 120, 120], ar: true, golpe: { frames: [2], dano: 4 } },
         'chute-forte-ar': { ms: [20, 20, 50, 70, 200, 140, 140], ar: true, golpe: { frames: [4], dano: 7 } },
-        // meia barra: joga a faca, saca a pistola, 3 tiros e guarda a arma (pega de longe)
-        'especial': { ms: [90, 90, 90, 90, 80, 80, 70, 170,  70, 70, 70, 70, 70, 70, 70, 70, 90,
-                           90, 80, 80, 100, 80, 100, 90, 110,  80, 80, 80, 80, 80, 80, 80, 120], custo: 50,
-                      multi: { frames: [7, 17, 20, 22], dano: 3, danoFinal: 6, forte: true, longe: true,
-                               tiroX: 200, tiroY: 300, faca: { frame: 7, x: 244, y: 279 } } },
+        // meia barra (set novo, 3 partes encadeadas): joga a faca → saca a pistola → 3 tiros e guarda.
+        // Só a 1ª parte gasta a barra; as outras não devolvem barra (semGanho)
+        'especial':   { ms: [90, 90, 90, 120, 80, 160, 110], custo: 50, prox: 'especial-2',
+                        multi: { frames: [5], dano: 3, longe: true, tiroY: 294, faca: { frame: 5, x: 231, y: 294 } } },
+        'especial-2': { ms: [70, 70, 70, 80, 80, 80, 100], prox: 'especial-3', semGanho: true },
+        'especial-3': { ms: [80, 70, 90, 70, 90, 70, 120, 150], semGanho: true,
+                        multi: { frames: [2, 4, 6], dano: 3, danoFinal: 6, forte: true, longe: true, tiroX: 124, tiroY: 333 } },
         // barra cheia: vira o Ghostface (aura azul), rajada de AK e o tiro final que explode no oponente
         'super':    { ms: [110, 110, 120, 120, 130, 130, 130, 130, 130, 130,  120, 120, 120, 140,  90, 90, 90, 160],
                       custo: 100, congela: 14, prox: 'super-saida',
-                      multi: { frames: [14, 15, 16, 17], dano: 3, longe: true, tiroX: 199, tiroY: 267 },
-                      projetil: { img: 'rajada', explosao: 'explosao', x: 210, y: 267, vel: 1500, dano: 11,
+                      multi: { frames: [14, 15, 16, 17], dano: 3, longe: true, tiroX: 186, tiroY: 249 },
+                      projetil: { img: 'rajada', explosao: 'explosao', x: 196, y: 249, vel: 1500, dano: 11,
                                   escala: 1.9, escalaExplosao: 1.25 } },
         // a aura some e ele volta a ser o Breno
         'super-saida': { ms: [120, 120, 120, 120, 120, 110, 110, 100, 100, 100, 140] },
@@ -614,7 +616,7 @@ window.iniciarJogo = () => {
       this.hp = Math.max(0, this.hp - g.dano);
       this.flash = 0.22;
       // especial/super não devolvem barra pra quem soltou (senão a barra "volta" depois de gastar)
-      if (!atacante.cfg.custo) atacante.ganhar(g.dano * GANHO.acertar);
+      if (!atacante.cfg.custo && !atacante.cfg.semGanho) atacante.ganhar(g.dano * GANHO.acertar);
       this.ganhar(g.dano * GANHO.apanhar);
       this.empurrao = g.forte ? 60 : g.multi ? 12 : 30;
       this.demo = false; this.y = 0; this.fasePulo = null;

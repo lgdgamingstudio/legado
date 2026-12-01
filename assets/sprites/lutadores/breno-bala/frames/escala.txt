@@ -7,25 +7,25 @@ _tolerancia=30
 n-defesa=5
 n-soco-fraco=4
 # quadro 1 em guarda: 343 px
-parado=1.166
+parado=1.152
 # quadro 1: 323
 andar-frente=1.238
 # quadro 1: 329
-andar-tras=1.244
+andar-tras=1.227
 # quadro 1: 354
 agachar=1.13
 # quadro 1: 552
-defesa=0.709
+defesa=0.727
 # quadro 1 em pe: 427
 defesa-agachado=0.888
 # quadro 1: 619
-soco-fraco=0.639
+soco-fraco=0.653
 # quadro 1: 310
 soco-forte=1.29
 # quadro 1: 476
-chute-fraco=0.831
+chute-fraco=0.840
 # quadro 1: 332
-chute-forte=1.248
+chute-forte=1.203
 # ultimo quadro (volta pra guarda): 366
 dano=1.093
 # quadro 1 (ainda em pe): 473
@@ -35,13 +35,13 @@ levantar=0.753
 # mesma proporcao do set antigo (ko = metade da queda)
 ko=0.423
 # quadro 1: 335
-vitoria=1.237
+vitoria=1.202
 # quadro 1: 310
 derrota=1.29
 # ultimo quadro (pouso em guarda): 412
 pular=0.988
 # ultimo quadro em guarda: 350 / 348
-mortal-frente=1.184
+mortal-frente=1.172
 mortal-tras=1.112
 # quadro 1: 373 / 332
 uppercut=1.072
@@ -53,15 +53,13 @@ chute-fraco-ar=1.008
 # quadro do pouso agachado (278) = pouso do pulo (311)
 chute-forte-ar=1.55
 # Kalashnikov (set antigo): quadro 1 com mascara 397; saida em pe 579
-especial-fraco=1.008
+especial-fraco=0.983
 especial-fraco-saida=0.691
 # meia barra (faca + pistola): bonecos pequenos, quadro 1 em guarda 147
-especial=2.72
 # barra cheia: Breno em pe no fim da parte 4 = 294; o Ghostface (317 / 302) igual nas partes
-super=1.359
-super-saida=1.463
+super=1.268
+super-saida=1.365
 # fumaca do 3o tiro sai como quadro solto: descarta
-tirar-especial=21
 # quadros no ar: ordem so da esquerda pra direita
 linha-pular=1
 linha-mortal-frente=1
@@ -79,3 +77,15 @@ tronco-soco-fraco-ar=1
 tronco-mortal-frente=1
 tronco-mortal-tras=1
 tronco-pular=1
+# Ajuste 3: altura + rosto + area do corpo na guarda (todos ~400 px e mesma massa)
+soltos-soco-forte=0
+soltos-uppercut=0
+# meia barra (set novo, 3 partes): quadro 1 em guarda = 282 / 391 / 300 px
+especial=1.418
+especial-2=1.023
+especial-3=1.333
+soltos-especial=0
+soltos-especial-3=0
+# aura do Ghostface: brilho claro fica (tolerancia menor)
+tol-super=16
+tol-super-saida=16

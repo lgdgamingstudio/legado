@@ -85,6 +85,7 @@ public static class LegadoSlicer {
   public static int Esperado = 0;   // quantos quadros a sheet tem (0 = descobre sozinho)
   public static bool Grade = false;
   public static bool Tronco = false; // ancora pelo tronco (quadros no ar)
+  public static bool SemSoltos = false; // descarta pedacinhos soltos (risco de movimento da sheet)
   public static bool Linha = false; // sheet numa linha so com bonecos no ar (pulo): ordem so pela esquerda->direita // forca o modo de especial (grade + efeitos) mesmo com fundo nao preto
   static int FundoCor = 0;
   // fundo do modo especial: preto (canal max <= 22) ou, se o fundo for colorido, perto da cor dos cantos
@@ -202,11 +203,28 @@ public static class LegadoSlicer {
         // devolve o que foi comido dentro do boneco, acima da faixa do pe (sombra so fica embaixo)
         int y0 = c.MaxY - Math.Max(24, (int)((c.MaxY - c.MinY) * 0.12));
         int id = label[c.Pix[0]];
+        // cada mancha comida so volta se for mais cercada de boneco do que de fundo
+        // (risco de movimento solto no fundo fica de fora)
+        var mancha = new List<int>(); var qm = new Queue<int>();
         for (int y = c.MinY; y < y0; y++)
           for (int x = c.MinX; x <= c.MaxX; x++) {
-            int p = y * w + x;
-            if (!comido[p] || label[p] != 0) continue;
-            fg[p] = true; label[p] = id; c.Pix.Add(p);
+            int p0 = y * w + x;
+            if (!comido[p0] || label[p0] != 0) continue;
+            mancha.Clear(); qm.Enqueue(p0); label[p0] = -1; int viz = 0, fundo = 0;
+            while (qm.Count > 0) {
+              int q = qm.Dequeue(); mancha.Add(q); int qx = q % w, qy = q / w;
+              foreach (int ni in new[] { qx > 0 ? q - 1 : -1, qx < w - 1 ? q + 1 : -1, qy > 0 ? q - w : -1, qy < h - 1 ? q + w : -1 }) {
+                if (ni < 0) continue;
+                int nx = ni % w, ny = ni / w;
+                if (comido[ni] && label[ni] == 0 && nx >= c.MinX && nx <= c.MaxX && ny >= c.MinY && ny < y0) { label[ni] = -1; qm.Enqueue(ni); }
+                else if (label[ni] == id) viz++;
+                else if (!fg0[ni]) fundo++;
+              }
+            }
+            bool volta = viz > fundo;
+            foreach (int q in mancha) { if (volta) { fg[q] = true; label[q] = id; c.Pix.Add(q); } else label[q] = 0; }
+            // marca pra nao visitar de novo
+            if (!volta) foreach (int q in mancha) comido[q] = false;
           }
       }
       comps = limpos;
@@ -261,6 +279,7 @@ public static class LegadoSlicer {
       }
       // pedaco inteiro abaixo do pe do boneco = numero/legenda da sheet: descarta
       if (best != null && Sombra && s.MinY > best.MaxY) { lost++; continue; }
+      if (SemSoltos) { lost++; continue; }
       if (best != null && bestD <= (Sombra ? 24 : 12)) {
         best.Pix.AddRange(s.Pix);
         if (s.MinX < best.MinX) best.MinX = s.MinX; if (s.MaxX > best.MaxX) best.MaxX = s.MaxX;
@@ -570,9 +589,13 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   [LegadoSlicer]::Grade = $escalas.ContainsKey("grade-$anim") -and $escalas["grade-$anim"] -gt 0
   # "linha-pular=1": quadros numa linha so (os do ar ficam mais alto, mas a ordem e da esquerda pra direita)
   [LegadoSlicer]::Linha = $escalas.ContainsKey("linha-$anim") -and $escalas["linha-$anim"] -gt 0
+  # "soltos-soco-forte=0": nao gruda pedacinhos soltos no boneco (riscos de movimento)
+  [LegadoSlicer]::SemSoltos = $escalas.ContainsKey("soltos-$anim") -and $escalas["soltos-$anim"] -eq 0
   # "tronco-chute-forte-ar=1": ancora no tronco em vez do pe
   [LegadoSlicer]::Tronco = $escalas.ContainsKey("tronco-$anim") -and $escalas["tronco-$anim"] -gt 0
-  $log = [LegadoSlicer]::Process($sheet.FullName, $prefix, (Join-Path $dirPreview "$anim.png"), $Tolerancia, $esc)
+  # "tol-super=16": tolerancia propria (brilho claro da aura perto do cinza do fundo)
+  $tolAnim = $Tolerancia; if ($escalas.ContainsKey("tol-$anim")) { $tolAnim = [int]$escalas["tol-$anim"] }
+  $log = [LegadoSlicer]::Process($sheet.FullName, $prefix, (Join-Path $dirPreview "$anim.png"), $tolAnim, $esc)
   "{0,-14} {1}" -f $anim, $log
   # "tirar-especial=14": descarta o quadro 14 da sheet (contando a partir de 1) e renumera os seguintes
   $nFrames = [LegadoSlicer]::LastN

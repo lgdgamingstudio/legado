@@ -16,31 +16,31 @@ window.LEGADO_SPRITES['breno-bala'] = {
                      },
     "andar-tras":  {
                        "frames":  12,
-                       "largura":  246,
-                       "altura":  409,
-                       "ancoraX":  131,
-                       "ancoraY":  408
+                       "largura":  243,
+                       "altura":  404,
+                       "ancoraX":  129,
+                       "ancoraY":  403
                    },
     "chute-forte":  {
                         "frames":  7,
-                        "largura":  343,
-                        "altura":  434,
-                        "ancoraX":  119,
-                        "ancoraY":  433
+                        "largura":  331,
+                        "altura":  419,
+                        "ancoraX":  114,
+                        "ancoraY":  418
                     },
     "chute-forte-ar":  {
                            "frames":  7,
-                           "largura":  411,
+                           "largura":  412,
                            "altura":  473,
                            "ancoraX":  136,
                            "ancoraY":  472
                        },
     "chute-fraco":  {
                         "frames":  5,
-                        "largura":  304,
-                        "altura":  396,
-                        "ancoraX":  110,
-                        "ancoraY":  395
+                        "largura":  307,
+                        "altura":  401,
+                        "ancoraX":  111,
+                        "ancoraY":  400
                     },
     "chute-fraco-ar":  {
                            "frames":  5,
@@ -58,10 +58,10 @@ window.LEGADO_SPRITES['breno-bala'] = {
              },
     "defesa":  {
                    "frames":  5,
-                   "largura":  211,
-                   "altura":  393,
-                   "ancoraX":  104,
-                   "ancoraY":  392
+                   "largura":  216,
+                   "altura":  403,
+                   "ancoraX":  107,
+                   "ancoraY":  402
                },
     "defesa-agachado":  {
                             "frames":  5,
@@ -78,18 +78,32 @@ window.LEGADO_SPRITES['breno-bala'] = {
                     "ancoraY":  399
                 },
     "especial":  {
-                     "frames":  33,
-                     "largura":  479,
-                     "altura":  462,
-                     "ancoraX":  158,
-                     "ancoraY":  461
+                     "frames":  7,
+                     "largura":  354,
+                     "altura":  400,
+                     "ancoraX":  121,
+                     "ancoraY":  399
                  },
+    "especial-2":  {
+                       "frames":  7,
+                       "largura":  270,
+                       "altura":  404,
+                       "ancoraX":  108,
+                       "ancoraY":  403
+                   },
+    "especial-3":  {
+                       "frames":  8,
+                       "largura":  289,
+                       "altura":  400,
+                       "ancoraX":  109,
+                       "ancoraY":  399
+                   },
     "especial-fraco":  {
                            "frames":  6,
-                           "largura":  364,
-                           "altura":  404,
-                           "ancoraX":  148,
-                           "ancoraY":  403
+                           "largura":  355,
+                           "altura":  394,
+                           "ancoraX":  145,
+                           "ancoraY":  393
                        },
     "especial-fraco-saida":  {
                                  "frames":  4,
@@ -114,10 +128,10 @@ window.LEGADO_SPRITES['breno-bala'] = {
                  },
     "mortal-frente":  {
                           "frames":  7,
-                          "largura":  245,
-                          "altura":  425,
-                          "ancoraX":  133,
-                          "ancoraY":  424
+                          "largura":  243,
+                          "altura":  421,
+                          "ancoraX":  130,
+                          "ancoraY":  420
                       },
     "mortal-tras":  {
                         "frames":  7,
@@ -128,10 +142,10 @@ window.LEGADO_SPRITES['breno-bala'] = {
                     },
     "parado":  {
                    "frames":  6,
-                   "largura":  257,
-                   "altura":  407,
-                   "ancoraX":  127,
-                   "ancoraY":  406
+                   "largura":  253,
+                   "altura":  402,
+                   "ancoraX":  126,
+                   "ancoraY":  401
                },
     "pular":  {
                   "frames":  6,
@@ -170,10 +184,10 @@ window.LEGADO_SPRITES['breno-bala'] = {
                       },
     "soco-fraco":  {
                        "frames":  4,
-                       "largura":  247,
-                       "altura":  396,
-                       "ancoraX":  107,
-                       "ancoraY":  395
+                       "largura":  253,
+                       "altura":  404,
+                       "ancoraX":  109,
+                       "ancoraY":  403
                    },
     "soco-fraco-ar":  {
                           "frames":  5,
@@ -184,17 +198,17 @@ window.LEGADO_SPRITES['breno-bala'] = {
                       },
     "super":  {
                   "frames":  18,
-                  "largura":  500,
-                  "altura":  432,
-                  "ancoraX":  162,
-                  "ancoraY":  431
+                  "largura":  468,
+                  "altura":  404,
+                  "ancoraX":  151,
+                  "ancoraY":  403
               },
     "super-saida":  {
                         "frames":  11,
-                        "largura":  389,
-                        "altura":  449,
-                        "ancoraX":  198,
-                        "ancoraY":  448
+                        "largura":  363,
+                        "altura":  419,
+                        "ancoraX":  182,
+                        "ancoraY":  418
                     },
     "uppercut":  {
                      "frames":  7,
@@ -205,9 +219,9 @@ window.LEGADO_SPRITES['breno-bala'] = {
                  },
     "vitoria":  {
                     "frames":  12,
-                    "largura":  257,
-                    "altura":  458,
-                    "ancoraX":  110,
-                    "ancoraY":  457
+                    "largura":  250,
+                    "altura":  445,
+                    "ancoraX":  107,
+                    "ancoraY":  444
                 }
 };

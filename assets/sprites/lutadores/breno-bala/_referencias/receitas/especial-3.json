@@ -1,0 +1,125 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    0,
+                                    195,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 3.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    195,
+                                    0,
+                                    165,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 3.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    360,
+                                    0,
+                                    220,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 3.jpg",
+                      "apagar":  [
+                                     [
+                                         525,
+                                         300,
+                                         55,
+                                         468
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    525,
+                                    0,
+                                    168,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 3.jpg",
+                      "apagar":  [
+                                     [
+                                         525,
+                                         0,
+                                         55,
+                                         298
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    693,
+                                    0,
+                                    220,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 3.jpg",
+                      "apagar":  [
+                                     [
+                                         861,
+                                         300,
+                                         52,
+                                         468
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    861,
+                                    0,
+                                    164,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 3.jpg",
+                      "apagar":  [
+                                     [
+                                         861,
+                                         0,
+                                         52,
+                                         298
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    1025,
+                                    0,
+                                    225,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 3.jpg",
+                      "apagar":  [
+                                     [
+                                         1190,
+                                         320,
+                                         60,
+                                         448
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    1190,
+                                    0,
+                                    186,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL MIDBAR parte 3.jpg",
+                      "apagar":  [
+                                     [
+                                         1190,
+                                         0,
+                                         60,
+                                         318
+                                     ]
+                                 ]
+                  }
+              ],
+    "saida":  "../../frames/especial-3/_sheet.png"
+}
