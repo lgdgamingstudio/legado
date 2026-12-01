@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEGADO — teste de sprites</title>
+<style>
+  :root { --bg:#111; --fg:#eee; --acc:#a46bff; --linha:#333; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px system-ui,sans-serif;
+         display:flex; flex-direction:column; align-items:center; gap:10px; padding:10px 16px; }
+  canvas { width:min(100%, calc(72vh * 16 / 9)); aspect-ratio:16/9; background:#2a2a33;
+           border:2px solid var(--linha); border-radius:6px; }
+  .linha { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; max-width:1280px; }
+  button { background:#222; color:var(--fg); border:1px solid #444; padding:6px 10px; border-radius:6px;
+           cursor:pointer; font:inherit; }
+  button:hover { border-color:#777; }
+  button.on { border-color:var(--acc); color:var(--acc); }
+  button:disabled { opacity:.35; cursor:default; }
+  #ajuda { opacity:.85; max-width:1280px; text-align:center; line-height:1.9; }
+  kbd { background:#333; padding:1px 6px; border-radius:4px; font-family:inherit; }
+  h3 { margin:4px 0 0; font-size:12px; text-transform:uppercase; letter-spacing:.08em; opacity:.6; }
+</style>
+</head>
+<body>
+<canvas id="tela" width="1280" height="720"></canvas>
+
+<div id="ajuda">
+  <kbd>A</kbd><kbd>D</kbd> andar · <kbd>W</kbd> pular · <kbd>S</kbd> agachar · <kbd>L</kbd> defesa ·
+  <kbd>J</kbd> soco fraco · <kbd>U</kbd> soco forte · <kbd>K</kbd> chute fraco · <kbd>I</kbd> chute forte<br>
+  <kbd>P</kbd> pausar · <kbd>.</kbd> próximo frame (pausado) · <kbd>H</kbd> caixas/âncora · <kbd>R</kbd> reiniciar
+</div>
+
+<h3>Tocar animação no P1</h3>
+<div class="linha" id="anims"></div>
+<h3>Opções</h3>
+<div class="linha">
+  <button id="bLenta">Câmera lenta</button>
+  <button id="bPausa">Pausar</button>
+  <button id="bCaixas">Caixas / âncora</button>
+  <button id="bDefende">Boneco P2 defende</button>
+  <button id="bReset">Reiniciar</button>
+</div>
+
+<script src="../assets/sprites/lutadores/natsu/frames/natsu.js"></script>
+<script>
+(() => {
+  // ---------- configuração ----------
+  const PERSONAGEM = 'natsu';
+  const BASE = `../assets/sprites/lutadores/${PERSONAGEM}/frames/`;
+  const META = (window.LEGADO_SPRITES || {})[PERSONAGEM];
+  const W = 1280, H = 720, CHAO = 650;
+  const ESCALA = 0.75;              // sprites têm ~400px de altura → ~300px na tela
+  const GRAVIDADE = 2600, PULO_VY = -1150;
+  const VEL_FRENTE = 260, VEL_TRAS = 200;
+
+  // tempo de cada frame (ms). número = igual para todos; lista = por frame
+  const ANIM = {
+    'parado':      { ms: 150, loop: true },
+    'andar-frente':{ ms: 90,  loop: true },
+    'andar-tras':  { ms: 90,  loop: true },
+    'agachar':     { ms: 45,  segura: true },
+    'defesa':      { ms: 50,  segura: true },
+    'soco-fraco':  { ms: [60, 110, 90],        golpe: { frame: 1, dano: 5 } },
+    'soco-forte':  { ms: [110, 90, 170, 140],  golpe: { frame: 2, dano: 12, forte: true } },
+    'chute-fraco': { ms: [60, 120, 90],        golpe: { frame: 1, dano: 6 } },
+    'chute-forte': { ms: [110, 100, 190, 150], golpe: { frame: 2, dano: 14, forte: true } },
+    'dano':        { ms: [70, 150, 120] },
+    'queda':       { ms: [110, 140, 140, 600], prox: 'levantar' },
+    'levantar':    { ms: 150 },
+    'ko':          { ms: 1000, segura: true },
+    'vitoria':     { ms: [180, 180, 180, 1000], segura: true },
+    'derrota':     { ms: [300, 1000], segura: true },
+    'pular':       { ms: 100 },
+  };
+  const LIVRES = ['parado', 'andar-frente', 'andar-tras', 'agachar', 'defesa'];
+
+  const cv = document.getElementById('tela');
+  const ctx = cv.getContext('2d');
+
+  if (!META) {
+    ctx.fillStyle = '#fff'; ctx.font = '28px system-ui';
+    ctx.fillText('Não achei natsu.js — rode ferramentas/recortar-sprites.ps1 primeiro.', 60, 360);
+    return;
+  }
+
+  // ---------- carregar imagens ----------
+  const imgs = {};
+  const faltando = [];
+  const cargas = [];
+  for (const anim of Object.keys(META)) {
+    imgs[anim] = [];
+    for (let i = 1; i <= META[anim].frames; i++) {
+      const img = new Image();
+      const nome = `${BASE}${anim}/${PERSONAGEM}_${anim}_${String(i).padStart(2, '0')}.png`;
+      cargas.push(new Promise(ok => {
+        img.onload = ok;
+        img.onerror = () => { faltando.push(nome); ok(); };
+      }));
+      img.src = nome;
+      imgs[anim].push(img);
+    }
+  }
+  const tem = a => !!META[a];
+
+  // ---------- lutador ----------
+  class Lutador {
+    constructor(nome, x, dir, controlado) {
+      Object.assign(this, { nome, x0: x, dir0: dir, controlado });
+      this.reset();
+    }
+    reset() {
+      this.x = this.x0; this.y = 0; this.vy = 0; this.vx = 0; this.dir = this.dir0;
+      this.hp = 100; this.ko = false; this.demo = false; this.empurrao = 0;
+      this.set('parado', true);
+    }
+    set(anim, forcar = false) {
+      if (!tem(anim)) anim = anim === 'ko' ? 'queda' : 'parado';
+      if (!forcar && this.anim === anim) return;
+      this.anim = anim; this.f = 0; this.t = 0; this.acertou = false;
+      this.fasePulo = anim === 'pular' ? 'prep' : null;
+    }
+    dur(f) { const ms = ANIM[this.anim]?.ms ?? 120; return Array.isArray(ms) ? ms[Math.min(f, ms.length - 1)] : ms; }
+    get n() { return META[this.anim].frames; }
+    get livre() { return LIVRES.includes(this.anim) && !this.demo; }
+
+    fim() {
+      const cfg = ANIM[this.anim] || {};
+      this.demo = false;
+      if (this.anim === 'queda' && this.ko) { this.f = this.n - 1; return; }
+      this.set(cfg.prox || 'parado');
+    }
+
+    passo(dt, outro) {
+      // empurrão de golpe
+      if (this.empurrao) { this.x -= this.dir * this.empurrao * dt * 6; this.empurrao *= Math.max(0, 1 - dt * 6); if (this.empurrao < 1) this.empurrao = 0; }
+
+      if (this.anim === 'pular') this.passoPulo(dt);
+      else {
+        if (LIVRES.includes(this.anim) && this.anim.startsWith('andar') && !this.demo) {
+          const v = this.anim === 'andar-frente' ? VEL_FRENTE : -VEL_TRAS;
+          this.x += this.dir * v * dt;
+        }
+        this.t += dt * 1000;
+        while (this.t >= this.dur(this.f)) {
+          this.t -= this.dur(this.f);
+          if (this.f < this.n - 1) this.f++;
+          else if (ANIM[this.anim]?.loop) this.f = 0;
+          else if (ANIM[this.anim]?.segura || (this.anim === 'queda' && this.ko)) { this.t = 0; break; }
+          else { this.fim(); break; }
+        }
+      }
+      this.checarGolpe(outro);
+    }
+
+    passoPulo(dt) {
+      if (this.fasePulo === 'prep') {
+        this.f = 0; this.t += dt * 1000;
+        if (this.t >= 70) { this.fasePulo = 'ar'; this.vy = PULO_VY; this.t = 0; }
+        return;
+      }
+      if (this.fasePulo === 'ar') {
+        this.y += this.vy * dt; this.vy += GRAVIDADE * dt; this.x += this.vx * dt;
+        const n = this.n;
+        this.f = this.vy < -500 ? 1 : this.vy < -150 ? 2 : this.vy < 150 ? 3 : 4;
+        this.f = Math.min(this.f, n - 1);
+        if (this.y >= 0) { this.y = 0; this.vy = 0; this.vx = 0; this.fasePulo = 'pouso'; this.f = Math.min(5, n - 1); this.t = 0; }
+        return;
+      }
+      this.t += dt * 1000;
+      if (this.t >= 110) { this.demo = false; this.set('parado'); }
+    }
+
+    checarGolpe(outro) {
+      const g = ANIM[this.anim]?.golpe;
+      if (!g || this.acertou || this.f !== g.frame || outro.ko) return;
+      const m = META[this.anim];
+      const alcance = (m.largura - m.ancoraX) * ESCALA;
+      const dist = (outro.x - this.x) * this.dir;
+      if (dist > 0 && dist <= alcance + 30 && Math.abs(outro.y - this.y) < 150) {
+        this.acertou = true;
+        outro.receber(g, this);
+      }
+    }
+
+    receber(g, atacante) {
+      if (this.anim === 'defesa') {
+        this.hp = Math.max(1, this.hp - 1); this.empurrao = 25;
+        jogo.mensagem('DEFENDEU', '#7fd0ff'); return;
+      }
+      this.hp = Math.max(0, this.hp - g.dano);
+      this.empurrao = g.forte ? 60 : 30;
+      this.demo = false; this.y = 0; this.fasePulo = null;
+      if (g.forte) jogo.tremer = 0.15;
+      if (this.hp === 0) {
+        this.ko = true; this.set('queda', true);
+        jogo.mensagem('K.O.!', '#ff5050');
+        setTimeout(() => { if (!atacante.ko) { atacante.demo = true; atacante.set('vitoria', true); } }, 900);
+      } else this.set(g.forte ? 'queda' : 'dano', true);
+    }
+
+    desenhar() {
+      const m = META[this.anim];
+      const img = imgs[this.anim][this.f];
+      ctx.save();
+      ctx.translate(Math.round(this.x), Math.round(CHAO + this.y));
+      ctx.scale(this.dir, 1);
+      if (img && img.complete && img.naturalWidth) {
+        ctx.drawImage(img, -m.ancoraX * ESCALA, -m.ancoraY * ESCALA, m.largura * ESCALA, m.altura * ESCALA);
+      }
+      if (jogo.caixas) {
+        ctx.strokeStyle = 'rgba(0,255,120,.8)'; ctx.lineWidth = 2;
+        ctx.strokeRect(-m.ancoraX * ESCALA, -m.ancoraY * ESCALA, m.largura * ESCALA, m.altura * ESCALA);
+        const g = ANIM[this.anim]?.golpe;
+        if (g && this.f === g.frame) {
+          ctx.fillStyle = 'rgba(255,40,40,.35)';
+          ctx.fillRect(0, -m.altura * ESCALA, (m.largura - m.ancoraX) * ESCALA + 30, m.altura * ESCALA);
+        }
+        ctx.strokeStyle = '#00c8ff'; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.moveTo(0, -12); ctx.lineTo(0, 12); ctx.stroke();
+      }
+      ctx.restore();
+      // rótulo
+      ctx.fillStyle = this.controlado ? '#ffd84a' : '#9ad0ff';
+      ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(this.nome, this.x, CHAO + this.y - (m.ancoraY * ESCALA) - 10);
+    }
+  }
+
+  const p1 = new Lutador('P1', 420, 1, true);
+  const p2 = new Lutador('P2', 860, -1, false);
+
+  // ---------- estado do jogo ----------
+  const jogo = {
+    lenta: false, pausa: false, caixas: false, defende: false, tremer: 0,
+    msg: '', msgCor: '#fff', msgT: 0,
+    mensagem(t, c) { this.msg = t; this.msgCor = c; this.msgT = 0.9; },
+  };
+
+  // ---------- entrada ----------
+  const tecla = {};
+  const MAPA = {
+    a: 'esq', arrowleft: 'esq', d: 'dir', arrowright: 'dir', w: 'cima', arrowup: 'cima', s: 'baixo', arrowdown: 'baixo',
+    j: 'soco-fraco', u: 'soco-forte', k: 'chute-fraco', i: 'chute-forte', l: 'defesa',
+  };
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (MAPA[k]) { tecla[MAPA[k]] = true; e.preventDefault(); if (p1.demo && LIVRES.includes(p1.anim)) p1.demo = false; }
+    if (e.repeat) return;
+    if (['soco-fraco', 'soco-forte', 'chute-fraco', 'chute-forte'].includes(MAPA[k]) && p1.livre && p1.anim !== 'agachar') p1.set(MAPA[k], true);
+    if (MAPA[k] === 'cima' && p1.livre) {
+      p1.vx = tecla.dir ? VEL_FRENTE : tecla.esq ? -VEL_FRENTE : 0;
+      p1.set('pular', true);
+    }
+    if (k === 'p') alternar('pausa', bPausa);
+    if (k === 'h') alternar('caixas', bCaixas);
+    if (k === 'r') reiniciar();
+    if (k === '.' && jogo.pausa) for (const p of [p1, p2]) { p.f = (p.f + 1) % p.n; p.t = 0; }
+  });
+  addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (MAPA[k]) tecla[MAPA[k]] = false; });
+
+  function controlarP1() {
+    if (!p1.livre) return;
+    if (tecla.defesa) return p1.set('defesa');
+    if (tecla.baixo) return p1.set('agachar');
+    const mov = (tecla.dir ? 1 : 0) - (tecla.esq ? 1 : 0);
+    if (mov === 0) return p1.set('parado');
+    p1.set(mov === p1.dir ? 'andar-frente' : 'andar-tras');
+  }
+
+  function controlarP2() {
+    if (!p2.livre || p2.ko) return;
+    p2.set(jogo.defende ? 'defesa' : 'parado');
+  }
+
+  function virar() {
+    for (const [a, b] of [[p1, p2], [p2, p1]]) {
+      if (a.livre && a.y === 0) a.dir = b.x >= a.x ? 1 : -1;
+    }
+    // não deixar um atravessar o outro no chão
+    const min = 110;
+    if (p1.y === 0 && p2.y === 0 && Math.abs(p1.x - p2.x) < min) {
+      const meio = (p1.x + p2.x) / 2, lado = p1.x < p2.x ? -1 : 1;
+      p1.x = meio + lado * min / 2; p2.x = meio - lado * min / 2;
+    }
+    for (const p of [p1, p2]) p.x = Math.max(80, Math.min(W - 80, p.x));
+  }
+
+  // ---------- desenho ----------
+  function cenario() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#1d1b2b'); g.addColorStop(1, '#3a3550');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#26232f'; ctx.fillRect(0, CHAO, W, H - CHAO);
+    ctx.strokeStyle = '#ff4040'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, CHAO); ctx.lineTo(W, CHAO); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CHAO); ctx.stroke(); }
+  }
+
+  function hud() {
+    const barra = (x, hp, inverter) => {
+      ctx.fillStyle = '#400'; ctx.fillRect(x, 30, 500, 28);
+      ctx.fillStyle = hp > 30 ? '#ffd84a' : '#ff5050';
+      const w = 500 * hp / 100;
+      ctx.fillRect(inverter ? x + 500 - w : x, 30, w, 28);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(x, 30, 500, 28);
+    };
+    barra(40, p1.hp, false); barra(W - 540, p2.hp, true);
+    ctx.font = 'bold 22px system-ui'; ctx.fillStyle = '#fff';
+    ctx.textAlign = 'left';  ctx.fillText('NATSU (P1)', 40, 86);
+    ctx.textAlign = 'right'; ctx.fillText('NATSU (P2)', W - 40, 86);
+    ctx.font = '16px ui-monospace, monospace'; ctx.fillStyle = '#bbb';
+    ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, 40, 110);
+    ctx.textAlign = 'right'; ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - 40, 110);
+    ctx.textAlign = 'center';
+    const st = [jogo.pausa && 'PAUSADO', jogo.lenta && 'CÂMERA LENTA'].filter(Boolean).join(' · ');
+    if (st) { ctx.fillStyle = '#a46bff'; ctx.font = 'bold 20px system-ui'; ctx.fillText(st, W / 2, 50); }
+    if (jogo.msgT > 0) {
+      ctx.globalAlpha = Math.min(1, jogo.msgT * 2);
+      ctx.fillStyle = jogo.msgCor; ctx.font = 'bold 72px system-ui';
+      ctx.fillText(jogo.msg, W / 2, 250);
+      ctx.globalAlpha = 1;
+    }
+    if (faltando.length) {
+      ctx.fillStyle = '#ff8080'; ctx.font = '16px system-ui';
+      ctx.fillText(`${faltando.length} imagem(ns) não carregaram — veja o console`, W / 2, H - 20);
+    }
+  }
+
+  // ---------- laço ----------
+  let antes = performance.now();
+  function quadro(agora) {
+    let dt = Math.min(0.05, (agora - antes) / 1000); antes = agora;
+    if (jogo.pausa) dt = 0;
+    if (jogo.lenta) dt *= 0.25;
+    if (dt > 0) {
+      controlarP1(); controlarP2();
+      p1.passo(dt, p2); p2.passo(dt, p1);
+      virar();
+      jogo.msgT -= dt; jogo.tremer = Math.max(0, jogo.tremer - dt);
+    }
+    ctx.save();
+    if (jogo.tremer > 0) ctx.translate((Math.random() - .5) * 12, (Math.random() - .5) * 8);
+    cenario();
+    for (const p of [p2, p1]) p.desenhar();
+    ctx.restore();
+    hud();
+    requestAnimationFrame(quadro);
+  }
+
+  // ---------- painel ----------
+  const painel = document.getElementById('anims');
+  for (const anim of Object.keys(ANIM)) {
+    const b = document.createElement('button');
+    b.textContent = anim;
+    if (!tem(anim)) { b.disabled = true; b.title = 'sprite ainda não existe'; }
+    b.onclick = () => {
+      p1.y = 0; p1.vx = 0; p1.demo = true;
+      if (anim === 'pular') p1.vx = 0;
+      p1.set(anim, true);
+    };
+    painel.appendChild(b);
+  }
+  const bLenta = document.getElementById('bLenta'), bPausa = document.getElementById('bPausa');
+  const bCaixas = document.getElementById('bCaixas'), bDefende = document.getElementById('bDefende');
+  function alternar(chave, botao) { jogo[chave] = !jogo[chave]; botao.classList.toggle('on', jogo[chave]); }
+  function reiniciar() { p1.reset(); p2.reset(); jogo.msgT = 0; }
+  bLenta.onclick = () => alternar('lenta', bLenta);
+  bPausa.onclick = () => alternar('pausa', bPausa);
+  bCaixas.onclick = () => alternar('caixas', bCaixas);
+  bDefende.onclick = () => alternar('defende', bDefende);
+  document.getElementById('bReset').onclick = reiniciar;
+
+  Promise.all(cargas).then(() => {
+    if (faltando.length) console.warn('Imagens que não carregaram:', faltando);
+    requestAnimationFrame(quadro);
+  });
+})();
+</script>
+</body>
+</html>

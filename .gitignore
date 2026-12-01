@@ -1,0 +1,7 @@
+# prévias geradas pelo script de recorte (dá pra gerar de novo)
+assets/sprites/**/frames/_preview/
+
+# sistema
+Thumbs.db
+desktop.ini
+.DS_Store

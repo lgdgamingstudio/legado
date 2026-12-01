@@ -1,0 +1,400 @@
+IDLE:
+
+ Utilize a imagem enviada como referência visual absoluta para criar uma sprite sheet de um personagem de jogo de luta 2D.
+
+Crie uma animação IDLE (personagem parado) em pixel art 16-bit, inspirada nos jogos clássicos de arcade como Street Fighter II.
+
+**ANIMAÇÃO:**
+4 frames sequenciais:
+1. Posição de luta neutra.
+2. Corpo levemente levantado durante a respiração.
+3. Pequena movimentação do tronco e ombros.
+4. Retorno à posição inicial.
+
+**PADRÃO VISUAL:**
+- Preservar fielmente o personagem da imagem.
+- Manter roupas, cabelo, rosto, acessórios, cores e características físicas.
+- Pixel art 16-bit real, com pixels definidos.
+- Visão lateral 2D de luta, olhando para a direita.
+- Manter exatamente as mesmas proporções e tamanho corporal em todos os frames.
+- Movimento sutil, natural e cíclico.
+- Pés fixos na mesma posição.
+- Fundo totalmente transparente.
+
+Organize os 4 frames horizontalmente, em ordem, com espaçamento uniforme. Não adicionar texto, cenário, efeitos ou elementos extras. Não cortar nenhuma parte do personagem.
+
+
+WALK FOWARD
+
+Utilize a imagem enviada como referência absoluta para criar uma sprite sheet de caminhada para um jogo de luta 2D em pixel art 16-bit.
+
+**ANIMAÇÃO: WALK FORWARD**
+6 frames de caminhada em direção ao adversário, olhando para a direita.
+
+Sequência:
+1. Posição inicial de luta.
+2. Avanço do corpo e movimento de uma perna.
+3. Transferência de peso para a perna da frente.
+4. Segunda perna avançando.
+5. Corpo estabilizando durante o avanço.
+6. Retorno ao ciclo de caminhada.
+
+O personagem deve caminhar mantendo sua postura de combate, com os braços posicionados defensivamente e movimentação natural das pernas.
+
+**PADRÃO:**
+- Estilo 16-bit arcade, inspirado em Street Fighter II.
+- Preservar integralmente aparência, roupas, rosto, cabelo e acessórios da referência.
+- Visão lateral 2D.
+- Personagem olhando para a direita.
+- Mesma altura, proporção e volume em todos os frames.
+- Movimento fluido e coerente.
+- Fundo transparente.
+- Todos os frames com o mesmo tamanho e alinhamento.
+
+Organize os 6 frames horizontalmente. Não adicionar cenário, chão, texto ou efeitos. Não modificar a identidade visual do personagem.
+
+
+BACK FOWARD
+
+Crie uma sprite sheet de animação WALK BACKWARD para um jogo de luta 2D, utilizando a imagem enviada como referência visual absoluta do personagem.
+
+**ANIMAÇÃO:**
+6 frames de movimento recuando, afastando-se do adversário, mantendo a guarda.
+
+Sequência:
+1. Posição de combate neutra.
+2. Inclinação corporal sutil para trás.
+3. Pé traseiro se movimentando.
+4. Transferência de peso durante o recuo.
+5. Segunda perna acompanhando o movimento.
+6. Retorno à postura de combate.
+
+O personagem deve recuar de forma cautelosa, sem virar de costas e sem perder a postura de luta.
+
+**PADRÃO VISUAL:**
+Pixel art 16-bit arcade.
+Inspirado em Street Fighter II.
+Visão lateral de luta 2D.
+Personagem olhando para a direita.
+Preservar completamente as características da imagem de referência.
+Não alterar roupas, cabelo, acessórios, rosto, corpo ou cores.
+Manter a mesma escala e proporção em todos os frames.
+Fundo transparente.
+
+Organizar os 6 frames horizontalmente, com espaçamento uniforme. Não adicionar cenário, texto ou efeitos. Não cortar o personagem.
+
+CROUCH
+
+Utilize a imagem enviada como referência absoluta do personagem e crie uma sprite sheet CROUCH para um jogo de luta 2D em pixel art 16-bit.
+
+**ANIMAÇÃO: CROUCH**
+3 frames:
+1. Personagem em posição de luta normal.
+2. Personagem flexionando os joelhos, abaixando o tronco e mantendo a guarda.
+3. Personagem totalmente agachado, em posição defensiva.
+
+O agachamento deve ser natural, com os joelhos dobrados, tronco abaixado e braços protegendo o corpo. O personagem não deve sentar no chão.
+
+**ESTILO:**
+- Pixel art 16-bit.
+- Estilo arcade clássico.
+- Inspirado em Street Fighter II.
+- Visão lateral 2D.
+- Olhando para a direita.
+- Preservar fielmente rosto, cabelo, roupa, acessórios, cores e características físicas.
+- Manter a mesma anatomia e proporção corporal.
+- Fundo transparente.
+
+Organize os 3 frames horizontalmente. Não adicionar cenário, efeitos, texto ou objetos. Não alterar o design do personagem.
+
+JUMP
+
+Crie uma sprite sheet JUMP de um personagem de jogo de luta 2D em pixel art 16-bit, utilizando a imagem enviada como referência absoluta.
+
+**ANIMAÇÃO: JUMP**
+6 frames sequenciais:
+1. Preparação do salto, joelhos levemente flexionados.
+2. Impulso para cima, corpo iniciando a subida.
+3. Personagem subindo no ar.
+4. Personagem no ápice do salto.
+5. Personagem iniciando a descida.
+6. Personagem aterrissando e recuperando a postura de combate.
+
+O salto deve ser vertical, sem deslocamento horizontal significativo. Manter os braços em posição coerente de luta e as pernas naturalmente dobradas durante o salto.
+
+**PADRÃO VISUAL:**
+Pixel art 16-bit arcade.
+Inspirado em Street Fighter II.
+Visão lateral 2D.
+Personagem olhando para a direita.
+Preservar a identidade e todos os detalhes da imagem de referência.
+Não modificar roupas, cabelo, acessórios, rosto, corpo ou cores.
+Manter a mesma escala do personagem.
+Fundo transparente.
+
+Organize os 6 frames horizontalmente, mostrando claramente a progressão do salto. Não adicionar efeitos, cenário, texto ou sombras externas.
+
+LIGHT PUNCH
+
+Utilize a imagem enviada como referência absoluta para criar uma sprite sheet LIGHT PUNCH de um jogo de luta 2D em pixel art 16-bit.
+
+**ANIMAÇÃO: LIGHT PUNCH**
+3 frames:
+1. Posição de combate neutra.
+2. Soco rápido sendo lançado para a frente, com o braço estendido e o corpo levemente girado.
+3. Retorno do braço à posição de guarda.
+
+O golpe deve ser rápido, curto e direto. Não exagerar no deslocamento corporal. O personagem deve permanecer equilibrado.
+
+**PADRÃO:**
+- Pixel art 16-bit de arcade.
+- Estilo clássico de Street Fighter II.
+- Visão lateral 2D.
+- Personagem olhando para a direita.
+- Preservar integralmente a aparência da referência.
+- Não alterar roupa, rosto, cabelo, acessórios, corpo ou paleta.
+- Manter o mesmo tamanho e proporções.
+- Fundo transparente.
+
+Organizar os 3 frames horizontalmente. Mostrar claramente a preparação mínima, o golpe e a recuperação. Não adicionar efeitos de impacto, brilho, texto ou cenário.
+
+HEAVY PUNCH
+
+Crie uma sprite sheet HEAVY PUNCH para um jogo de luta 2D em pixel art 16-bit, utilizando a imagem enviada como referência absoluta do personagem.
+
+**ANIMAÇÃO: HEAVY PUNCH**
+4 frames:
+1. Preparação do golpe, braço recuado e corpo levemente girado.
+2. Transferência de peso para a frente, iniciando o soco.
+3. Soco forte completamente estendido, com maior rotação do tronco.
+4. Recuperação do movimento, retornando à posição de luta.
+
+O golpe deve parecer mais lento, pesado e poderoso que um soco rápido. Utilizar uma pose expressiva, porém mantendo a anatomia coerente.
+
+**PADRÃO VISUAL:**
+Pixel art 16-bit.
+Arcade clássico, inspirado em Street Fighter II.
+Visão lateral 2D.
+Personagem olhando para a direita.
+Preservar todos os detalhes do personagem da imagem.
+Não mudar roupas, acessórios, cabelo, rosto, cores ou proporções corporais.
+Manter a mesma escala.
+Fundo transparente.
+
+Organizar os 4 frames horizontalmente. Não adicionar efeitos, partículas, textos, cenário ou objetos.
+
+LIGHT KICK
+
+Utilize a imagem enviada como referência visual absoluta e crie uma sprite sheet LIGHT KICK para um jogo de luta 2D em pixel art 16-bit.
+
+**ANIMAÇÃO: LIGHT KICK**
+3 frames:
+1. Posição de luta neutra.
+2. Chute rápido para a frente, levantando a perna e estendendo-a em direção ao adversário.
+3. Retorno da perna à posição inicial de combate.
+
+O chute deve ser rápido, equilibrado e de curta duração. O personagem não deve perder o equilíbrio nem alterar excessivamente a posição do tronco.
+
+**PADRÃO:**
+Pixel art 16-bit arcade.
+Inspirado em Street Fighter II.
+Visão lateral de luta 2D.
+Personagem olhando para a direita.
+Preservar fielmente o personagem da imagem de referência.
+Manter rosto, cabelo, roupas, acessórios, cores e anatomia.
+Mesma escala e proporções dos outros sprites.
+Fundo transparente.
+
+Organize os 3 frames horizontalmente. Não adicionar efeitos de impacto, cenário, texto ou elementos extras.
+
+HEAVY KICK
+
+Crie uma sprite sheet HEAVY KICK para um jogo de luta 2D em pixel art 16-bit, usando a imagem enviada como referência absoluta.
+
+**ANIMAÇÃO: HEAVY KICK**
+4 frames:
+1. Preparação do chute, corpo levemente inclinando-se e perna recuando.
+2. Elevação da perna e início da extensão.
+3. Chute completamente estendido, com pose de ataque forte.
+4. Recuperação, trazendo a perna de volta à posição de combate.
+
+O movimento deve parecer poderoso, com maior amplitude que o chute rápido. Manter equilíbrio, postura e anatomia natural para um personagem de jogo de luta.
+
+**PADRÃO VISUAL:**
+Pixel art 16-bit de arcade.
+Estilo Street Fighter II.
+Visão lateral 2D.
+Personagem olhando para a direita.
+Preservar completamente a identidade visual da imagem de referência.
+Não alterar cabelo, roupas, rosto, acessórios, cores ou proporções.
+Manter a escala dos demais sprites.
+Fundo transparente.
+
+Organize os 4 frames horizontalmente. Não adicionar efeitos, cenário, textos, objetos ou elementos externos.
+
+HIT REACTION
+
+Utilize a imagem enviada como referência absoluta para criar uma sprite sheet HIT REACTION de um personagem de jogo de luta 2D em pixel art 16-bit.
+
+**ANIMAÇÃO: HIT REACTION**
+3 frames:
+1. Personagem em posição de combate.
+2. Personagem recebendo um impacto, tronco sendo empurrado para trás, cabeça reagindo e braços perdendo momentaneamente a posição de guarda.
+3. Personagem recuperando parcialmente o equilíbrio, voltando à postura defensiva.
+
+A reação deve transmitir que o personagem foi atingido por um golpe, sem mostrar sangue, ferimentos ou deformações.
+
+**PADRÃO VISUAL:**
+Pixel art 16-bit arcade.
+Inspirado em Street Fighter II.
+Visão lateral 2D.
+Personagem olhando para a direita.
+Preservar o design original da imagem.
+Manter roupas, cabelo, rosto, acessórios, cores e anatomia.
+Não mudar a proporção corporal.
+Fundo transparente.
+
+Organize os 3 frames horizontalmente. Não adicionar efeitos de impacto, texto, cenário, objetos ou sangue.
+
+KNOCKDOWN
+
+Crie uma sprite sheet KNOCKDOWN para um jogo de luta 2D em pixel art 16-bit, utilizando a imagem enviada como referência absoluta do personagem.
+
+**ANIMAÇÃO: KNOCKDOWN**
+4 frames:
+1. Personagem sendo desequilibrado por um golpe forte, tronco inclinado para trás.
+2. Personagem perdendo completamente o equilíbrio e iniciando a queda.
+3. Personagem caindo no chão, apoiando o corpo e as pernas.
+4. Personagem completamente caído no chão, em posição de derrota temporária.
+
+A queda deve ser natural, com anatomia coerente. Não mostrar sangue, lesões ou partes do corpo deformadas.
+
+**PADRÃO:**
+Pixel art 16-bit.
+Estilo arcade clássico.
+Inspirado em Street Fighter II.
+Visão lateral 2D.
+Personagem olhando para a direita.
+Preservar fielmente a identidade do personagem da referência.
+Não alterar roupas, cabelo, rosto, acessórios ou cores.
+Manter o tamanho e proporção visual.
+Fundo transparente.
+
+Organize os 4 frames horizontalmente. Não adicionar cenário, texto, efeitos ou objetos.
+
+GET UP
+
+Utilize a imagem enviada como referência absoluta para criar uma sprite sheet GET UP de um jogo de luta 2D em pixel art 16-bit.
+
+**ANIMAÇÃO: GET UP**
+4 frames:
+1. Personagem caído no chão após uma derrota temporária.
+2. Personagem apoiando as mãos no chão e começando a levantar o tronco.
+3. Personagem levantando um joelho e apoiando o peso do corpo.
+4. Personagem completamente de pé, retornando à posição de combate.
+
+O movimento deve ser fluido e coerente, mostrando a recuperação completa do personagem após a queda.
+
+**PADRÃO VISUAL:**
+Pixel art 16-bit arcade.
+Estilo Street Fighter II.
+Visão lateral 2D.
+Personagem olhando para a direita.
+Preservar fielmente a imagem de referência.
+Manter roupas, cabelo, rosto, acessórios, cores e anatomia.
+Mesma escala e proporção dos demais sprites.
+Fundo transparente.
+
+Organize os 4 frames horizontalmente. Não adicionar cenário, texto, objetos, efeitos ou elementos extras.
+
+BLOCK
+
+Crie uma sprite sheet BLOCK para um jogo de luta 2D em pixel art 16-bit, utilizando a imagem enviada como referência absoluta do personagem.
+
+**ANIMAÇÃO: BLOCK**
+2 frames:
+1. Personagem entrando em posição defensiva, recuando levemente o tronco e levantando os braços para proteger o corpo.
+2. Personagem mantendo a guarda firme, braços protegendo o rosto e o tronco, joelhos levemente flexionados.
+
+A defesa deve parecer uma postura de bloqueio de golpes, mantendo o personagem de frente para o adversário. Não cruzar os braços de forma exagerada nem alterar a anatomia.
+
+**PADRÃO VISUAL:**
+Pixel art 16-bit.
+Arcade clássico, inspirado em Street Fighter II.
+Visão lateral 2D.
+Personagem olhando para a direita.
+Preservar completamente a aparência da imagem de referência.
+Manter roupas, cabelo, rosto, acessórios, cores e proporções.
+Fundo transparente.
+
+Organize os 2 frames horizontalmente. Não adicionar escudos, efeitos, textos, cenário ou objetos.
+
+VICTORY
+
+Utilize a imagem enviada como referência absoluta do personagem e crie uma sprite sheet VICTORY para um jogo de luta 2D em pixel art 16-bit.
+
+**ANIMAÇÃO: VICTORY**
+4 frames:
+1. Personagem relaxando a postura após vencer a luta.
+2. Personagem iniciando uma comemoração, movimentando um braço.
+3. Personagem realizando uma pose de vitória expressiva.
+4. Personagem mantendo a pose final de vitória.
+
+A comemoração deve combinar com a personalidade e aparência do personagem, mas não inventar acessórios, roupas ou elementos novos. A expressão pode ser mais confiante e alegre, mantendo as características originais.
+
+**PADRÃO VISUAL:**
+Pixel art 16-bit arcade.
+Inspirado em Street Fighter II.
+Visão lateral 2D.
+Manter a direção e identidade visual do personagem.
+Preservar rosto, cabelo, roupas, acessórios, cores e proporções.
+Mesma escala dos demais sprites.
+Fundo transparente.
+
+Organize os 4 frames horizontalmente. Não adicionar cenário, texto, troféus, efeitos, objetos ou elementos extras.
+
+DEFEAT
+
+Crie uma sprite sheet DEFEAT para um jogo de luta 2D em pixel art 16-bit, utilizando a imagem enviada como referência absoluta.
+
+**ANIMAÇÃO: DEFEAT**
+2 frames:
+1. Personagem em posição de derrota, com o tronco inclinado, braços relaxados e expressão abatida.
+2. Personagem mantendo a pose de derrota, cabeça levemente baixa e postura de cansaço.
+
+O personagem deve transmitir derrota e exaustão, sem cair completamente no chão. Não exagerar na deformação corporal.
+
+**PADRÃO:**
+Pixel art 16-bit.
+Estilo arcade clássico.
+Inspirado em Street Fighter II.
+Visão lateral 2D.
+Personagem olhando para a direita.
+Preservar fielmente a aparência original.
+Não alterar roupas, cabelo, rosto, acessórios, cores ou proporções.
+Mesma escala.
+Fundo transparente.
+
+Organize os 2 frames horizontalmente. Não adicionar cenário, texto, efeitos ou elementos extras.
+
+KO
+
+Utilize a imagem enviada como referência visual absoluta para criar um sprite KO de um personagem de jogo de luta 2D em pixel art 16-bit.
+
+**ANIMAÇÃO: KO**
+1 frame único.
+
+O personagem deve estar completamente nocauteado no chão, deitado de lado ou de costas, com os braços e pernas relaxados, demonstrando que perdeu a luta.
+
+A pose deve ser legível para um jogo de luta 2D, com o corpo inteiro visível, sem cortes e sem deformações anatômicas.
+
+**PADRÃO VISUAL:**
+Pixel art 16-bit arcade.
+Estilo clássico inspirado em Street Fighter II.
+Visão lateral 2D.
+Preservar a identidade do personagem da imagem de referência.
+Manter roupas, cabelo, rosto, acessórios, cores e proporções.
+Não mudar o design do personagem.
+Fundo transparente.
+
+Produzir somente 1 sprite. Não adicionar cenário, sangue, efeitos, texto, objetos, sombras externas ou elementos extras.
