@@ -1,0 +1,17 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    990,
+                                    420,
+                                    386,
+                                    348
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 3.jpg"
+                  }
+              ],
+    "efeito":  true,
+    "azul":  true,
+    "saida":  "../../efeitos/explosao.png",
+    "redondo":  true
+}

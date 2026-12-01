@@ -1,0 +1,192 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    0,
+                                    275,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 1.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    275,
+                                    0,
+                                    275,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 1.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    550,
+                                    0,
+                                    275,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 1.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    825,
+                                    0,
+                                    275,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 1.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    1100,
+                                    0,
+                                    276,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 1.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    0,
+                                    384,
+                                    275,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 1.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    275,
+                                    384,
+                                    275,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 1.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    550,
+                                    384,
+                                    275,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 1.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    825,
+                                    384,
+                                    275,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 1.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    1100,
+                                    384,
+                                    276,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 1.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    0,
+                                    0,
+                                    344,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 2.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    344,
+                                    0,
+                                    344,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 2.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    688,
+                                    0,
+                                    344,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 2.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    1032,
+                                    0,
+                                    344,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 2.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    0,
+                                    384,
+                                    392,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 2.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    392,
+                                    384,
+                                    311,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 2.jpg",
+                      "amarelo":  [
+                                      [
+                                          0,
+                                          0,
+                                          150,
+                                          384
+                                      ]
+                                  ]
+                  },
+                  {
+                      "corte":  [
+                                    703,
+                                    384,
+                                    307,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 2.jpg",
+                      "amarelo":  [
+                                      [
+                                          0,
+                                          0,
+                                          150,
+                                          384
+                                      ]
+                                  ]
+                  },
+                  {
+                      "corte":  [
+                                    1010,
+                                    384,
+                                    366,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 2.jpg",
+                      "amarelo":  [
+                                      [
+                                          0,
+                                          0,
+                                          150,
+                                          384
+                                      ]
+                                  ]
+                  }
+              ],
+    "azul":  true,
+    "saida":  "../../frames/super/_sheet.png"
+}

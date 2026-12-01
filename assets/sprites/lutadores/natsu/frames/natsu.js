@@ -63,6 +63,13 @@ window.LEGADO_SPRITES['natsu'] = {
                    "ancoraX":  99,
                    "ancoraY":  399
                },
+    "defesa-agachado":  {
+                            "frames":  5,
+                            "largura":  272,
+                            "altura":  345,
+                            "ancoraX":  122,
+                            "ancoraY":  344
+                        },
     "derrota":  {
                     "frames":  2,
                     "largura":  254,

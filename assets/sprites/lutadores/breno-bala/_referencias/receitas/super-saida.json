@@ -1,0 +1,9 @@
+﻿{
+    "pecas":  [
+                  {
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 4.jpg"
+                  }
+              ],
+    "azul":  true,
+    "saida":  "../../frames/super-saida/_sheet.png"
+}

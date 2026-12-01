@@ -132,7 +132,7 @@
 </div>
 
 <div id="ajuda">
-  <kbd>A</kbd><kbd>D</kbd> andar · <kbd>W</kbd> pular · <kbd>S</kbd> agachar · <kbd>L</kbd> defesa ·
+  <kbd>A</kbd><kbd>D</kbd> andar · <kbd>W</kbd> pular · <kbd>S</kbd> agachar · <kbd>L</kbd> defesa · <kbd>S</kbd>+<kbd>L</kbd> defesa agachada ·
   <kbd>J</kbd> soco fraco · <kbd>U</kbd> soco forte · <kbd>K</kbd> chute fraco · <kbd>I</kbd> chute forte<br>
   <kbd>W</kbd>+frente/trás mortal · golpe no meio do pulo = golpe aéreo · <kbd>S</kbd>+<kbd>U</kbd> uppercut · <kbd>S</kbd>+<kbd>I</kbd> rasteira<br>
   <kbd>O</kbd> especial (meia barra) · <kbd>Espaço</kbd> super (barra cheia) — a barra enche batendo, apanhando e defendendo<br>
@@ -144,6 +144,7 @@
   <label class="sel"><b>P1</b> <select id="selP1"></select></label>
   <button id="bTrocar" title="P1 vira o personagem do P2 e vice-versa">⇄ Trocar</button>
   <label class="sel"><b>P2</b> <select id="selP2"></select></label>
+  <label class="sel"><b>Cenário</b> <select id="selCenario"></select></label>
 </div>
 <h3>Tocar animação no P1</h3>
 <div class="linha" id="anims"></div>
@@ -208,6 +209,7 @@ window.iniciarJogo = () => {
     'andar-tras':  { ms: 90,  loop: true },
     'agachar':     { ms: 45,  segura: true },
     'defesa':      { ms: 50,  segura: true },
+    'defesa-agachado': { ms: 50, segura: true },
     'soco-fraco':  { ms: [60, 110, 90],        golpe: { frame: 1, dano: 3 } },
     'soco-forte':  { ms: [110, 90, 170, 140],  golpe: { frame: 2, dano: 6, forte: true } },
     'chute-fraco': { ms: [60, 120, 90],        golpe: { frame: 1, dano: 3 } },
@@ -240,6 +242,7 @@ window.iniciarJogo = () => {
       anim: {
         // set novo (fundo roxo): frames diferentes dos padrões
         'agachar':    { ms: 45, seguraEm: 2 },                 // 4º frame é ele levantando
+        'defesa-agachado': { ms: 50, seguraEm: 2 },            // 3º frame: braços na frente do rosto
         'defesa':     { ms: 50, seguraEm: 3 },                 // 5º frame é ele baixando a guarda
         'soco-fraco': { ms: [60, 70, 110, 90],          golpe: { frame: 2, dano: 3 } },
         'soco-forte': { ms: [90, 110, 90, 170, 140],    golpe: { frame: 3, dano: 6, forte: true } },
@@ -260,14 +263,52 @@ window.iniciarJogo = () => {
       },
     },
     'breno-bala': {
-      nome: 'BRENO BALA',
+      nome: 'BRENO BALA', superNome: 'GHOSTFACE!', corSuper: '#5b8cff',
+      // imagens soltas do super (desenhadas por cima: a rajada voando e a explosão no oponente)
+      efeitos: { rajada: 'efeitos/rajada.png', explosao: 'efeitos/explosao.png' },
       anim: {
-        // meia barra: Kalashnikov — põe a máscara, saca a AK e solta a rajada (6 tiros, longe)
-        'especial':       { ms: [130, 170, 170, 120, 70, 70], custo: 50, prox: 'especial-saida',
-                            multi: { frames: [4, 5], dano: 2, danoFinal: 4, longe: true, tiroY: 236 },
-                            repetir: { de: 4, ate: 5, vezes: 3 } },
-        // tira a máscara e volta pra base
-        'especial-saida': { ms: [140, 170, 170, 160] },
+        // set refeito (fundo cinza)
+        'parado':       { ms: 140, loop: true },
+        'andar-frente': { ms: 85, loop: true },
+        'andar-tras':   { ms: 70, loop: true },
+        'agachar':      { ms: 40, seguraEm: 3 },              // 7 frames: desce até o 4º, depois levanta
+        'defesa':       { ms: 45, seguraEm: 2 },
+        'defesa-agachado': { ms: 45, seguraEm: 2 },
+        'soco-fraco':   { ms: [60, 70, 110, 90],                  golpe: { frame: 2, dano: 3 } },
+        'soco-forte':   { ms: [70, 80, 90, 110, 170, 110, 100],   golpe: { frames: [3, 4], dano: 6, forte: true } },
+        'chute-fraco':  { ms: [60, 70, 130, 90, 80],              golpe: { frame: 2, dano: 3 } },
+        'chute-forte':  { ms: [80, 90, 100, 190, 110, 100, 100],  golpe: { frame: 3, dano: 7, forte: true } },
+        'dano':         { ms: [70, 90, 90, 80, 80, 80] },
+        'vitoria':      { ms: [150, 150, 150, 120, 120, 140, 140, 140, 140, 140, 140, 1000], segura: true },
+        'derrota':      { ms: [200, 160, 160, 200, 300, 1000], segura: true },
+        'pular':        { ms: 100, salto: { ar: [1, 3] } },                 // 6 frames: 4-5 pouso
+        'mortal-frente': { ms: 90, salto: { vx: 330, ar: [1, 4] } },
+        'mortal-tras':   { ms: 90, salto: { vx: -300, ar: [1, 4] } },
+        'uppercut':     { ms: [60, 60, 70, 90, 140, 110, 100], golpe: { frames: [3, 4], dano: 8, forte: true },
+                          arco: { de: 3, ate: 5, alt: 110 } },
+        'rasteira':     { ms: [70, 80, 90, 220, 120, 110],     golpe: { frames: [3], dano: 6, forte: true } },
+        'soco-fraco-ar':  { ms: [40, 60, 130, 120, 120], ar: true, golpe: { frames: [2], dano: 3 } },
+        'soco-forte-ar':  { ms: [50, 150, 120, 120, 120], ar: true, golpe: { frames: [1, 2], dano: 6 } },
+        'chute-fraco-ar': { ms: [40, 60, 150, 120, 120], ar: true, golpe: { frames: [2], dano: 4 } },
+        'chute-forte-ar': { ms: [20, 20, 50, 70, 200, 140, 140], ar: true, golpe: { frames: [4], dano: 7 } },
+        // meia barra: joga a faca, saca a pistola, 3 tiros e guarda a arma (pega de longe)
+        'especial': { ms: [90, 90, 90, 90, 80, 80, 70, 170,  70, 70, 70, 70, 70, 70, 70, 70, 90,
+                           90, 80, 80, 100, 80, 100, 90, 110,  80, 80, 80, 80, 80, 80, 80, 120], custo: 50,
+                      multi: { frames: [7, 17, 20, 22], dano: 3, danoFinal: 6, forte: true, longe: true,
+                               tiroX: 200, tiroY: 300, faca: { frame: 7, x: 244, y: 279 } } },
+        // barra cheia: vira o Ghostface (aura azul), rajada de AK e o tiro final que explode no oponente
+        'super':    { ms: [110, 110, 120, 120, 130, 130, 130, 130, 130, 130,  120, 120, 120, 140,  90, 90, 90, 160],
+                      custo: 100, congela: 14, prox: 'super-saida',
+                      multi: { frames: [14, 15, 16, 17], dano: 3, longe: true, tiroX: 190, tiroY: 255 },
+                      projetil: { img: 'rajada', explosao: 'explosao', x: 200, y: 255, vel: 1500, dano: 11,
+                                  escala: 1.9, escalaExplosao: 1.25 } },
+        // a aura some e ele volta a ser o Breno
+        'super-saida': { ms: [120, 120, 120, 120, 120, 110, 110, 100, 100, 100, 140] },
+        // Kalashnikov (set antigo): fica no painel "Tocar animação"
+        'especial-fraco':       { ms: [130, 170, 170, 120, 70, 70], prox: 'especial-fraco-saida',
+                                  multi: { frames: [4, 5], dano: 2, danoFinal: 4, longe: true, tiroY: 236 },
+                                  repetir: { de: 4, ate: 5, vezes: 3 } },
+        'especial-fraco-saida': { ms: [140, 170, 170, 160] },
       },
     },
   };
@@ -275,7 +316,8 @@ window.iniciarJogo = () => {
 
   const BARRA_MAX = 100;
   const GANHO = { acertar: 2.5, apanhar: 1.5, defender: 4 };   // acertar/apanhar = x dano
-  const LIVRES = ['parado', 'andar-frente', 'andar-tras', 'agachar', 'defesa'];
+  const LIVRES = ['parado', 'andar-frente', 'andar-tras', 'agachar', 'defesa', 'defesa-agachado'];
+  const DEFESAS = ['defesa', 'defesa-agachado'];
 
   const cv = document.getElementById('tela');
   const ctx = cv.getContext('2d');
@@ -286,35 +328,84 @@ window.iniciarJogo = () => {
     return;
   }
 
+  // ---------- cenários ----------
+  // cada cenário tem a imagem, onde fica o chão nela e a "luz" que os lutadores recebem
+  // (cor x multiplicador por canal + soma, saturação): assim os sprites combinam com o mapa
+  const CENARIOS = {
+    'caponga': {
+      nome: 'Berço do Trap (Caponga)', img: '../assets/cenarios/berco-do-trap.jpg',
+      chaoY: 690,                    // linha do chão na imagem original (areia da frente)
+      luz: { mul: [1.07, 1.02, 0.88], soma: [10, 6, -4], sat: 1.08 },   // sol do meio-dia, quente
+      sombra: 'rgba(70,45,20,0.38)', // sombra no chão (areia)
+    },
+    'treino': { nome: 'Sala de treino', img: null, luz: null, sombra: null },
+  };
+  let cenarioAtual = 'caponga';
+
   // ---------- carregar imagens de todos os personagens ----------
-  const imgs = {};
+  const imgs = {};          // imagem original de cada frame
+  const imgsLuz = {};       // frame já com a luz do cenário (tela auxiliar), por cenário
+  const efeitos = {};       // imagens soltas dos especiais (rajada, explosão)
   const faltando = [];
   const cargas = [];
+  function carregar(nome) {
+    const img = new Image();
+    cargas.push(new Promise(ok => {
+      img.onload = ok;
+      img.onerror = () => { faltando.push(nome); ok(); };
+    }));
+    img.src = window.comVersao(nome);
+    return img;
+  }
   for (const ch of NOMES) {
     imgs[ch] = {};
     const base = `../assets/sprites/lutadores/${ch}/frames/`;
     for (const anim of Object.keys(SPRITES[ch])) {
       imgs[ch][anim] = [];
-      for (let i = 1; i <= SPRITES[ch][anim].frames; i++) {
-        const img = new Image();
-        const nome = `${base}${anim}/${ch}_${anim}_${String(i).padStart(2, '0')}.png`;
-        cargas.push(new Promise(ok => {
-          img.onload = ok;
-          img.onerror = () => { faltando.push(nome); ok(); };
-        }));
-        img.src = window.comVersao(nome);
-        imgs[ch][anim].push(img);
-      }
+      for (let i = 1; i <= SPRITES[ch][anim].frames; i++)
+        imgs[ch][anim].push(carregar(`${base}${anim}/${ch}_${anim}_${String(i).padStart(2, '0')}.png`));
     }
+    efeitos[ch] = {};
+    for (const [k, arq] of Object.entries(PERSONAGENS[ch].efeitos || {}))
+      efeitos[ch][k] = carregar(`../assets/sprites/lutadores/${ch}/${arq}`);
+  }
+  for (const c of Object.values(CENARIOS)) if (c.img) c.imagem = carregar(c.img);
+
+  // aplica a luz do cenário nos pixels do sprite (uma vez por frame; fica guardado)
+  function comLuz(img, luz) {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0);
+    try {
+      const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+      const [mr, mg, mb] = luz.mul, [sr, sg, sb] = luz.soma, s = luz.sat;
+      for (let i = 0; i < p.length; i += 4) {
+        if (!p[i + 3]) continue;
+        let r = p[i] * mr + sr, g = p[i + 1] * mg + sg, b = p[i + 2] * mb + sb;
+        const l = 0.3 * r + 0.59 * g + 0.11 * b;
+        p[i] = l + (r - l) * s; p[i + 1] = l + (g - l) * s; p[i + 2] = l + (b - l) * s;
+      }
+      x.putImageData(d, 0, 0);
+    } catch (_) { return img; }   // aberto sem servidor (file://): fica a imagem original
+    return c;
+  }
+  // frame pronto pra desenhar (com a luz do cenário atual, se tiver)
+  function frameImg(ch, anim, f) {
+    const img = imgs[ch][anim]?.[f];
+    if (!img || !img.complete || !img.naturalWidth) return null;
+    const luz = CENARIOS[cenarioAtual].luz;
+    if (!luz) return img;
+    const k = `${cenarioAtual}|${ch}|${anim}|${f}`;
+    return imgsLuz[k] || (imgsLuz[k] = comLuz(img, luz));
   }
 
   // piscar branco: desenha o sprite numa tela auxiliar e pinta só os pixels dele de branco
   const aux = document.createElement('canvas');
   const auxCtx = aux.getContext('2d');
   function silhuetaBranca(img) {
-    if (aux.width !== img.naturalWidth || aux.height !== img.naturalHeight) {
-      aux.width = img.naturalWidth; aux.height = img.naturalHeight;
-    }
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    if (aux.width !== iw || aux.height !== ih) { aux.width = iw; aux.height = ih; }
     auxCtx.globalCompositeOperation = 'source-over';
     auxCtx.clearRect(0, 0, aux.width, aux.height);
     auxCtx.drawImage(img, 0, 0);
@@ -348,6 +439,7 @@ window.iniciarJogo = () => {
       if (!forcar && this.anim === anim) return;
       this.anim = anim; this.f = 0; this.t = 0; this.rep = 0;
       this.acertou = false; this.acertos = new Set();
+      this.disparou = false; this.esperaProj = false;
       this.fasePulo = this.cfg.salto ? 'prep' : null;
       if (this.cfg.salto) this.usouAr = false;
     }
@@ -366,7 +458,8 @@ window.iniciarJogo = () => {
       if (!this.tem(anim)) { jogo.mensagem(`${this.pers.nome}: SEM ${anim.toUpperCase()} AINDA`, '#888'); return false; }
       const custo = this.cfgDe(anim).custo;
       if (this.barra < custo && !jogo.infinita) { jogo.mensagem('SEM BARRA', '#888'); return false; }
-      if (!jogo.infinita) this.barra -= custo;
+      // gasta o que o golpe custa: especial = meia barra, super = barra inteira
+      if (!jogo.infinita) { this.barra = Math.max(0, this.barra - custo); this.gasto = { v: custo, t: 1.2 }; }
       this.set(anim, true);
       if (anim === 'super') {
         jogo.superDe = this; jogo.tremer = 0.25;
@@ -411,6 +504,9 @@ window.iniciarJogo = () => {
           else if (this.f < this.n - 1) this.f++;
           else if (cfg.loop) this.f = 0;
           else if (cfg.segura || (this.anim === 'queda' && this.ko)) { this.t = 0; break; }
+          // tiro final do super: solta o projétil e segura o último frame até ele explodir
+          else if (cfg.projetil && !this.disparou) { this.disparar(outro); this.t = 0; break; }
+          else if (this.esperaProj) { this.t = 0; break; }
           else { this.fim(); break; }
         }
       }
@@ -478,10 +574,21 @@ window.iniciarJogo = () => {
       }
     }
 
+    disparar(outro) {
+      const pj = this.cfg.projetil;
+      this.disparou = true; this.esperaProj = true;
+      jogo.projeteis.push({
+        dono: this, alvo: outro, cfg: pj, dir: this.dir, fase: 'voo', t: 0,
+        x: this.x + this.dir * pj.x * ESCALA, y: CHAO + this.y - pj.y * ESCALA,
+        img: efeitos[this.ch][pj.img], explosao: efeitos[this.ch][pj.explosao],
+      });
+      jogo.tremer = 0.2;
+    }
+
     frameDeGolpe(g) { return g.frames ? g.frames.includes(this.f) : this.f === g.frame; }
 
     receber(g, atacante) {
-      if (this.anim === 'defesa') {
+      if (DEFESAS.includes(this.anim)) {
         this.hp = Math.max(1, this.hp - 1); this.empurrao = 25;
         this.ganhar(GANHO.defender);
         jogo.mensagem('DEFENDEU', '#7fd0ff'); return;
@@ -503,7 +610,7 @@ window.iniciarJogo = () => {
 
     desenhar() {
       const m = this.meta[this.anim];
-      const img = imgs[this.ch][this.anim][this.f];
+      const img = frameImg(this.ch, this.anim, this.f);
       // frames desenhados em cima do oponente (ex.: explosão do super): o lutador continua
       // na tela repetindo o frame anterior, e o efeito sai em cima do outro
       const emAlvo = this.cfg.emAlvo?.includes(this.f) && this.alvo;
@@ -516,10 +623,17 @@ window.iniciarJogo = () => {
         const p = (this.f - ac.de + Math.min(1, this.t / this.dur(this.f))) / (ac.ate - ac.de + 1);
         dy = -ac.alt * Math.sin(Math.PI * p);
       }
+      // sombra no chão (diminui quando ele sobe)
+      const sombra = CENARIOS[cenarioAtual].sombra;
+      if (sombra && !emAlvo) {
+        const k = Math.max(0.35, 1 - (-(this.y + dy)) / 450);
+        ctx.fillStyle = sombra;
+        ctx.beginPath(); ctx.ellipse(this.x, CHAO + 2, 85 * k, 13 * k, 0, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.save();
       ctx.translate(Math.round(x), Math.round(CHAO + this.y + dy));
       ctx.scale(this.dir, 1);
-      if (img && img.complete && img.naturalWidth) {
+      if (img) {
         // levou dano: pisca branco (alterna a cada ~45ms)
         const branco = this.flash > 0 && Math.floor(this.flash / 0.045) % 2 === 0;
         const fonte = branco ? silhuetaBranca(img) : img;
@@ -546,8 +660,8 @@ window.iniciarJogo = () => {
     // desenha um frame da animação atual numa posição (sem caixas nem rótulo)
     desenharFrame(f, x, dy) {
       const m = this.meta[this.anim];
-      const img = imgs[this.ch][this.anim][f];
-      if (!img || !img.complete || !img.naturalWidth) return;
+      const img = frameImg(this.ch, this.anim, f);
+      if (!img) return;
       ctx.save();
       ctx.translate(Math.round(x), Math.round(CHAO + this.y + dy));
       ctx.scale(this.dir, 1);
@@ -559,15 +673,21 @@ window.iniciarJogo = () => {
     desenharTiro(m) {
       const mu = this.cfg.multi;
       if (!mu?.longe || !mu.tiroY || !mu.frames.includes(this.f) || !this.alvo) return;
-      const x0 = this.x + this.dir * (m.largura - m.ancoraX) * ESCALA * 0.92;
-      const y0 = CHAO + this.y - mu.tiroY * ESCALA;
+      // faca: risco prateado saindo da mão; bala: rastro amarelo saindo do cano
+      const faca = mu.faca && mu.faca.frame === this.f;
+      const ox = faca ? mu.faca.x : mu.tiroX ?? (m.largura - m.ancoraX) * 0.92;
+      const oy = faca ? mu.faca.y : mu.tiroY;
+      const x0 = this.x + this.dir * ox * ESCALA;
+      const y0 = CHAO + this.y - oy * ESCALA;
       const x1 = this.alvo.ko ? (this.dir > 0 ? W : 0) : this.alvo.x;
       if ((x1 - x0) * this.dir <= 0) return;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let k = 0; k < 2; k++) {
-        const dy = (Math.random() - 0.5) * 16;
-        ctx.strokeStyle = `rgba(255,220,120,${0.5 + Math.random() * 0.4})`; ctx.lineWidth = 3 - k;
+        const dy = (Math.random() - 0.5) * (faca ? 6 : 16);
+        ctx.strokeStyle = faca ? `rgba(220,235,255,${0.55 + Math.random() * 0.35})`
+                               : `rgba(255,220,120,${0.5 + Math.random() * 0.4})`;
+        ctx.lineWidth = (faca ? 4 : 3) - k;
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0 + dy); ctx.stroke();
       }
       ctx.restore();
@@ -585,12 +705,14 @@ window.iniciarJogo = () => {
     M = margem ?? 40;
     for (const p of [p1, p2]) p.x = Math.max(ARENA.esq, Math.min(ARENA.dir, p.x + (W - antes) / 2));
   };
+  window.LEGADO_DEBUG = { p1: () => p1, p2: () => p2, jogo: () => jogo };   // pra testes pelo console
   // os controles podem ter pedido um ajuste antes do jogo carregar
   if (window.cenaPendente) window.ajustarCena(...window.cenaPendente);
 
   // ---------- estado do jogo ----------
   const jogo = {
     lenta: false, pausa: false, caixas: false, defende: false, infinita: false, tremer: 0, superDe: null,
+    projeteis: [],
     msg: '', msgCor: '#fff', msgT: 0,
     mensagem(t, c) { this.msg = t; this.msgCor = c; this.msgT = 0.9; },
   };
@@ -633,7 +755,8 @@ window.iniciarJogo = () => {
 
   function controlarP1() {
     if (!p1.livre) return;
-    if (tecla.defesa) return p1.set('defesa');
+    // defesa + baixo = defesa agachada (se o personagem tiver o sprite)
+    if (tecla.defesa) return p1.set(tecla.baixo && p1.tem('defesa-agachado') ? 'defesa-agachado' : 'defesa');
     if (tecla.baixo) return p1.set('agachar');
     const mov = (tecla.dir ? 1 : 0) - (tecla.esq ? 1 : 0);
     if (mov === 0) return p1.set('parado');
@@ -660,6 +783,17 @@ window.iniciarJogo = () => {
 
   // ---------- desenho ----------
   function cenario() {
+    const c = CENARIOS[cenarioAtual];
+    const im = c.imagem;
+    if (im && im.complete && im.naturalWidth) {
+      // cobre a tela toda (largura variável no celular) com o chão da imagem na linha do CHAO
+      const s = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+      const h = im.naturalHeight * s, w = im.naturalWidth * s;
+      let top = CHAO - c.chaoY * s;
+      top = Math.min(0, Math.max(H - h, top));
+      ctx.drawImage(im, (W - w) / 2, top, w, h);
+      return;
+    }
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#1d1b2b'); g.addColorStop(1, '#3a3550');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -671,6 +805,12 @@ window.iniciarJogo = () => {
   }
 
   function hud() {
+    // cenário claro (céu de dia): faixa escura atrás das barras pra ler o HUD
+    if (CENARIOS[cenarioAtual].imagem) {
+      const g = ctx.createLinearGradient(0, 0, 0, 150);
+      g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, 150);
+    }
     // barra de especial: metade = especial, cheia = super
     const especial = (x, p, inverter) => {
       const L = 300, y = 66, v = jogo.infinita ? BARRA_MAX : p.barra, w = L * v / BARRA_MAX;
@@ -684,6 +824,15 @@ window.iniciarJogo = () => {
       ctx.font = 'bold 14px system-ui'; ctx.textAlign = inverter ? 'right' : 'left';
       ctx.fillStyle = cheia ? '#f0d8ff' : meia ? '#c99bff' : '#7a6a90';
       ctx.fillText(cheia ? 'SUPER PRONTO!' : meia ? 'ESPECIAL' : 'BARRA', inverter ? x + L : x, y + 32);
+      // acabou de gastar: o pedaço gasto pisca em branco e some, com o aviso de quanto saiu
+      if (p.gasto && p.gasto.t > 0) {
+        const a = Math.min(1, p.gasto.t / 0.5), wg = L * Math.min(p.gasto.v, BARRA_MAX - v) / BARRA_MAX;
+        ctx.fillStyle = `rgba(255,255,255,${0.75 * a})`;
+        ctx.fillRect(inverter ? x + L - w - wg : x + w, y, wg, 14);
+        ctx.fillStyle = `rgba(255,230,140,${a})`; ctx.font = 'bold 16px system-ui';
+        ctx.textAlign = inverter ? 'left' : 'right';
+        ctx.fillText(p.gasto.v >= BARRA_MAX ? '−BARRA CHEIA' : '−MEIA BARRA', inverter ? x : x + L, y + 32);
+      }
     };
     especial(M, p1, false); especial(W - 300 - M, p2, true);
     const barra = (x, hp, inverter) => {
@@ -715,6 +864,43 @@ window.iniciarJogo = () => {
     }
   }
 
+  // ---------- projéteis (rajada do super) ----------
+  const EXPLOSAO_T = 0.6;
+  function moverProjeteis(dt) {
+    for (const pr of jogo.projeteis) {
+      pr.t += dt;
+      if (pr.fase === 'voo') {
+        pr.x += pr.dir * pr.cfg.vel * dt;
+        const chegou = !pr.alvo.ko ? (pr.alvo.x - pr.x) * pr.dir <= 40 : pr.x < -200 || pr.x > W + 200;
+        if (chegou) {
+          pr.fase = 'explosao'; pr.t = 0; pr.ex = pr.alvo.x;
+          if (!pr.alvo.ko) pr.alvo.receber({ dano: pr.cfg.dano, forte: true }, pr.dono);
+          jogo.tremer = 0.45;
+          pr.dono.esperaProj = false;     // quem soltou continua (volta pro normal)
+        }
+      }
+    }
+    jogo.projeteis = jogo.projeteis.filter(pr => pr.fase === 'voo' || pr.t < EXPLOSAO_T);
+  }
+  function desenharProjeteis() {
+    for (const pr of jogo.projeteis) {
+      if (pr.fase === 'voo') {
+        const im = pr.img; if (!im?.naturalWidth) continue;
+        const s = pr.cfg.escala;
+        ctx.save(); ctx.translate(pr.x, pr.y); ctx.scale(pr.dir * s, s);
+        ctx.drawImage(im, -im.naturalWidth * 0.8, -im.naturalHeight / 2);   // cabeça da rajada na frente
+        ctx.restore();
+      } else {
+        const im = pr.explosao; if (!im?.naturalWidth) continue;
+        const p = pr.t / EXPLOSAO_T, s = pr.cfg.escalaExplosao * (0.75 + 0.35 * Math.min(1, p * 3));
+        ctx.save(); ctx.globalAlpha = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4;
+        ctx.translate(pr.ex, CHAO - im.naturalHeight * s * 0.42); ctx.scale(pr.dir * s, s);
+        ctx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2);
+        ctx.restore();
+      }
+    }
+  }
+
   // ---------- laço ----------
   let antes = performance.now();
   function quadro(agora) {
@@ -731,6 +917,8 @@ window.iniciarJogo = () => {
       if (congelado !== p1) p1.passo(dt, p2);
       if (congelado !== p2) p2.passo(dt, p1);
       virar();
+      moverProjeteis(dt);
+      for (const p of [p1, p2]) if (p.gasto) p.gasto.t -= dt;
       jogo.msgT -= dt; jogo.tremer = Math.max(0, jogo.tremer - dt);
     }
     ctx.save();
@@ -742,6 +930,7 @@ window.iniciarJogo = () => {
     }
     const ordem = jogo.superDe === p2 ? [p1, p2] : [p2, p1];
     for (const p of ordem) p.desenhar();
+    desenharProjeteis();
     ctx.restore();
     hud();
     requestAnimationFrame(quadro);
@@ -787,7 +976,7 @@ window.iniciarJogo = () => {
   const bLenta = document.getElementById('bLenta'), bPausa = document.getElementById('bPausa');
   const bCaixas = document.getElementById('bCaixas'), bDefende = document.getElementById('bDefende');
   function alternar(chave, botao) { jogo[chave] = !jogo[chave]; botao.classList.toggle('on', jogo[chave]); }
-  function reiniciar() { p1.reset(); p2.reset(); jogo.msgT = 0; jogo.superDe = null; }
+  function reiniciar() { p1.reset(); p2.reset(); jogo.msgT = 0; jogo.superDe = null; jogo.projeteis = []; }
   const bInfinita = document.getElementById('bInfinita');
   bInfinita.onclick = () => alternar('infinita', bInfinita);
   bLenta.onclick = () => alternar('lenta', bLenta);
@@ -796,9 +985,21 @@ window.iniciarJogo = () => {
   bDefende.onclick = () => alternar('defende', bDefende);
   document.getElementById('bReset').onclick = reiniciar;
 
+  // escolha de cenário (a luz dos lutadores muda junto)
+  const selCenario = document.getElementById('selCenario');
+  for (const [k, c] of Object.entries(CENARIOS)) selCenario.add(new Option(c.nome, k));
+  selCenario.value = cenarioAtual;
+  // prepara antes os frames com a luz do cenário (senão engasga na 1ª vez de cada golpe)
+  function prepararLuz() {
+    for (const ch of NOMES) for (const anim of Object.keys(imgs[ch]))
+      for (let f = 0; f < imgs[ch][anim].length; f++) frameImg(ch, anim, f);
+  }
+  selCenario.onchange = () => { cenarioAtual = selCenario.value; prepararLuz(); selCenario.blur(); };
+
   aplicarEscolha();
   Promise.all(cargas).then(() => {
     if (faltando.length) console.warn('Imagens que não carregaram:', faltando);
+    prepararLuz();
     requestAnimationFrame(quadro);
   });
 };

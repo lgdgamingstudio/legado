@@ -27,3 +27,5 @@ especial=2.00
 super=2.75
 grade-especial=1
 tirar-especial=14
+# defesa agachado: agachado (305) da mesma altura do agachar segurado (290)
+defesa-agachado=0.97

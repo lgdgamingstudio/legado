@@ -12,8 +12,10 @@ Tipo: Jogável
 - Cores principais:
 
 ## Habilidades (preencher depois)
-- Golpe especial (meia barra): **Kalashnikov** — põe a máscara, saca a AK e solta uma rajada de 6 tiros que pega de longe; depois tira a máscara
-- Super: _(ainda não tem sprite)_
+- Golpe especial (meia barra): joga a faca, saca a pistola e dá 3 tiros (pega de longe); depois guarda a arma
+- Super (barra cheia): **Ghostface** — aura azul escura, vira o Ghostface, rajada de AK e o tiro final que voa e explode no oponente; depois a aura some
+- Kalashnikov (set antigo: máscara + AK) ficou como `especial-fraco`, só no painel de animações
+- Sprites: sheets originais e receitas de limpeza em `_referencias/` (rodar `ferramentas\preparar-sheet.ps1` antes do recorte)
 - Estilo de luta (rápido / pesado / zoneamento):
 
 ## Checklist de arte

@@ -83,7 +83,8 @@ public static class LegadoSlicer {
   // mas para no contorno escuro do boneco (cinzas dentro da roupa ficam)
   public static bool Sombra = false;
   public static int Esperado = 0;   // quantos quadros a sheet tem (0 = descobre sozinho)
-  public static bool Grade = false; // forca o modo de especial (grade + efeitos) mesmo com fundo nao preto
+  public static bool Grade = false;
+  public static bool Linha = false; // sheet numa linha so com bonecos no ar (pulo): ordem so pela esquerda->direita // forca o modo de especial (grade + efeitos) mesmo com fundo nao preto
   static int FundoCor = 0;
   // fundo do modo especial: preto (canal max <= 22) ou, se o fundo for colorido, perto da cor dos cantos
   static bool EhFundo(int p) {
@@ -201,7 +202,7 @@ public static class LegadoSlicer {
     int hMax = 0; foreach (var f in frames) hMax = Math.Max(hMax, f.MaxY - f.MinY);
     frames.Sort((a, b) => {
       int ca = (a.MinY + a.MaxY) / 2, cb = (b.MinY + b.MaxY) / 2;
-      if (Math.Abs(ca - cb) > hMax / 2) return ca.CompareTo(cb);
+      if (!Linha && Math.Abs(ca - cb) > hMax / 2) return ca.CompareTo(cb);
       return (a.MinX + a.MaxX).CompareTo(b.MinX + b.MaxX);
     });
 
@@ -251,8 +252,9 @@ public static class LegadoSlicer {
         int x = p % w, y = p / w;
         o[(y - f.MaxY + H - 1) * W + (x - anchor[k] + L)] = px[p] | unchecked((int)0xFF000000);
       }
+      // sheet com bonecos pequenos (aumentar 2x ou mais): pixel duro, sem borrar
       using (var b = ToBitmap(o, W, H))
-      using (var sbmp = Resize(b, SW, SH)) {
+      using (var sbmp = scale >= 2 ? ResizeNearest(b, SW, SH) : Resize(b, SW, SH)) {
         sbmp.Save(string.Format("{0}_{1:00}.png", prefix, k + 1), ImageFormat.Png);
         outs.Add(Pixels(sbmp));
       }
@@ -493,6 +495,8 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   $prefix = Join-Path $_.FullName "$Personagem`_$anim"
   [LegadoSlicer]::Esperado = 0; if ($escalas.ContainsKey("n-$anim")) { [LegadoSlicer]::Esperado = [int]$escalas["n-$anim"] }
   [LegadoSlicer]::Grade = $escalas.ContainsKey("grade-$anim") -and $escalas["grade-$anim"] -gt 0
+  # "linha-pular=1": quadros numa linha so (os do ar ficam mais alto, mas a ordem e da esquerda pra direita)
+  [LegadoSlicer]::Linha = $escalas.ContainsKey("linha-$anim") -and $escalas["linha-$anim"] -gt 0
   $log = [LegadoSlicer]::Process($sheet.FullName, $prefix, (Join-Path $dirPreview "$anim.png"), $Tolerancia, $esc)
   "{0,-14} {1}" -f $anim, $log
   # "tirar-especial=14": descarta o quadro 14 da sheet (contando a partir de 1) e renumera os seguintes
@@ -521,3 +525,4 @@ $json | Set-Content (Join-Path $dirFrames "$Personagem.json") -Encoding UTF8
 "window.LEGADO_SPRITES = window.LEGADO_SPRITES || {};`r`nwindow.LEGADO_SPRITES['$Personagem'] = $json;" |
   Set-Content (Join-Path $dirFrames "$Personagem.js") -Encoding UTF8
 if ($primeiros.Count -gt 0) { [LegadoSlicer]::Lineup([string[]]$primeiros, (Join-Path $dirPreview "_lineup.png"), 400) }
+

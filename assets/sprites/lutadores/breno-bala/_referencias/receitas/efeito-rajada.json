@@ -1,0 +1,16 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    815,
+                                    280,
+                                    235,
+                                    160
+                                ],
+                      "arquivo":  "../sheets-originais/ESPECIAL FULLBAR PARTE 3.jpg"
+                  }
+              ],
+    "efeito":  true,
+    "azul":  true,
+    "saida":  "../../efeitos/rajada.png"
+}

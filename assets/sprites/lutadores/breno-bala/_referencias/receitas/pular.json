@@ -1,0 +1,12 @@
+﻿{
+    "pecas":  [
+                  {
+                      "sombraEscura":  [
+                                           690,
+                                           767
+                                       ],
+                      "arquivo":  "../sheets-originais/jump.jpg"
+                  }
+              ],
+    "saida":  "../../frames/pular/_sheet.png"
+}
