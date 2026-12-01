@@ -85,6 +85,7 @@ public static class LegadoSlicer {
   public static int Esperado = 0;   // quantos quadros a sheet tem (0 = descobre sozinho)
   public static bool Grade = false;
   public static bool Tronco = false; // ancora pelo tronco (quadros no ar)
+  public static bool Nevoa = false; // fumaca clara (quase cor do fundo) vira semi-transparente
   public static bool SemSoltos = false; // descarta pedacinhos soltos (risco de movimento da sheet)
   public static bool Linha = false; // sheet numa linha so com bonecos no ar (pulo): ordem so pela esquerda->direita // forca o modo de especial (grade + efeitos) mesmo com fundo nao preto
   static int FundoCor = 0;
@@ -319,6 +320,20 @@ public static class LegadoSlicer {
         // contorno: pixel misturado com o fundo vira semi-transparente e perde o cinza (sem aureola clara)
         if (Sombra && ((x > 0 && !fg[p - 1]) || (x < w - 1 && !fg[p + 1]) || (y > 0 && !fg[p - w]) || (y < h - 1 && !fg[p + w])))
           cor = Desmisturar(px, w, h, fg, p, br, bgc, bb);
+        // nevoa: fumaca clara e neutra (brilho perto do fundo) fica transparente aos poucos e perde
+        // o cinza do fundo; a estampa branca (mais clara que o fundo) nao entra
+        if (Nevoa && cor != 0) {
+          int r0 = (cor >> 16) & 255, g0 = (cor >> 8) & 255, b0 = cor & 255;
+          int mx = Math.Max(r0, Math.Max(g0, b0)), mn = Math.Min(r0, Math.Min(g0, b0)), lum = (r0 + g0 + b0) / 3;
+          if (mx - mn <= 30 && lum >= 135 && lum <= 214) {
+            int dr = r0 - br, dg = g0 - bgc, db = b0 - bb;
+            double dd = Math.Sqrt(dr * dr + dg * dg + db * db), a = Math.Max(0, Math.Min(1, (dd - 10) / 70.0));
+            if (a < 0.08) continue;
+            int nr = Math.Max(0, Math.Min(255, (int)(br + dr / a))), ng = Math.Max(0, Math.Min(255, (int)(bgc + dg / a))), nb = Math.Max(0, Math.Min(255, (int)(bb + db / a)));
+            int a0 = (cor >> 24) & 255;
+            cor = ((int)(a * a0) << 24) | (nr << 16) | (ng << 8) | nb;
+          }
+        }
         if (cor == 0) continue;
         o[(y - f.MaxY + H - 1) * W + (x - anchor[k] + L)] = cor;
       }
@@ -575,6 +590,9 @@ if (Test-Path $arqEscala) {
 # "_tolerancia=30": fundo mais parecido com a pele (cinza claro) pede tolerancia menor
 if ($escalas.ContainsKey('_tolerancia')) { $Tolerancia = [int]$escalas['_tolerancia'] }
 # "n-parado=4": a sheet do parado tem 4 quadros (separa bonecos que encostam um no outro)
+# "ordem-<anim>=lista": ordem dos quadros (lida a parte, por ter virgulas)
+$ordens = @{}
+if (Test-Path $arqEscala) { Get-Content $arqEscala | Where-Object { $_ -match '^\s*ordem-([\w-]+)\s*=\s*([\d,\s]+)$' } | ForEach-Object { $ordens[$Matches[1]] = @($Matches[2] -split ',' | ForEach-Object { [int]$_.Trim() }) } }
 
 $meta = [ordered]@{}
 $primeiros = @()
@@ -589,6 +607,8 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   [LegadoSlicer]::Grade = $escalas.ContainsKey("grade-$anim") -and $escalas["grade-$anim"] -gt 0
   # "linha-pular=1": quadros numa linha so (os do ar ficam mais alto, mas a ordem e da esquerda pra direita)
   [LegadoSlicer]::Linha = $escalas.ContainsKey("linha-$anim") -and $escalas["linha-$anim"] -gt 0
+  # "nevoa-super-saida=1": fumaca clara vira semi-transparente
+  [LegadoSlicer]::Nevoa = $escalas.ContainsKey("nevoa-$anim") -and $escalas["nevoa-$anim"] -gt 0
   # "soltos-soco-forte=0": nao gruda pedacinhos soltos no boneco (riscos de movimento)
   [LegadoSlicer]::SemSoltos = $escalas.ContainsKey("soltos-$anim") -and $escalas["soltos-$anim"] -eq 0
   # "tronco-chute-forte-ar=1": ancora no tronco em vez do pe
@@ -609,6 +629,16 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
       $nFrames--
       "{0,-14} quadro {1} retirado (tirar-{0}) -> {2} frames" -f $anim, $tirar, $nFrames
     }
+  }
+  # "ordem-super-saida=0,1,2,3,6,4,5,7,8,9,10": troca a ordem dos quadros (contando de 0)
+  if ($ordens.ContainsKey($anim)) {
+    $ord = $ordens[$anim]
+    if ($ord.Count -eq $nFrames) {
+      $dirA = Split-Path $prefix -Parent; $leaf = Split-Path $prefix -Leaf
+      for ($k = 0; $k -lt $nFrames; $k++) { Rename-Item ("{0}_{1:D2}.png" -f $prefix, ($k + 1)) ("tmp_{0:D2}.png" -f ($k + 1)) }
+      for ($k = 0; $k -lt $nFrames; $k++) { Rename-Item (Join-Path $dirA ("tmp_{0:D2}.png" -f ($ord[$k] + 1))) ("{0}_{1:D2}.png" -f $leaf, ($k + 1)) }
+      "{0,-14} nova ordem: {1}" -f $anim, ($ord -join ",")
+    } else { "{0,-14} ordem ignorada: {1} quadros na lista, {2} na sheet" -f $anim, $ord.Count, $nFrames }
   }
   $meta[$anim] = [ordered]@{
     frames = $nFrames; largura = [LegadoSlicer]::LastW; altura = [LegadoSlicer]::LastH

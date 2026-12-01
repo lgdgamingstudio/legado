@@ -89,3 +89,8 @@ soltos-especial-3=0
 # aura do Ghostface: brilho claro fica (tolerancia menor)
 tol-super=16
 tol-super-saida=16
+# destransformacao: escuro -> escuro com chamas -> claro com chamas -> chamas no pe -> limpo
+ordem-super-saida=0,1,2,3,6,4,5,7,8,9,10
+# fumaca clara da aura (quase cor do fundo) fica semi-transparente
+nevoa-super-saida=1
+nevoa-super=1
