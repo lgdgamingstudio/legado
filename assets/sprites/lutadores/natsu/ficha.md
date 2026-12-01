@@ -14,30 +14,42 @@ Tipo: Jogável · **Lote 1 (v1)**
 - Cores principais: preto, azul-claro (jeans), caramelo (bota)
 
 ## Habilidades
-- Especial (meia barra): _(em desenvolvimento — por enquanto usa soco forte + bola de energia roxa)_
-- Super (barra cheia): **Purple Dragon** — carrega aura roxa, invoca um dragão e solta um raio (acerta 3x)
+- Especial (meia barra): aura roxa, chama o dragão, avança e solta uma sequência de golpes que termina numa explosão (15 frames, MIDBAR)
+- Super (barra cheia): **Purple Dragon** — aura, dragão, bola de fogo que explode no oponente, garras do dragão e soco no chão (24 frames, FULLBAR)
 
 ## Checklist de arte — movimentos básicos (foco agora)
 `[s]` = sheet original em `_sheet.jpg` · `[x]` = recortado em PNG transparente
 
-| Animação      | Frames | Status |
-|---------------|--------|--------|
-| parado        | 4 | [x] |
-| andar-frente  | 6 | [x] |
-| andar-tras    | 6 | [x] |
-| pular         | 6 | [x] ⚠ desenhado de frente — refazer de lado |
-| agachar       | 3 | [x] |
-| soco-fraco    | 3 | [x] |
-| soco-forte    | 4 | [x] |
-| chute-fraco   | 3 | [x] |
-| chute-forte   | 4 | [x] |
-| defesa        | 2 | [x] |
-| dano          | 3 | [x] |
-| queda         | 4 | [x] |
-| levantar      | 4 | [x] |
-| ko            | 1 | [ ] falta gerar |
-| vitoria       | 4 | [x] (de frente — ok para vitória) |
-| derrota       | 2 | [x] |
+| Animação       | Frames | Status |
+|----------------|--------|--------|
+| parado         | 4 | [x] |
+| andar-frente   | 7 | [x] |
+| andar-tras     | 6 | [x] |
+| pular          | 8 | [x] |
+| mortal-frente  | 9 | [x] |
+| mortal-tras    | 7 | [x] |
+| agachar        | 4 | [x] (segura no 3º frame) |
+| defesa         | 5 | [x] (segura no 4º frame) |
+| soco-fraco     | 4 | [x] |
+| soco-forte     | 5 | [x] |
+| chute-fraco    | 3 | [x] |
+| chute-forte    | 4 | [x] |
+| uppercut       | 6 | [x] (agachado + soco forte) |
+| rasteira       | 5 | [x] (agachado + chute forte) |
+| soco-fraco-ar  | 5 | [x] |
+| soco-forte-ar  | 6 | [x] |
+| chute-fraco-ar | 5 | [x] |
+| chute-forte-ar | 5 | [x] |
+| dano           | 3 | [x] |
+| queda          | 4 | [x] ⚠ último frame (deitado) veio menor na sheet |
+| levantar       | 4 | [x] |
+| ko             | — | [ ] falta gerar (usa a queda) |
+| vitoria        | 4 | [x] |
+| derrota        | 2 | [x] |
+| especial       | 15 | [x] MIDBAR |
+| super          | 24 | [x] FULLBAR |
+
+Set novo (fundo roxo), de `Natsu.rar` — dez/2026.
 
 Recorte: `ferramentas/recortar-sprites.ps1 -Personagem natsu`
 - Escala por animação em `frames/escala.txt` (meta: ~400 px de altura na posição de luta)
@@ -47,6 +59,5 @@ Recorte: `ferramentas/recortar-sprites.ps1 -Personagem natsu`
 ## Depois
 - [ ] Fotos de referência em `_referencias/`
 - [ ] Retrato da tela de seleção em `retrato/`
-- [ ] especial - [x] super (Purple Dragon, 11 frames, fundo preto)
 
 > Sprites já existem — falta organizar nas pastas de `frames/`.

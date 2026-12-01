@@ -79,6 +79,19 @@ public static class LegadoSlicer {
     return dst;
   }
 
+  // remover sombra do chao: fundo "espalha" pela borda tambem por cinza neutro (sombra),
+  // mas para no contorno escuro do boneco (cinzas dentro da roupa ficam)
+  public static bool Sombra = false;
+  public static int Esperado = 0;   // quantos quadros a sheet tem (0 = descobre sozinho)
+  public static bool Grade = false; // forca o modo de especial (grade + efeitos) mesmo com fundo nao preto
+  static int FundoCor = 0;
+  // fundo do modo especial: preto (canal max <= 22) ou, se o fundo for colorido, perto da cor dos cantos
+  static bool EhFundo(int p) {
+    int fr = (FundoCor >> 16) & 255, fg = (FundoCor >> 8) & 255, fb = FundoCor & 255;
+    if (fr + fg + fb < 45) return MaxC(p) <= 22;
+    return Math.Abs(((p >> 16) & 255) - fr) <= 14 && Math.Abs(((p >> 8) & 255) - fg) <= 14 && Math.Abs((p & 255) - fb) <= 14;
+  }
+
   public static string Process(string inPath, string prefix, string previewPath, int tol, double scale) {
     int w, h;
     int[] px = Load(inPath, out w, out h);
@@ -95,7 +108,7 @@ public static class LegadoSlicer {
     int br = (int)(sr / n), bgc = (int)(sg / n), bb = (int)(sb / n);
 
     // fundo preto = sheet de especial com efeitos (brilho, fogo, raio): modo proprio
-    if (br + bgc + bb < 45) return ProcessEscuro(px, w, h, prefix, previewPath, scale);
+    if (br + bgc + bb < 45 || Grade) { FundoCor = (br << 16) | (bgc << 8) | bb; return ProcessEscuro(px, w, h, prefix, previewPath, scale); }
 
     // mascara: o que nao e fundo
     var fg = new bool[w * h];
@@ -104,6 +117,28 @@ public static class LegadoSlicer {
       int p = px[i];
       int dr = ((p >> 16) & 255) - br, dg = ((p >> 8) & 255) - bgc, db = (p & 255) - bb;
       fg[i] = dr * dr + dg * dg + db * db > tol2;
+    }
+    if (Sombra) {
+      int bgLum = (br + bgc + bb) / 3;
+      var reach = new bool[w * h]; var qq = new int[w * h]; int h0 = 0, t0 = 0;
+      Func<int, bool> fundoOuSombra = i => {
+        if (!fg[i]) return true;
+        int p = px[i], r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+        int mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b));
+        return mx - mn <= 16 && mn >= 62 && mx <= bgLum + 12;
+      };
+      for (int x = 0; x < w; x++) foreach (int i in new[] { x, (h - 1) * w + x }) if (!reach[i] && fundoOuSombra(i)) { reach[i] = true; qq[t0++] = i; }
+      for (int y = 0; y < h; y++) foreach (int i in new[] { y * w, y * w + w - 1 }) if (!reach[i] && fundoOuSombra(i)) { reach[i] = true; qq[t0++] = i; }
+      while (h0 < t0) {
+        int q = qq[h0++]; int x = q % w, y = q / w;
+        for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) {
+          int nx = x + ox, ny = y + oy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          int ni = ny * w + nx;
+          if (!reach[ni] && fundoOuSombra(ni)) { reach[ni] = true; qq[t0++] = ni; }
+        }
+      }
+      for (int i = 0; i < fg.Length; i++) fg[i] = !reach[i];
     }
 
     // componentes conectados (8 vizinhos)
@@ -141,7 +176,34 @@ public static class LegadoSlicer {
       if (c.Pix.Count >= maxArea * 0.15) frames.Add(c);
       else if (c.Pix.Count >= 15) small.Add(c);
     }
-    frames.Sort((a, b) => (a.MinX + a.MaxX).CompareTo(b.MinX + b.MaxX));
+    // bonecos encostados na sheet: se informado quantos quadros sao, corta o mais largo
+    // na coluna com menos pixels (o "vale" entre os dois) ate bater o numero
+    while (Esperado > 0 && frames.Count < Esperado) {
+      Comp big = frames[0];
+      foreach (var f in frames) if (f.MaxX - f.MinX > big.MaxX - big.MinX) big = f;
+      int bw = big.MaxX - big.MinX + 1;
+      var col = new int[bw];
+      foreach (int p in big.Pix) col[p % w - big.MinX]++;
+      int cut = -1, best = int.MaxValue;
+      for (int x = bw / 4; x < bw * 3 / 4; x++) if (col[x] < best) { best = col[x]; cut = x + big.MinX; }
+      if (cut < 0) break;
+      var a = new Comp(); var b = new Comp();
+      foreach (int p in big.Pix) {
+        var c = p % w < cut ? a : b; int x = p % w, y = p / w;
+        c.Pix.Add(p);
+        if (x < c.MinX) c.MinX = x; if (x > c.MaxX) c.MaxX = x;
+        if (y < c.MinY) c.MinY = y; if (y > c.MaxY) c.MaxY = y;
+      }
+      frames.Remove(big); frames.Add(a); frames.Add(b);
+    }
+
+    // ordem de leitura: linha por linha (sheet em grade), da esquerda pra direita
+    int hMax = 0; foreach (var f in frames) hMax = Math.Max(hMax, f.MaxY - f.MinY);
+    frames.Sort((a, b) => {
+      int ca = (a.MinY + a.MaxY) / 2, cb = (b.MinY + b.MaxY) / 2;
+      if (Math.Abs(ca - cb) > hMax / 2) return ca.CompareTo(cb);
+      return (a.MinX + a.MaxX).CompareTo(b.MinX + b.MaxX);
+    });
 
     // pedacinhos soltos vao pro boneco mais proximo
     int lost = 0;
@@ -153,7 +215,9 @@ public static class LegadoSlicer {
         int dy = cy < f.MinY ? f.MinY - cy : (cy > f.MaxY ? cy - f.MaxY : 0);
         if (dx + dy < bestD) { bestD = dx + dy; best = f; }
       }
-      if (best != null && bestD <= 12) {
+      // pedaco inteiro abaixo do pe do boneco = numero/legenda da sheet: descarta
+      if (best != null && Sombra && s.MinY > best.MaxY) { lost++; continue; }
+      if (best != null && bestD <= (Sombra ? 40 : 12)) {
         best.Pix.AddRange(s.Pix);
         if (s.MinX < best.MinX) best.MinX = s.MinX; if (s.MaxX > best.MaxX) best.MaxX = s.MaxX;
         if (s.MinY < best.MinY) best.MinY = s.MinY; if (s.MaxY > best.MaxY) best.MaxY = s.MaxY;
@@ -234,20 +298,20 @@ public static class LegadoSlicer {
   }
 
   static string ProcessEscuro(int[] px, int w, int h, string prefix, string previewPath, double scale) {
-    const int T = 22;
+    int T = Math.Max(22, MaxC(FundoCor) + 6); bool escuro = MaxC(FundoCor) < 20;
     var bg = new bool[w * h];
     var queue = new int[w * h]; int qh = 0, qt = 0;
     for (int x = 0; x < w; x++) { queue[qt++] = x; queue[qt++] = (h - 1) * w + x; }
     for (int y = 0; y < h; y++) { queue[qt++] = y * w; queue[qt++] = y * w + w - 1; }
     int q0 = qt; qt = 0;
-    for (int i = 0; i < q0; i++) { int p = queue[i]; if (!bg[p] && MaxC(px[p]) <= T) { bg[p] = true; queue[qt++] = p; } }
+    for (int i = 0; i < q0; i++) { int p = queue[i]; if (!bg[p] && EhFundo(px[p])) { bg[p] = true; queue[qt++] = p; } }
     while (qh < qt) {
       int q = queue[qh++]; int x = q % w, y = q / w;
       for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) {
         int nx = x + ox, ny = y + oy;
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
         int ni = ny * w + nx;
-        if (!bg[ni] && MaxC(px[ni]) <= T) { bg[ni] = true; queue[qt++] = ni; }
+        if (!bg[ni] && EhFundo(px[ni])) { bg[ni] = true; queue[qt++] = ni; }
       }
     }
     // buracos pretos fechados (ex.: dentro da curva do dragao): preto puro em area grande vira fundo
@@ -255,7 +319,7 @@ public static class LegadoSlicer {
     var vis = new bool[w * h];
     var comp = new List<int>();
     for (int i = 0; i < px.Length; i++) {
-      if (bg[i] || vis[i] || MaxC(px[i]) > 12) continue;
+      if (bg[i] || vis[i] || (escuro ? MaxC(px[i]) > 12 : !EhFundo(px[i]))) continue;
       comp.Clear(); qh = 0; qt = 0; queue[qt++] = i; vis[i] = true;
       while (qh < qt) {
         int q = queue[qh++]; comp.Add(q); int x = q % w, y = q / w;
@@ -263,7 +327,7 @@ public static class LegadoSlicer {
           int nx = x + ox, ny = y + oy;
           if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
           int ni = ny * w + nx;
-          if (!bg[ni] && !vis[ni] && MaxC(px[ni]) <= T) { vis[ni] = true; queue[qt++] = ni; }
+          if (!bg[ni] && !vis[ni] && (escuro ? MaxC(px[ni]) <= T : EhFundo(px[ni]))) { vis[ni] = true; queue[qt++] = ni; }
         }
       }
       if (comp.Count >= 150) foreach (int q in comp) bg[q] = true;
@@ -412,6 +476,11 @@ if (Test-Path $arqEscala) {
     $escalas[$Matches[1]] = [double]::Parse($Matches[2], [Globalization.CultureInfo]::InvariantCulture)
   }
 }
+# opcao no escala.txt: "_sombra=1" remove a sombra do chao (sheets com sombra cinza embaixo do boneco)
+[LegadoSlicer]::Sombra = $escalas.ContainsKey('_sombra') -and $escalas['_sombra'] -gt 0
+# "_tolerancia=30": fundo mais parecido com a pele (cinza claro) pede tolerancia menor
+if ($escalas.ContainsKey('_tolerancia')) { $Tolerancia = [int]$escalas['_tolerancia'] }
+# "n-parado=4": a sheet do parado tem 4 quadros (separa bonecos que encostam um no outro)
 
 $meta = [ordered]@{}
 $primeiros = @()
@@ -422,10 +491,25 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   Get-ChildItem $_.FullName -Filter "$Personagem`_$anim`_*.png" | Remove-Item -Confirm:$false
   $esc = 1.0; if ($escalas.ContainsKey($anim)) { $esc = $escalas[$anim] }
   $prefix = Join-Path $_.FullName "$Personagem`_$anim"
+  [LegadoSlicer]::Esperado = 0; if ($escalas.ContainsKey("n-$anim")) { [LegadoSlicer]::Esperado = [int]$escalas["n-$anim"] }
+  [LegadoSlicer]::Grade = $escalas.ContainsKey("grade-$anim") -and $escalas["grade-$anim"] -gt 0
   $log = [LegadoSlicer]::Process($sheet.FullName, $prefix, (Join-Path $dirPreview "$anim.png"), $Tolerancia, $esc)
   "{0,-14} {1}" -f $anim, $log
+  # "tirar-especial=14": descarta o quadro 14 da sheet (contando a partir de 1) e renumera os seguintes
+  $nFrames = [LegadoSlicer]::LastN
+  if ($escalas.ContainsKey("tirar-$anim")) {
+    $tirar = [int]$escalas["tirar-$anim"]
+    if ($tirar -ge 1 -and $tirar -le $nFrames) {
+      Remove-Item ("{0}_{1:D2}.png" -f $prefix, $tirar) -Confirm:$false
+      for ($k = $tirar + 1; $k -le $nFrames; $k++) {
+        Rename-Item ("{0}_{1:D2}.png" -f $prefix, $k) ("{0}_{1:D2}.png" -f (Split-Path $prefix -Leaf), ($k - 1))
+      }
+      $nFrames--
+      "{0,-14} quadro {1} retirado (tirar-{0}) -> {2} frames" -f $anim, $tirar, $nFrames
+    }
+  }
   $meta[$anim] = [ordered]@{
-    frames = [LegadoSlicer]::LastN; largura = [LegadoSlicer]::LastW; altura = [LegadoSlicer]::LastH
+    frames = $nFrames; largura = [LegadoSlicer]::LastW; altura = [LegadoSlicer]::LastH
     ancoraX = [LegadoSlicer]::LastAX; ancoraY = [LegadoSlicer]::LastAY
   }
   $primeiros += "$prefix`_01.png"

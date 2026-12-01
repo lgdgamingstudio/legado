@@ -1,19 +1,29 @@
-# Escala de cada animacao do Natsu (a IA gerou cada sheet num tamanho diferente).
+# Escala de cada animacao do Natsu (set novo, fundo roxo).
 # Meta: Natsu em posicao de luta com ~400 px de altura.
-# Se uma animacao aparecer maior/menor no _preview\_lineup.png, ajuste o numero e rode o script de novo.
 parado=0.667
-andar-frente=1.00
-andar-tras=0.97
-pular=0.90
-agachar=0.617
-soco-fraco=0.596
-soco-forte=0.726
-chute-fraco=0.646
-chute-forte=0.762
-defesa=0.593
-dano=0.617
+agachar=0.66
+andar-frente=1.11
+andar-tras=0.76
+chute-fraco=0.65
+chute-forte=0.70
+dano=0.62
+defesa=0.72
+derrota=0.65
+levantar=0.72
+mortal-frente=1.54
+mortal-tras=1.11
+rasteira=0.88
+soco-forte=1.02
+soco-fraco=0.69
+uppercut=0.90
+vitoria=0.66
+pular=1.10
+soco-fraco-ar=0.90
+soco-forte-ar=0.90
+chute-fraco-ar=0.90
+chute-forte-ar=0.90
 queda=0.97
-levantar=0.70
-vitoria=0.661
-derrota=0.62
-super=2.30
+especial=2.00
+super=2.75
+grade-especial=1
+tirar-especial=14

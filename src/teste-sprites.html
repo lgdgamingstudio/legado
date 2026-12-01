@@ -9,29 +9,90 @@
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:14px system-ui,sans-serif;
          display:flex; flex-direction:column; align-items:center; gap:10px; padding:10px 16px; }
-  canvas { width:min(100%, calc(72vh * 16 / 9)); aspect-ratio:16/9; background:#2a2a33;
+  canvas { aspect-ratio:16/9; background:#2a2a33;
            border:2px solid var(--linha); border-radius:6px; }
-  .linha { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; max-width:1280px; }
-  button { background:#222; color:var(--fg); border:1px solid #444; padding:6px 10px; border-radius:6px;
+  .linha { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; max-width:1280px; }
+  button, select { background:#222; color:var(--fg); border:1px solid #444; padding:6px 10px; border-radius:6px;
            cursor:pointer; font:inherit; }
-  button:hover { border-color:#777; }
+  button:hover, select:hover { border-color:#777; }
   button.on { border-color:var(--acc); color:var(--acc); }
   button:disabled { opacity:.35; cursor:default; }
+  label.sel { display:flex; align-items:center; gap:6px; }
+  label.sel b { color:var(--acc); }
   #ajuda { opacity:.85; max-width:1280px; text-align:center; line-height:1.9; }
   kbd { background:#333; padding:1px 6px; border-radius:4px; font-family:inherit; }
   h3 { margin:4px 0 0; font-size:12px; text-transform:uppercase; letter-spacing:.08em; opacity:.6; }
+
+  /* ---------- controles de toque ---------- */
+  #jogo { position:relative; width:min(100%, calc(72vh * 16 / 9)); }
+  #jogo canvas { width:100%; display:block; }
+  #toque { display:none; position:absolute; inset:0; pointer-events:none; user-select:none; -webkit-user-select:none; }
+  body.toque #toque { display:block; }
+  body.toque #ajuda { display:none; }   /* teclas não servem no celular */
+  #toque > *, #golpes > * { pointer-events:auto; touch-action:none; }
+  #pad { position:absolute; left:2%; bottom:5%; width:clamp(110px, 24%, 180px); aspect-ratio:1; border-radius:50%;
+         background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.25); }
+  #padBola { position:absolute; left:50%; top:50%; width:42%; aspect-ratio:1; border-radius:50%; transform:translate(-50%,-50%);
+             background:rgba(164,107,255,.55); border:2px solid rgba(255,255,255,.5); pointer-events:none; }
+  #golpes { position:absolute; right:2%; bottom:5%; display:grid; grid-template-columns:repeat(4, clamp(48px, 8.5vmin, 72px));
+            gap:clamp(5px, 1.2vmin, 10px); }
+  .tq { width:100%; aspect-ratio:1; border-radius:50%; padding:0; font:bold clamp(10px, 2.2vmin, 14px)/1.05 system-ui, sans-serif;
+        color:#fff; background:rgba(30,25,45,.55); border:2px solid rgba(255,255,255,.4); cursor:pointer; }
+  .tq.forte { border-color:#ffd84a; }
+  .tq.def { border-color:#7fd0ff; }
+  .tq.esp { border-color:#a46bff; background:rgba(110,50,200,.5); }
+  .tq.sup { border-color:#e2b6ff; background:rgba(160,70,255,.6); }
+  .tq.on { background:rgba(255,255,255,.45); }
+  .tq.cheia { position:absolute; top:3%; right:2%; width:40px; font-size:18px; }
+  /* celular em pé: a tela do jogo fica pequena, então os controles vão pra baixo dela */
+  @media (orientation: portrait) {
+    body.toque #toque { position:static; display:flex; justify-content:space-between; align-items:center; padding:14px 4px 4px; }
+    body.toque #pad, body.toque #golpes { position:static; }
+    body.toque #pad { width:min(36vw, 170px); position:relative; }
+    body.toque #golpes { grid-template-columns:repeat(4, min(13vw, 64px)); gap:min(2vw, 10px); }
+    body.toque .tq { font-size:min(3.2vw, 14px); }
+    body.toque .tq.cheia { position:static; order:3; display:none; }
+  }
+  /* tela cheia: o jogo ocupa tudo */
+  #jogo:fullscreen { width:100vw; height:100vh; background:#000; display:flex; align-items:center; justify-content:center; }
+  #jogo:fullscreen canvas { width:min(100vw, calc(100vh * 16 / 9)); }
+  #jogo:-webkit-full-screen { width:100vw; height:100vh; background:#000; }
 </style>
 </head>
 <body>
-<canvas id="tela" width="1280" height="720"></canvas>
+<div id="jogo">
+  <canvas id="tela" width="1280" height="720"></canvas>
+  <!-- controles de toque (celular): direcional analógico à esquerda, golpes à direita -->
+  <div id="toque" aria-label="Controles de toque">
+    <div id="pad"><div id="padBola"></div></div>
+    <button class="tq cheia" id="tqCheia" title="Tela cheia">⛶</button>
+    <div id="golpes">
+      <button class="tq g" data-k="j">Soco</button>
+      <button class="tq g forte" data-k="u">Soco<br>forte</button>
+      <button class="tq g def" data-k="l">Defesa</button>
+      <button class="tq g esp" data-k="o">Especial</button>
+      <button class="tq g" data-k="k">Chute</button>
+      <button class="tq g forte" data-k="i">Chute<br>forte</button>
+      <span></span>
+      <button class="tq g sup" data-k=" ">Super</button>
+    </div>
+  </div>
+</div>
 
 <div id="ajuda">
   <kbd>A</kbd><kbd>D</kbd> andar · <kbd>W</kbd> pular · <kbd>S</kbd> agachar · <kbd>L</kbd> defesa ·
   <kbd>J</kbd> soco fraco · <kbd>U</kbd> soco forte · <kbd>K</kbd> chute fraco · <kbd>I</kbd> chute forte<br>
-  <kbd>O</kbd> especial (meia barra) · <kbd>Espaço</kbd> super Purple Dragon (barra cheia) — a barra enche batendo, apanhando e defendendo<br>
+  <kbd>W</kbd>+frente/trás mortal · golpe no meio do pulo = golpe aéreo · <kbd>S</kbd>+<kbd>U</kbd> uppercut · <kbd>S</kbd>+<kbd>I</kbd> rasteira<br>
+  <kbd>O</kbd> especial (meia barra) · <kbd>Espaço</kbd> super (barra cheia) — a barra enche batendo, apanhando e defendendo<br>
   <kbd>P</kbd> pausar · <kbd>.</kbd> próximo frame (pausado) · <kbd>H</kbd> caixas/âncora · <kbd>R</kbd> reiniciar
 </div>
 
+<h3>Lutadores</h3>
+<div class="linha">
+  <label class="sel"><b>P1</b> <select id="selP1"></select></label>
+  <button id="bTrocar" title="P1 vira o personagem do P2 e vice-versa">⇄ Trocar</button>
+  <label class="sel"><b>P2</b> <select id="selP2"></select></label>
+</div>
 <h3>Tocar animação no P1</h3>
 <div class="linha" id="anims"></div>
 <h3>Opções</h3>
@@ -41,22 +102,24 @@
   <button id="bCaixas">Caixas / âncora</button>
   <button id="bDefende">Boneco P2 defende</button>
   <button id="bInfinita">Barra infinita</button>
+  <button id="bToque">Controles de toque</button>
   <button id="bReset">Reiniciar</button>
 </div>
 
+<!-- dados de sprite de cada personagem (gerados por ferramentas/recortar-sprites.ps1) -->
 <script src="../assets/sprites/lutadores/natsu/frames/natsu.js"></script>
+<script src="../assets/sprites/lutadores/breno-bala/frames/breno-bala.js"></script>
 <script>
 (() => {
   // ---------- configuração ----------
-  const PERSONAGEM = 'natsu';
-  const BASE = `../assets/sprites/lutadores/${PERSONAGEM}/frames/`;
-  const META = (window.LEGADO_SPRITES || {})[PERSONAGEM];
+  const SPRITES = window.LEGADO_SPRITES || {};
   const W = 1280, H = 720, CHAO = 650;
   const ESCALA = 0.75;              // sprites têm ~400px de altura → ~300px na tela
   const GRAVIDADE = 2600, PULO_VY = -1150;
   const VEL_FRENTE = 260, VEL_TRAS = 200;
 
   // tempo de cada frame (ms). número = igual para todos; lista = por frame
+  // (comum a todos; cada personagem pode trocar o que quiser em PERSONAGENS[x].anim)
   const ANIM = {
     'parado':      { ms: 150, loop: true },
     'andar-frente':{ ms: 90,  loop: true },
@@ -73,15 +136,61 @@
     'ko':          { ms: 1000, segura: true },
     'vitoria':     { ms: [180, 180, 180, 1000], segura: true },
     'derrota':     { ms: [300, 1000], segura: true },
-    'pular':       { ms: 100 },
-    // meia barra: especial leve (provisório: usa o soco forte + bola de energia até ter sprite próprio)
-    'especial':    { ms: [110, 90, 260, 160], custo: 50, projetil: { frame: 2, dano: 9, vel: 760 } },
-    // barra cheia: Purple Dragon — tela escurece, oponente congela, raio acerta 3x
-    'super':       { ms: [130, 130, 130, 140, 140, 160, 260, 220, 140, 140, 520], custo: 100,
-                     multi: { frames: [8, 9, 10], dano: 8, forte: true }, congela: 8 },
+    // salto: a física controla a altura; os frames de "ar" seguem o tempo de voo, o resto é o pouso
+    'pular':       { ms: 100, salto: {} },
+    'mortal-frente': { ms: 90, salto: { vx: 330 } },
+    'mortal-tras':   { ms: 90, salto: { vx: -300 } },
+    // golpes no chão novos (agachado + U = uppercut, agachado + I = rasteira)
+    'uppercut':    { ms: [70, 90, 120, 140, 120, 110], golpe: { frames: [1, 2], dano: 8, forte: true },
+                     arco: { de: 1, ate: 4, alt: 110 } },
+    'rasteira':    { ms: [90, 110, 220, 140, 120],    golpe: { frames: [2], dano: 6, forte: true } },
+    // golpes aéreos (apertar o golpe no meio do pulo): seguram o penúltimo frame até pousar
+    'soco-fraco-ar':  { ms: [50, 70, 130, 120], ar: true, golpe: { frames: [2], dano: 3 } },
+    'soco-forte-ar':  { ms: [50, 90, 90, 170, 140], ar: true, golpe: { frames: [3], dano: 6 } },
+    'chute-fraco-ar': { ms: [50, 120, 120, 120], ar: true, golpe: { frames: [1, 2], dano: 4 } },
+    'chute-forte-ar': { ms: [50, 90, 200, 140], ar: true, golpe: { frames: [2], dano: 7 } },
   };
-  // animação sem sprite próprio usa a de outra
-  const ALIAS = { 'especial': 'soco-forte' };
+  const TEMPO_AR = 2 * -PULO_VY / GRAVIDADE;   // quanto tempo um pulo fica no ar
+
+  const PERSONAGENS = {
+    'natsu': {
+      nome: 'NATSU', superNome: 'PURPLE DRAGON!', corSuper: '#c07bff',
+      anim: {
+        // set novo (fundo roxo): frames diferentes dos padrões
+        'agachar':    { ms: 45, seguraEm: 2 },                 // 4º frame é ele levantando
+        'defesa':     { ms: 50, seguraEm: 3 },                 // 5º frame é ele baixando a guarda
+        'soco-fraco': { ms: [60, 70, 110, 90],          golpe: { frame: 2, dano: 3 } },
+        'soco-forte': { ms: [90, 110, 90, 170, 140],    golpe: { frame: 3, dano: 6, forte: true } },
+        'pular':      { ms: 100, salto: { ar: [1, 6] } },     // 8 frames: 0 agacha, 1-6 no ar, 7 pouso
+        'mortal-frente': { ms: 90, salto: { vx: 330, ar: [1, 6] } },   // 9 frames: 7-8 pouso
+        'mortal-tras':   { ms: 90, salto: { vx: -300, ar: [1, 4] } },  // 7 frames: 5-6 pouso
+        // meia barra: aura, dragão, avança e solta uma sequência de golpes que termina explodindo
+        // (o quadro da fumaça foi tirado no recorte: tirar-especial=14 no escala.txt)
+        'especial': { ms: [100, 130, 130, 150, 150, 170, 110, 110, 110, 110, 130, 220, 160, 200], custo: 50,
+                      multi: { frames: [7, 8, 9, 10, 11], dano: 2, danoFinal: 6, forte: true },
+                      avanco: { de: 6, ate: 10, vel: 340 } },
+        // barra cheia: Purple Dragon — tela escurece, oponente congela, o dragão cospe a bola de fogo
+        // (explode em cima do oponente), depois as garras e o soco no chão
+        'super':    { ms: [120, 120, 130, 130, 140, 200, 260, 160, 160, 200, 240, 380,
+                           140, 140, 110, 110, 110, 140, 220, 160, 140, 120, 120, 160], custo: 100,
+                      multi: { frames: [10, 11, 14, 16, 17, 18], dano: 3, danoFinal: 8, forte: true, longe: true },
+                      emAlvo: [11], congela: 10 },
+      },
+    },
+    'breno-bala': {
+      nome: 'BRENO BALA',
+      anim: {
+        // meia barra: Kalashnikov — põe a máscara, saca a AK e solta a rajada (6 tiros, longe)
+        'especial':       { ms: [130, 170, 170, 120, 70, 70], custo: 50, prox: 'especial-saida',
+                            multi: { frames: [4, 5], dano: 2, danoFinal: 4, longe: true, tiroY: 236 },
+                            repetir: { de: 4, ate: 5, vezes: 3 } },
+        // tira a máscara e volta pra base
+        'especial-saida': { ms: [140, 170, 170, 160] },
+      },
+    },
+  };
+  const NOMES = Object.keys(PERSONAGENS).filter(c => SPRITES[c]);
+
   const BARRA_MAX = 100;
   const GANHO = { acertar: 2.5, apanhar: 1.5, defender: 4 };   // acertar/apanhar = x dano
   const LIVRES = ['parado', 'andar-frente', 'andar-tras', 'agachar', 'defesa'];
@@ -89,31 +198,33 @@
   const cv = document.getElementById('tela');
   const ctx = cv.getContext('2d');
 
-  if (!META) {
+  if (!NOMES.length) {
     ctx.fillStyle = '#fff'; ctx.font = '28px system-ui';
-    ctx.fillText('Não achei natsu.js — rode ferramentas/recortar-sprites.ps1 primeiro.', 60, 360);
+    ctx.fillText('Não achei os sprites — rode ferramentas/recortar-sprites.ps1 primeiro.', 60, 360);
     return;
   }
 
-  // ---------- carregar imagens ----------
+  // ---------- carregar imagens de todos os personagens ----------
   const imgs = {};
   const faltando = [];
   const cargas = [];
-  for (const anim of Object.keys(META)) {
-    imgs[anim] = [];
-    for (let i = 1; i <= META[anim].frames; i++) {
-      const img = new Image();
-      const nome = `${BASE}${anim}/${PERSONAGEM}_${anim}_${String(i).padStart(2, '0')}.png`;
-      cargas.push(new Promise(ok => {
-        img.onload = ok;
-        img.onerror = () => { faltando.push(nome); ok(); };
-      }));
-      img.src = nome;
-      imgs[anim].push(img);
+  for (const ch of NOMES) {
+    imgs[ch] = {};
+    const base = `../assets/sprites/lutadores/${ch}/frames/`;
+    for (const anim of Object.keys(SPRITES[ch])) {
+      imgs[ch][anim] = [];
+      for (let i = 1; i <= SPRITES[ch][anim].frames; i++) {
+        const img = new Image();
+        const nome = `${base}${anim}/${ch}_${anim}_${String(i).padStart(2, '0')}.png`;
+        cargas.push(new Promise(ok => {
+          img.onload = ok;
+          img.onerror = () => { faltando.push(nome); ok(); };
+        }));
+        img.src = nome;
+        imgs[ch][anim].push(img);
+      }
     }
   }
-  const tem = a => !!META[a];
-  const sprDe = a => tem(a) ? a : ALIAS[a];
 
   // piscar branco: desenha o sprite numa tela auxiliar e pinta só os pixels dele de branco
   const aux = document.createElement('canvas');
@@ -131,125 +242,172 @@
     return aux;
   }
 
-  // projéteis (bola de energia do especial leve)
-  const projeteis = [];
-
   // ---------- lutador ----------
   class Lutador {
-    constructor(nome, x, dir, controlado) {
-      Object.assign(this, { nome, x0: x, dir0: dir, controlado });
+    constructor(rotulo, x, dir, controlado, ch) {
+      Object.assign(this, { rotulo, x0: x, dir0: dir, controlado });
+      this.trocar(ch);
+    }
+    trocar(ch) {
+      this.ch = ch; this.meta = SPRITES[ch]; this.pers = PERSONAGENS[ch];
       this.reset();
     }
     reset() {
       this.x = this.x0; this.y = 0; this.vy = 0; this.vx = 0; this.dir = this.dir0;
       this.hp = 100; this.ko = false; this.demo = false; this.empurrao = 0;
-      this.barra = 0; this.flash = 0;
+      this.barra = 0; this.flash = 0; this.anim = null;
       this.set('parado', true);
     }
+    tem(a) { return !!this.meta[a]; }
+    cfgDe(a) { return this.pers.anim[a] || ANIM[a] || {}; }
+    get cfg() { return this.cfgDe(this.anim); }
     set(anim, forcar = false) {
-      if (!sprDe(anim)) anim = anim === 'ko' ? 'queda' : 'parado';
+      if (!this.tem(anim)) anim = anim === 'ko' ? 'queda' : 'parado';
       if (!forcar && this.anim === anim) return;
-      this.anim = anim; this.f = 0; this.t = 0; this.acertou = false; this.acertos = new Set(); this.lancou = false;
-      this.fasePulo = anim === 'pular' ? 'prep' : null;
+      this.anim = anim; this.f = 0; this.t = 0; this.rep = 0;
+      this.acertou = false; this.acertos = new Set();
+      this.fasePulo = this.cfg.salto ? 'prep' : null;
+      if (this.cfg.salto) this.usouAr = false;
+    }
+    // golpe no meio do pulo: troca a animação sem mexer na física
+    golpeAr(golpe) {
+      const a = golpe + '-ar';
+      if (!this.cfg.salto || this.fasePulo !== 'ar' || this.usouAr || !this.tem(a)) return false;
+      const vy = this.vy;
+      this.set(a, true); this.fasePulo = 'ar'; this.vy = vy; this.usouAr = true;
+      return true;
     }
     ganhar(v) { this.barra = Math.min(BARRA_MAX, this.barra + v); }
     // tenta soltar especial/super gastando barra
     usar(anim) {
-      const custo = ANIM[anim].custo;
-      if (!this.livre || !sprDe(anim)) return false;
+      if (!this.livre) return false;
+      if (!this.tem(anim)) { jogo.mensagem(`${this.pers.nome}: SEM ${anim.toUpperCase()} AINDA`, '#888'); return false; }
+      const custo = this.cfgDe(anim).custo;
       if (this.barra < custo && !jogo.infinita) { jogo.mensagem('SEM BARRA', '#888'); return false; }
       if (!jogo.infinita) this.barra -= custo;
       this.set(anim, true);
-      if (anim === 'super') { jogo.superDe = this; jogo.mensagem('PURPLE DRAGON!', '#c07bff'); jogo.tremer = 0.25; }
+      if (anim === 'super') {
+        jogo.superDe = this; jogo.tremer = 0.25;
+        jogo.mensagem(this.pers.superNome || 'SUPER!', this.pers.corSuper || '#ffd84a');
+      }
       return true;
     }
-    get spr() { return sprDe(this.anim); }
-    dur(f) { const ms = ANIM[this.anim]?.ms ?? 120; return Array.isArray(ms) ? ms[Math.min(f, ms.length - 1)] : ms; }
-    get n() { return META[this.spr].frames; }
+    dur(f) { const ms = this.cfg.ms ?? 120; return Array.isArray(ms) ? ms[Math.min(f, ms.length - 1)] : ms; }
+    get n() { return this.meta[this.anim].frames; }
     get livre() { return LIVRES.includes(this.anim) && !this.demo; }
 
     fim() {
-      const cfg = ANIM[this.anim] || {};
-      this.demo = false;
+      const prox = this.cfg.prox;
+      this.demo = prox ? this.demo : false;
       if (jogo.superDe === this) jogo.superDe = null;
       if (this.anim === 'queda' && this.ko) { this.f = this.n - 1; return; }
-      this.set(cfg.prox || 'parado');
+      this.set(prox || 'parado');
     }
 
     passo(dt, outro) {
+      this.alvo = outro;
       this.flash = Math.max(0, this.flash - dt);
       // empurrão de golpe
       if (this.empurrao) { this.x -= this.dir * this.empurrao * dt * 6; this.empurrao *= Math.max(0, 1 - dt * 6); if (this.empurrao < 1) this.empurrao = 0; }
 
-      if (this.anim === 'pular') this.passoPulo(dt);
+      if (this.cfg.salto || this.cfg.ar) this.passoAr(dt);
       else {
         if (LIVRES.includes(this.anim) && this.anim.startsWith('andar') && !this.demo) {
           const v = this.anim === 'andar-frente' ? VEL_FRENTE : -VEL_TRAS;
           this.x += this.dir * v * dt;
         }
+        const cfg = this.cfg;
+        // golpes que andam pra frente (sequência do especial)
+        const av = cfg.avanco;
+        if (av && this.f >= av.de && this.f <= av.ate && Math.abs(outro.x - this.x) > 150) this.x += this.dir * av.vel * dt;
         this.t += dt * 1000;
         while (this.t >= this.dur(this.f)) {
           this.t -= this.dur(this.f);
-          if (this.f < this.n - 1) this.f++;
-          else if (ANIM[this.anim]?.loop) this.f = 0;
-          else if (ANIM[this.anim]?.segura || (this.anim === 'queda' && this.ko)) { this.t = 0; break; }
+          const rp = cfg.repetir;   // trecho que repete (ex.: rajada de tiros)
+          if (rp && this.f === rp.ate && this.rep < rp.vezes - 1) { this.f = rp.de; this.rep++; }
+          else if (cfg.seguraEm != null && this.f >= cfg.seguraEm) { this.f = cfg.seguraEm; this.t = 0; break; }
+          else if (this.f < this.n - 1) this.f++;
+          else if (cfg.loop) this.f = 0;
+          else if (cfg.segura || (this.anim === 'queda' && this.ko)) { this.t = 0; break; }
           else { this.fim(); break; }
         }
       }
       this.checarGolpe(outro);
     }
 
-    passoPulo(dt) {
+    // pulo, mortais e golpes aéreos: prep (agacha) → ar (física) → pouso (frames que sobram)
+    passoAr(dt) {
+      const cfg = this.cfg, n = this.n, s = cfg.salto;
+      const ar = s ? (s.ar || [1, Math.max(1, n - 2)]) : null;
       if (this.fasePulo === 'prep') {
         this.f = 0; this.t += dt * 1000;
-        if (this.t >= 70) { this.fasePulo = 'ar'; this.vy = PULO_VY; this.t = 0; }
+        if (this.t >= 70) {
+          this.fasePulo = 'ar'; this.vy = PULO_VY; this.t = 0; this.tAr = 0;
+          if (s.vx != null) this.vx = this.dir * s.vx;      // mortal: o impulso vem da animação
+        }
         return;
       }
       if (this.fasePulo === 'ar') {
         this.y += this.vy * dt; this.vy += GRAVIDADE * dt; this.x += this.vx * dt;
-        const n = this.n;
-        this.f = this.vy < -500 ? 1 : this.vy < -150 ? 2 : this.vy < 150 ? 3 : 4;
-        this.f = Math.min(this.f, n - 1);
-        if (this.y >= 0) { this.y = 0; this.vy = 0; this.vx = 0; this.fasePulo = 'pouso'; this.f = Math.min(5, n - 1); this.t = 0; }
+        if (s) {
+          // frames de ar acompanham o tempo de voo (do salto até o chão)
+          this.tAr = (this.tAr || 0) + dt;
+          const p = Math.min(0.999, this.tAr / TEMPO_AR);
+          this.f = ar[0] + Math.floor(p * (ar[1] - ar[0] + 1));
+        } else {
+          // golpe aéreo: anda pelos frames e segura o penúltimo (recuperando) até pousar
+          this.t += dt * 1000;
+          while (this.f < n - 2 && this.t >= this.dur(this.f)) { this.t -= this.dur(this.f); this.f++; }
+        }
+        if (this.y >= 0) {
+          this.y = 0; this.vy = 0; this.vx = 0; this.fasePulo = 'pouso'; this.t = 0;
+          this.f = s ? Math.min(ar[1] + 1, n - 1) : n - 1;
+        }
         return;
       }
+      // pouso: toca o resto dos frames e volta pra base
       this.t += dt * 1000;
-      if (this.t >= 110) { this.demo = false; this.set('parado'); }
+      if (this.t >= this.dur(this.f)) {
+        this.t = 0;
+        if (this.f < n - 1) this.f++;
+        else { this.demo = false; this.set('parado'); }
+      }
     }
 
     checarGolpe(outro) {
-      const cfg = ANIM[this.anim] || {};
-      // especial leve: solta a bola de energia no frame certo
-      const pj = cfg.projetil;
-      if (pj && !this.lancou && this.f === pj.frame) {
-        this.lancou = true;
-        projeteis.push({ x: this.x + this.dir * 150, y: CHAO + this.y - 215, dir: this.dir, vel: pj.vel, dano: pj.dano, dono: this, t: 0 });
-      }
       if (outro.ko) return;
-      const m = META[this.spr];
+      const cfg = this.cfg;
+      const m = this.meta[this.anim];
       const alcance = (m.largura - m.ancoraX) * ESCALA;
       const dist = (outro.x - this.x) * this.dir;
-      const perto = dist > 0 && dist <= alcance + 30 && Math.abs(outro.y - this.y) < 150;
+      const altura = Math.abs(outro.y - this.y) < (cfg.ar ? 320 : 150);   // golpe aéreo pega quem está no chão
+      const perto = dist > 0 && dist <= alcance + 30 && altura;
       const g = cfg.golpe;
-      if (g && !this.acertou && this.f === g.frame && perto) { this.acertou = true; outro.receber(g, this); }
-      // super: acerta uma vez em cada frame da lista (o raio)
+      if (g && !this.acertou && this.frameDeGolpe(g) && perto) { this.acertou = true; outro.receber(g, this); }
+      // golpe de vários acertos: acerta uma vez em cada frame da lista (e em cada repetição)
       const mu = cfg.multi;
-      if (mu && mu.frames.includes(this.f) && !this.acertos.has(this.f) && perto) {
-        this.acertos.add(this.f);
-        const ultimo = this.f === mu.frames[mu.frames.length - 1];
-        outro.receber({ dano: mu.dano, forte: ultimo && mu.forte, multi: !ultimo }, this);
+      const chave = `${this.rep}-${this.f}`;
+      const atinge = mu?.longe ? dist > 0 && altura : perto;   // longe = tiro: pega a tela toda
+      if (mu && mu.frames.includes(this.f) && !this.acertos.has(chave) && atinge) {
+        this.acertos.add(chave);
+        const ultRep = cfg.repetir ? cfg.repetir.vezes - 1 : 0;
+        const ultimo = this.f === mu.frames[mu.frames.length - 1] && this.rep === ultRep;
+        outro.receber({ dano: ultimo && mu.danoFinal ? mu.danoFinal : mu.dano, forte: ultimo && mu.forte, multi: !ultimo }, this);
       }
     }
 
+    frameDeGolpe(g) { return g.frames ? g.frames.includes(this.f) : this.f === g.frame; }
+
     receber(g, atacante) {
       if (this.anim === 'defesa') {
-        this.hp = Math.max(1, this.hp - (g.multi !== undefined ? 3 : 1)); this.empurrao = 25;
+        this.hp = Math.max(1, this.hp - 1); this.empurrao = 25;
         this.ganhar(GANHO.defender);
         jogo.mensagem('DEFENDEU', '#7fd0ff'); return;
       }
       this.hp = Math.max(0, this.hp - g.dano);
       this.flash = 0.22;
-      atacante.ganhar(g.dano * GANHO.acertar);
+      // especial/super não devolvem barra pra quem soltou (senão a barra "volta" depois de gastar)
+      if (!atacante.cfg.custo) atacante.ganhar(g.dano * GANHO.acertar);
       this.ganhar(g.dano * GANHO.apanhar);
       this.empurrao = g.forte ? 60 : g.multi ? 12 : 30;
       this.demo = false; this.y = 0; this.fasePulo = null;
@@ -262,39 +420,80 @@
     }
 
     desenhar() {
-      const m = META[this.spr];
-      const img = imgs[this.spr][this.f];
+      const m = this.meta[this.anim];
+      const img = imgs[this.ch][this.anim][this.f];
+      // frames desenhados em cima do oponente (ex.: explosão do super): o lutador continua
+      // na tela repetindo o frame anterior, e o efeito sai em cima do outro
+      const emAlvo = this.cfg.emAlvo?.includes(this.f) && this.alvo;
+      if (emAlvo && this.f > 0) this.desenharFrame(this.f - 1, this.x, 0);
+      const x = emAlvo ? this.alvo.x : this.x;
+      // arco: golpe que sobe um pouco (uppercut) sem virar pulo de verdade
+      let dy = 0;
+      const ac = this.cfg.arco;
+      if (ac && this.f >= ac.de && this.f <= ac.ate) {
+        const p = (this.f - ac.de + Math.min(1, this.t / this.dur(this.f))) / (ac.ate - ac.de + 1);
+        dy = -ac.alt * Math.sin(Math.PI * p);
+      }
       ctx.save();
-      ctx.translate(Math.round(this.x), Math.round(CHAO + this.y));
+      ctx.translate(Math.round(x), Math.round(CHAO + this.y + dy));
       ctx.scale(this.dir, 1);
       if (img && img.complete && img.naturalWidth) {
         // levou dano: pisca branco (alterna a cada ~45ms)
         const branco = this.flash > 0 && Math.floor(this.flash / 0.045) % 2 === 0;
         const fonte = branco ? silhuetaBranca(img) : img;
-        if (this.anim === 'especial') { ctx.shadowColor = '#b46bff'; ctx.shadowBlur = 30; }
         ctx.drawImage(fonte, -m.ancoraX * ESCALA, -m.ancoraY * ESCALA, m.largura * ESCALA, m.altura * ESCALA);
-        ctx.shadowBlur = 0;
       }
       if (jogo.caixas) {
         ctx.strokeStyle = 'rgba(0,255,120,.8)'; ctx.lineWidth = 2;
         ctx.strokeRect(-m.ancoraX * ESCALA, -m.ancoraY * ESCALA, m.largura * ESCALA, m.altura * ESCALA);
-        const g = ANIM[this.anim]?.golpe;
-        if (g && this.f === g.frame) {
+        const g = this.cfg.golpe;
+        if (g && this.frameDeGolpe(g)) {
           ctx.fillStyle = 'rgba(255,40,40,.35)';
           ctx.fillRect(0, -m.altura * ESCALA, (m.largura - m.ancoraX) * ESCALA + 30, m.altura * ESCALA);
         }
         ctx.strokeStyle = '#00c8ff'; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.moveTo(0, -12); ctx.lineTo(0, 12); ctx.stroke();
       }
       ctx.restore();
+      this.desenharTiro(m);
       // rótulo
       ctx.fillStyle = this.controlado ? '#ffd84a' : '#9ad0ff';
       ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center';
-      ctx.fillText(this.nome, this.x, CHAO + this.y - 330);
+      ctx.fillText(this.rotulo, this.x, CHAO + this.y - 330);
+    }
+
+    // desenha um frame da animação atual numa posição (sem caixas nem rótulo)
+    desenharFrame(f, x, dy) {
+      const m = this.meta[this.anim];
+      const img = imgs[this.ch][this.anim][f];
+      if (!img || !img.complete || !img.naturalWidth) return;
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(CHAO + this.y + dy));
+      ctx.scale(this.dir, 1);
+      ctx.drawImage(img, -m.ancoraX * ESCALA, -m.ancoraY * ESCALA, m.largura * ESCALA, m.altura * ESCALA);
+      ctx.restore();
+    }
+
+    // rastro da bala nos frames de tiro
+    desenharTiro(m) {
+      const mu = this.cfg.multi;
+      if (!mu?.longe || !mu.tiroY || !mu.frames.includes(this.f) || !this.alvo) return;
+      const x0 = this.x + this.dir * (m.largura - m.ancoraX) * ESCALA * 0.92;
+      const y0 = CHAO + this.y - mu.tiroY * ESCALA;
+      const x1 = this.alvo.ko ? (this.dir > 0 ? W : 0) : this.alvo.x;
+      if ((x1 - x0) * this.dir <= 0) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 2; k++) {
+        const dy = (Math.random() - 0.5) * 16;
+        ctx.strokeStyle = `rgba(255,220,120,${0.5 + Math.random() * 0.4})`; ctx.lineWidth = 3 - k;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0 + dy); ctx.stroke();
+      }
+      ctx.restore();
     }
   }
 
-  const p1 = new Lutador('P1', 420, 1, true);
-  const p2 = new Lutador('P2', 860, -1, false);
+  const p1 = new Lutador('P1', 420, 1, true, NOMES[0]);
+  const p2 = new Lutador('P2', 860, -1, false, NOMES[0]);
 
   // ---------- estado do jogo ----------
   const jogo = {
@@ -310,15 +509,27 @@
     j: 'soco-fraco', u: 'soco-forte', k: 'chute-fraco', i: 'chute-forte', l: 'defesa',
   };
   addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT') return;
     const k = e.key.toLowerCase();
     if (MAPA[k]) { tecla[MAPA[k]] = true; e.preventDefault(); if (p1.demo && LIVRES.includes(p1.anim)) p1.demo = false; }
     if (e.repeat) return;
-    if (['soco-fraco', 'soco-forte', 'chute-fraco', 'chute-forte'].includes(MAPA[k]) && p1.livre && p1.anim !== 'agachar') p1.set(MAPA[k], true);
+    const golpe = MAPA[k];
+    if (['soco-fraco', 'soco-forte', 'chute-fraco', 'chute-forte'].includes(golpe)) {
+      if (p1.golpeAr(golpe)) { /* no ar: golpe aéreo */ }
+      else if (p1.livre && p1.anim === 'agachar') {
+        // agachado: soco forte = uppercut, chute forte = rasteira
+        const baixo = { 'soco-forte': 'uppercut', 'chute-forte': 'rasteira' }[golpe];
+        if (baixo && p1.tem(baixo)) p1.set(baixo, true);
+      } else if (p1.livre) p1.set(golpe, true);
+    }
     if (k === 'o') { e.preventDefault(); p1.usar('especial'); }
     if (k === ' ') { e.preventDefault(); p1.usar('super'); }
     if (MAPA[k] === 'cima' && p1.livre) {
-      p1.vx = tecla.dir ? VEL_FRENTE : tecla.esq ? -VEL_FRENTE : 0;
-      p1.set('pular', true);
+      // pulo + frente/trás = mortal (se o personagem tiver o sprite); senão pulo com impulso
+      const mov = (tecla.dir ? 1 : 0) - (tecla.esq ? 1 : 0);
+      const mortal = mov === 0 ? null : mov === p1.dir ? 'mortal-frente' : 'mortal-tras';
+      if (mortal && p1.tem(mortal)) p1.set(mortal, true);
+      else { p1.vx = mov * VEL_FRENTE; p1.set('pular', true); }
     }
     if (k === 'p') alternar('pausa', bPausa);
     if (k === 'h') alternar('caixas', bCaixas);
@@ -366,39 +577,8 @@
     for (let x = 0; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CHAO); ctx.stroke(); }
   }
 
-  // ---------- projéteis ----------
-  function passoProjeteis(dt) {
-    for (let i = projeteis.length - 1; i >= 0; i--) {
-      const p = projeteis[i];
-      p.t += dt; p.x += p.dir * p.vel * dt;
-      const alvo = p.dono === p1 ? p2 : p1;
-      if (!alvo.ko && Math.abs(alvo.x - p.x) < 60 && alvo.y > -200) {
-        alvo.receber({ dano: p.dano }, p.dono); projeteis.splice(i, 1); continue;
-      }
-      if (p.x < -100 || p.x > W + 100) projeteis.splice(i, 1);
-    }
-  }
-  function desenharProjeteis() {
-    for (const p of projeteis) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      for (let k = 4; k >= 1; k--) {               // rastro
-        ctx.globalAlpha = 0.12 * k;
-        ctx.fillStyle = '#8a3cff';
-        ctx.beginPath(); ctx.arc(p.x - p.dir * (5 - k) * 22, p.y, 18 + k * 4, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      const g = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, 46);
-      g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#d8b4ff'); g.addColorStop(1, 'rgba(120,40,255,0)');
-      ctx.fillStyle = g;
-      const pulsa = 1 + Math.sin(p.t * 40) * 0.08;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 46 * pulsa, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
-  }
-
   function hud() {
-    // barra de especial: metade = especial leve, cheia = super
+    // barra de especial: metade = especial, cheia = super
     const especial = (x, p, inverter) => {
       const L = 300, y = 66, v = jogo.infinita ? BARRA_MAX : p.barra, w = L * v / BARRA_MAX;
       ctx.fillStyle = '#1b1030'; ctx.fillRect(x, y, L, 14);
@@ -422,8 +602,8 @@
     };
     barra(40, p1.hp, false); barra(W - 540, p2.hp, true);
     ctx.font = 'bold 22px system-ui'; ctx.fillStyle = '#fff';
-    ctx.textAlign = 'left';  ctx.fillText('NATSU (P1)', 360, 82);
-    ctx.textAlign = 'right'; ctx.fillText('NATSU (P2)', W - 360, 82);
+    ctx.textAlign = 'left';  ctx.fillText(`${p1.pers.nome} (P1)`, 360, 82);
+    ctx.textAlign = 'right'; ctx.fillText(`${p2.pers.nome} (P2)`, W - 360, 82);
     ctx.font = '16px ui-monospace, monospace'; ctx.fillStyle = '#bbb';
     ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, 40, 128);
     ctx.textAlign = 'right'; ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - 40, 128);
@@ -432,7 +612,7 @@
     if (st) { ctx.fillStyle = '#a46bff'; ctx.font = 'bold 20px system-ui'; ctx.fillText(st, W / 2, 50); }
     if (jogo.msgT > 0) {
       ctx.globalAlpha = Math.min(1, jogo.msgT * 2);
-      ctx.fillStyle = jogo.msgCor; ctx.font = 'bold 72px system-ui';
+      ctx.fillStyle = jogo.msgCor; ctx.font = 'bold 64px system-ui';
       ctx.fillText(jogo.msg, W / 2, 250);
       ctx.globalAlpha = 1;
     }
@@ -450,13 +630,13 @@
     if (jogo.lenta) dt *= 0.25;
     if (dt > 0) {
       controlarP1(); controlarP2();
-      // durante o super, o oponente fica congelado até o raio sair
+      // durante o super, o oponente fica congelado até o golpe sair
       const sd = jogo.superDe;
       if (sd && sd.anim !== 'super') jogo.superDe = null;
-      const congelado = jogo.superDe && jogo.superDe.f < ANIM.super.congela ? (jogo.superDe === p1 ? p2 : p1) : null;
+      const congela = jogo.superDe?.cfg.congela ?? 0;
+      const congelado = jogo.superDe && jogo.superDe.f < congela ? (jogo.superDe === p1 ? p2 : p1) : null;
       if (congelado !== p1) p1.passo(dt, p2);
       if (congelado !== p2) p2.passo(dt, p1);
-      passoProjeteis(dt);
       virar();
       jogo.msgT -= dt; jogo.tremer = Math.max(0, jogo.tremer - dt);
     }
@@ -469,7 +649,6 @@
     }
     const ordem = jogo.superDe === p2 ? [p1, p2] : [p2, p1];
     for (const p of ordem) p.desenhar();
-    desenharProjeteis();
     ctx.restore();
     hud();
     requestAnimationFrame(quadro);
@@ -477,22 +656,45 @@
 
   // ---------- painel ----------
   const painel = document.getElementById('anims');
-  for (const anim of Object.keys(ANIM)) {
-    const b = document.createElement('button');
-    b.textContent = anim === 'especial' && !tem(anim) ? 'especial (provisório)' : anim;
-    if (!sprDe(anim)) { b.disabled = true; b.title = 'sprite ainda não existe'; }
-    b.onclick = () => {
-      p1.y = 0; p1.vx = 0; p1.demo = true;
-      if (anim === 'pular') p1.vx = 0;
-      p1.set(anim, true);
-      if (anim === 'super') jogo.superDe = p1;
-    };
-    painel.appendChild(b);
+  const ORDEM_PAINEL = [...Object.keys(ANIM), 'especial', 'super'];
+  function montarPainel() {
+    painel.innerHTML = '';
+    const extras = Object.keys(p1.meta).filter(a => !ORDEM_PAINEL.includes(a));
+    for (const anim of [...ORDEM_PAINEL, ...extras]) {
+      const b = document.createElement('button');
+      b.textContent = anim;
+      if (!p1.tem(anim)) { b.disabled = true; b.title = 'sprite ainda não existe'; }
+      b.onclick = () => {
+        p1.y = 0; p1.vx = 0; p1.demo = true;
+        p1.set(anim, true);
+        // golpe aéreo pelo painel: solta já no ar, subindo
+        if (p1.cfg.ar) { p1.fasePulo = 'ar'; p1.vy = PULO_VY; p1.y = -1; }
+        if (anim === 'super') jogo.superDe = p1;
+      };
+      painel.appendChild(b);
+    }
   }
+
+  // ---------- escolha de personagem ----------
+  const selP1 = document.getElementById('selP1'), selP2 = document.getElementById('selP2');
+  for (const sel of [selP1, selP2])
+    for (const ch of NOMES) sel.add(new Option(PERSONAGENS[ch].nome, ch));
+  selP2.value = NOMES[1] || NOMES[0];
+  function aplicarEscolha() {
+    p1.trocar(selP1.value); p2.trocar(selP2.value);
+    reiniciar(); montarPainel();
+    selP1.blur(); selP2.blur();
+  }
+  selP1.onchange = aplicarEscolha; selP2.onchange = aplicarEscolha;
+  document.getElementById('bTrocar').onclick = () => {
+    [selP1.value, selP2.value] = [selP2.value, selP1.value];
+    aplicarEscolha();
+  };
+
   const bLenta = document.getElementById('bLenta'), bPausa = document.getElementById('bPausa');
   const bCaixas = document.getElementById('bCaixas'), bDefende = document.getElementById('bDefende');
   function alternar(chave, botao) { jogo[chave] = !jogo[chave]; botao.classList.toggle('on', jogo[chave]); }
-  function reiniciar() { p1.reset(); p2.reset(); jogo.msgT = 0; jogo.superDe = null; projeteis.length = 0; }
+  function reiniciar() { p1.reset(); p2.reset(); jogo.msgT = 0; jogo.superDe = null; }
   const bInfinita = document.getElementById('bInfinita');
   bInfinita.onclick = () => alternar('infinita', bInfinita);
   bLenta.onclick = () => alternar('lenta', bLenta);
@@ -501,10 +703,77 @@
   bDefende.onclick = () => alternar('defende', bDefende);
   document.getElementById('bReset').onclick = reiniciar;
 
+  aplicarEscolha();
   Promise.all(cargas).then(() => {
     if (faltando.length) console.warn('Imagens que não carregaram:', faltando);
     requestAnimationFrame(quadro);
   });
+})();
+</script>
+<script>
+// ---------- controles de toque: viram as mesmas teclas do teclado ----------
+(() => {
+  const tecla = (k, desce) => dispatchEvent(new KeyboardEvent(desce ? 'keydown' : 'keyup', { key: k }));
+  const bToque = document.getElementById('bToque');
+  const ligar = on => { document.body.classList.toggle('toque', on); bToque.classList.toggle('on', on); };
+  // liga sozinho em aparelho de toque (celular/tablet); no PC dá pra ligar pelo botão
+  ligar(matchMedia('(pointer: coarse)').matches);
+  bToque.onclick = () => ligar(!document.body.classList.contains('toque'));
+
+  // botões de golpe: aperta = tecla pra baixo, solta = tecla pra cima (vários dedos ao mesmo tempo)
+  for (const b of document.querySelectorAll('#golpes .tq')) {
+    const k = b.dataset.k;
+    const soltar = () => { if (b.classList.contains('on')) { b.classList.remove('on'); tecla(k, false); } };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add('on'); tecla(k, true); });
+    b.addEventListener('pointerup', soltar);
+    b.addEventListener('pointercancel', soltar);
+    b.addEventListener('lostpointercapture', soltar);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  // direcional analógico: a posição do dedo vira A/D/W/S (diagonal = duas teclas → mortal)
+  const pad = document.getElementById('pad'), bola = document.getElementById('padBola');
+  let ativas = new Set(), dedo = null;
+  function atualizar(e) {
+    const r = pad.getBoundingClientRect();
+    let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+    let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const d = Math.hypot(dx, dy); if (d > 1) { dx /= d; dy /= d; }
+    bola.style.left = `${50 + dx * 32}%`; bola.style.top = `${50 + dy * 32}%`;
+    const novas = new Set();
+    if (dx < -0.35) novas.add('a'); if (dx > 0.35) novas.add('d');
+    if (dy < -0.45) novas.add('w'); if (dy > 0.45) novas.add('s');
+    for (const k of ativas) if (!novas.has(k)) tecla(k, false);
+    // direção antes do pulo: assim W + frente já sai como mortal
+    for (const k of ['a', 'd', 's', 'w']) if (novas.has(k) && !ativas.has(k)) tecla(k, true);
+    ativas = novas;
+  }
+  function soltarPad() {
+    for (const k of ativas) tecla(k, false);
+    ativas = new Set(); dedo = null;
+    bola.style.left = '50%'; bola.style.top = '50%';
+  }
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); dedo = e.pointerId; try { pad.setPointerCapture(e.pointerId); } catch (_) {} atualizar(e); });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === dedo) atualizar(e); });
+  pad.addEventListener('pointerup', soltarPad);
+  pad.addEventListener('pointercancel', soltarPad);
+  pad.addEventListener('lostpointercapture', soltarPad);
+
+  // tela cheia (e tenta deitar a tela no celular); iPhone não deixa, então o botão some lá
+  const bCheia = document.getElementById('tqCheia');
+  if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) bCheia.style.display = 'none';
+  bCheia.onclick = async () => {
+    const jogo = document.getElementById('jogo');
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else {
+        await (jogo.requestFullscreen?.() ?? jogo.webkitRequestFullscreen?.());
+        await screen.orientation?.lock?.('landscape');
+      }
+    } catch (_) { /* navegador não deixa: segue sem tela cheia */ }
+  };
+  // perdeu o foco (ligação, troca de app): solta tudo pra ele não ficar andando sozinho
+  addEventListener('blur', () => { soltarPad(); for (const b of document.querySelectorAll('#golpes .tq.on')) b.dispatchEvent(new PointerEvent('pointercancel')); });
 })();
 </script>
 </body>
