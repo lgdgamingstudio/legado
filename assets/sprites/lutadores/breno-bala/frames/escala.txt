@@ -1,3 +1,4 @@
+# Ajuste 2: regua pelo rosto (largura do rosto igual a do parado = 44 px) combinada com a altura
 # Escala de cada animacao do Breno Bala (set refeito, fundo cinza).
 # Regua: o Breno em posicao de luta fica com ~400 px de altura (igual ao Natsu).
 # Cada escala = 400 / altura do quadro "de base" da sheet (medido com escala 1).
@@ -10,21 +11,21 @@ parado=1.166
 # quadro 1: 323
 andar-frente=1.238
 # quadro 1: 329
-andar-tras=1.216
+andar-tras=1.244
 # quadro 1: 354
 agachar=1.13
 # quadro 1: 552
-defesa=0.725
+defesa=0.709
 # quadro 1 em pe: 427
-defesa-agachado=0.937
+defesa-agachado=0.888
 # quadro 1: 619
-soco-fraco=0.646
+soco-fraco=0.639
 # quadro 1: 310
 soco-forte=1.29
 # quadro 1: 476
-chute-fraco=0.84
+chute-fraco=0.831
 # quadro 1: 332
-chute-forte=1.205
+chute-forte=1.248
 # ultimo quadro (volta pra guarda): 366
 dano=1.093
 # quadro 1 (ainda em pe): 473
@@ -34,31 +35,31 @@ levantar=0.753
 # mesma proporcao do set antigo (ko = metade da queda)
 ko=0.423
 # quadro 1: 335
-vitoria=1.194
+vitoria=1.237
 # quadro 1: 310
 derrota=1.29
 # ultimo quadro (pouso em guarda): 412
 pular=0.988
 # ultimo quadro em guarda: 350 / 348
-mortal-frente=1.143
-mortal-tras=1.149
+mortal-frente=1.184
+mortal-tras=1.112
 # quadro 1: 373 / 332
 uppercut=1.072
 rasteira=1.205
 # no ar: perna esticada igual ao quadro do pulo (~400)
-soco-fraco-ar=0.853
-soco-forte-ar=0.943
-chute-fraco-ar=0.871
+soco-fraco-ar=0.962
+soco-forte-ar=0.99
+chute-fraco-ar=1.008
 # quadro do pouso agachado (278) = pouso do pulo (311)
-chute-forte-ar=1.12
+chute-forte-ar=1.55
 # Kalashnikov (set antigo): quadro 1 com mascara 397; saida em pe 579
 especial-fraco=1.008
 especial-fraco-saida=0.691
 # meia barra (faca + pistola): bonecos pequenos, quadro 1 em guarda 147
 especial=2.72
 # barra cheia: Breno em pe no fim da parte 4 = 294; o Ghostface (317 / 302) igual nas partes
-super=1.296
-super-saida=1.36
+super=1.359
+super-saida=1.463
 # fumaca do 3o tiro sai como quadro solto: descarta
 tirar-especial=21
 # quadros no ar: ordem so da esquerda pra direita
@@ -70,3 +71,11 @@ linha-soco-fraco-ar=1
 linha-soco-forte-ar=1
 linha-chute-fraco-ar=1
 linha-uppercut=1
+# quadros no ar: ancora pelo tronco
+tronco-chute-forte-ar=1
+tronco-chute-fraco-ar=1
+tronco-soco-forte-ar=1
+tronco-soco-fraco-ar=1
+tronco-mortal-frente=1
+tronco-mortal-tras=1
+tronco-pular=1

@@ -1,0 +1,68 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    0,
+                                    215,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/heavy kick air.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    215,
+                                    0,
+                                    200,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/heavy kick air.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    415,
+                                    0,
+                                    160,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/heavy kick air.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    575,
+                                    0,
+                                    193,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/heavy kick air.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    768,
+                                    0,
+                                    274,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/heavy kick air.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    1042,
+                                    0,
+                                    148,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/heavy kick air.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    1190,
+                                    0,
+                                    186,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/heavy kick air.jpg"
+                  }
+              ],
+    "saida":  "../../frames/chute-forte-ar/_sheet.png"
+}

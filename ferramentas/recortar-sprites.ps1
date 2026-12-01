@@ -84,6 +84,7 @@ public static class LegadoSlicer {
   public static bool Sombra = false;
   public static int Esperado = 0;   // quantos quadros a sheet tem (0 = descobre sozinho)
   public static bool Grade = false;
+  public static bool Tronco = false; // ancora pelo tronco (quadros no ar)
   public static bool Linha = false; // sheet numa linha so com bonecos no ar (pulo): ordem so pela esquerda->direita // forca o modo de especial (grade + efeitos) mesmo com fundo nao preto
   static int FundoCor = 0;
   // fundo do modo especial: preto (canal max <= 22) ou, se o fundo for colorido, perto da cor dos cantos
@@ -119,27 +120,46 @@ public static class LegadoSlicer {
       int dr = ((p >> 16) & 255) - br, dg = ((p >> 8) & 255) - bgc, db = (p & 255) - bb;
       fg[i] = dr * dr + dg * dg + db * db > tol2;
     }
+    // sombra do chao (cinza neutro, mais escuro que o fundo). So e tirada na faixa de baixo de
+    // cada boneco (depois dos componentes): assim o cinza da roupa nao e comido junto
+    int bgLum = (br + bgc + bb) / 3;
+    Func<int, bool> cinzaSombra = i => {
+      int p = px[i], r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+      int mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b));
+      return mx - mn <= 16 && mn >= 62 && mx <= bgLum + 12;
+    };
+    // 1a passada: espalha do fundo por cinza de sombra (separa bonecos ligados pela sombra)
+    var fg0 = (bool[])fg.Clone();
+    var comido = new bool[w * h];
     if (Sombra) {
-      int bgLum = (br + bgc + bb) / 3;
       var reach = new bool[w * h]; var qq = new int[w * h]; int h0 = 0, t0 = 0;
-      Func<int, bool> fundoOuSombra = i => {
-        if (!fg[i]) return true;
-        int p = px[i], r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
-        int mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b));
-        return mx - mn <= 16 && mn >= 62 && mx <= bgLum + 12;
-      };
+      Func<int, bool> fundoOuSombra = i => !fg[i] || cinzaSombra(i);
       for (int x = 0; x < w; x++) foreach (int i in new[] { x, (h - 1) * w + x }) if (!reach[i] && fundoOuSombra(i)) { reach[i] = true; qq[t0++] = i; }
       for (int y = 0; y < h; y++) foreach (int i in new[] { y * w, y * w + w - 1 }) if (!reach[i] && fundoOuSombra(i)) { reach[i] = true; qq[t0++] = i; }
       while (h0 < t0) {
         int q = qq[h0++]; int x = q % w, y = q / w;
-        for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) {
-          int nx = x + ox, ny = y + oy;
-          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-          int ni = ny * w + nx;
-          if (!reach[ni] && fundoOuSombra(ni)) { reach[ni] = true; qq[t0++] = ni; }
-        }
+        // 4 vizinhos: o fundo nao vaza pela quina de um contorno de 1 pixel
+        foreach (int ni in new[] { x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1 })
+          if (ni >= 0 && !reach[ni] && fundoOuSombra(ni)) { reach[ni] = true; qq[t0++] = ni; }
       }
-      for (int i = 0; i < fg.Length; i++) fg[i] = !reach[i];
+      for (int i = 0; i < fg.Length; i++) { comido[i] = fg[i] && reach[i]; fg[i] = fg[i] && !reach[i]; }
+      // buracos fechados (cor perto do fundo, mas sem ligar com a borda): so viram transparentes se
+      // forem fundo de verdade (grandes e com a cor do fundo, ex.: entre o braco e o corpo).
+      // Brilho do rosto, estampa e tatuagem (pequenos ou de outra cor) voltam pro boneco
+      var vb = new bool[w * h]; var lista = new List<int>();
+      for (int i = 0; i < px.Length; i++) {
+        if (fg[i] || reach[i] || vb[i]) continue;
+        lista.Clear(); h0 = 0; t0 = 0; qq[t0++] = i; vb[i] = true; double soma = 0;
+        while (h0 < t0) {
+          int q = qq[h0++]; lista.Add(q); int x = q % w, y = q / w;
+          int dr = ((px[q] >> 16) & 255) - br, dg = ((px[q] >> 8) & 255) - bgc, db = (px[q] & 255) - bb;
+          soma += Math.Sqrt(dr * dr + dg * dg + db * db);
+          foreach (int ni in new[] { x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1 })
+            if (ni >= 0 && !fg[ni] && !reach[ni] && !vb[ni]) { vb[ni] = true; qq[t0++] = ni; }
+        }
+        bool fundoDeVerdade = lista.Count >= 400 || (lista.Count >= 30 && soma / lista.Count < 15);
+        if (!fundoDeVerdade) foreach (int q in lista) fg[q] = true;
+      }
     }
 
     // componentes conectados (8 vizinhos)
@@ -167,6 +187,29 @@ public static class LegadoSlicer {
           }
       }
       comps.Add(comp);
+    }
+
+    if (Sombra) {
+      int maior = 0; foreach (var c in comps) maior = Math.Max(maior, c.Pix.Count);
+      var limpos = new List<Comp>();
+      foreach (var c in comps) {
+        // pedaco que e quase todo sombra (elipse solta embaixo de quadro no ar): fora
+        int ns = 0; foreach (int p in c.Pix) if (cinzaSombra(p)) ns++;
+        if (ns >= c.Pix.Count * 0.7) { foreach (int p in c.Pix) fg[p] = false; continue; }
+        limpos.Add(c);
+        if (c.Pix.Count < maior * 0.15) continue;
+        // a 1a passada come cinza da roupa (estampa do short etc.) quando o contorno tem falha:
+        // devolve o que foi comido dentro do boneco, acima da faixa do pe (sombra so fica embaixo)
+        int y0 = c.MaxY - Math.Max(24, (int)((c.MaxY - c.MinY) * 0.12));
+        int id = label[c.Pix[0]];
+        for (int y = c.MinY; y < y0; y++)
+          for (int x = c.MinX; x <= c.MaxX; x++) {
+            int p = y * w + x;
+            if (!comido[p] || label[p] != 0) continue;
+            fg[p] = true; label[p] = id; c.Pix.Add(p);
+          }
+      }
+      comps = limpos;
     }
 
     int maxArea = 0;
@@ -218,7 +261,7 @@ public static class LegadoSlicer {
       }
       // pedaco inteiro abaixo do pe do boneco = numero/legenda da sheet: descarta
       if (best != null && Sombra && s.MinY > best.MaxY) { lost++; continue; }
-      if (best != null && bestD <= (Sombra ? 40 : 12)) {
+      if (best != null && bestD <= (Sombra ? 24 : 12)) {
         best.Pix.AddRange(s.Pix);
         if (s.MinX < best.MinX) best.MinX = s.MinX; if (s.MaxX > best.MaxX) best.MaxX = s.MaxX;
         if (s.MinY < best.MinY) best.MinY = s.MinY; if (s.MaxY > best.MaxY) best.MaxY = s.MaxY;
@@ -232,7 +275,10 @@ public static class LegadoSlicer {
       var f = frames[k];
       int band = f.MaxY - (int)((f.MaxY - f.MinY) * 0.08);
       long sx = 0; int cnt = 0;
-      foreach (int p in f.Pix) if (p / w >= band) { sx += p % w; cnt++; }
+      // no ar (pulo, mortal, golpe aereo): ancora no meio do tronco/cabeca (40% de cima), senao
+      // o quadro com a perna esticada fica com a ancora no pe e o corpo "pula" pro lado
+      if (Tronco) { int topo = f.MinY + (int)((f.MaxY - f.MinY) * 0.4); foreach (int p in f.Pix) if (p / w <= topo) { sx += p % w; cnt++; } }
+      else foreach (int p in f.Pix) if (p / w >= band) { sx += p % w; cnt++; }
       anchor[k] = cnt > 0 ? (int)(sx / cnt) : (f.MinX + f.MaxX) / 2;
       L = Math.Max(L, anchor[k] - f.MinX);
       R = Math.Max(R, f.MaxX - anchor[k]);
@@ -250,7 +296,12 @@ public static class LegadoSlicer {
       var o = new int[W * H];
       foreach (int p in f.Pix) {
         int x = p % w, y = p / w;
-        o[(y - f.MaxY + H - 1) * W + (x - anchor[k] + L)] = px[p] | unchecked((int)0xFF000000);
+        int cor = px[p] | unchecked((int)0xFF000000);
+        // contorno: pixel misturado com o fundo vira semi-transparente e perde o cinza (sem aureola clara)
+        if (Sombra && ((x > 0 && !fg[p - 1]) || (x < w - 1 && !fg[p + 1]) || (y > 0 && !fg[p - w]) || (y < h - 1 && !fg[p + w])))
+          cor = Desmisturar(px, w, h, fg, p, br, bgc, bb);
+        if (cor == 0) continue;
+        o[(y - f.MaxY + H - 1) * W + (x - anchor[k] + L)] = cor;
       }
       // sheet com bonecos pequenos (aumentar 2x ou mais): pixel duro, sem borrar
       using (var b = ToBitmap(o, W, H))
@@ -277,6 +328,28 @@ public static class LegadoSlicer {
       using (var b = ToBitmap(pv, PW, PH)) b.Save(previewPath, ImageFormat.Png);
     }
     return log.ToString();
+  }
+
+  // pixel da borda = mistura de "cor do boneco" com o fundo. A cor do boneco e estimada pelo
+  // vizinho de dentro mais longe do fundo; alfa = quanto da cor do boneco tem no pixel
+  static int Desmisturar(int[] px, int w, int h, bool[] fg, int p, int br, int bg, int bb) {
+    int x0 = p % w, y0 = p / w;
+    Func<int, double> dist = q => {
+      int dr = ((px[q] >> 16) & 255) - br, dg = ((px[q] >> 8) & 255) - bg, db = (px[q] & 255) - bb;
+      return Math.Sqrt(dr * dr + dg * dg + db * db);
+    };
+    double d = dist(p), dRef = d;
+    for (int oy = -2; oy <= 2; oy++) for (int ox = -2; ox <= 2; ox++) {
+      int nx = x0 + ox, ny = y0 + oy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      int q = ny * w + nx; if (fg[q]) dRef = Math.Max(dRef, dist(q));
+    }
+    double a = dRef > 0 ? d / dRef : 1;
+    if (a >= 0.92) return px[p] | unchecked((int)0xFF000000);
+    if (a < 0.2) return 0;
+    int r = (int)Math.Round(br + ((((px[p] >> 16) & 255) - br) / a)), g = (int)Math.Round(bg + ((((px[p] >> 8) & 255) - bg) / a)), b = (int)Math.Round(bb + (((px[p] & 255) - bb) / a));
+    r = Math.Max(0, Math.Min(255, r)); g = Math.Max(0, Math.Min(255, g)); b = Math.Max(0, Math.Min(255, b));
+    return ((int)Math.Round(a * 255) << 24) | (r << 16) | (g << 8) | b;
   }
 
   // ---------- modo fundo preto (especiais com efeitos) ----------
@@ -497,6 +570,8 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   [LegadoSlicer]::Grade = $escalas.ContainsKey("grade-$anim") -and $escalas["grade-$anim"] -gt 0
   # "linha-pular=1": quadros numa linha so (os do ar ficam mais alto, mas a ordem e da esquerda pra direita)
   [LegadoSlicer]::Linha = $escalas.ContainsKey("linha-$anim") -and $escalas["linha-$anim"] -gt 0
+  # "tronco-chute-forte-ar=1": ancora no tronco em vez do pe
+  [LegadoSlicer]::Tronco = $escalas.ContainsKey("tronco-$anim") -and $escalas["tronco-$anim"] -gt 0
   $log = [LegadoSlicer]::Process($sheet.FullName, $prefix, (Join-Path $dirPreview "$anim.png"), $Tolerancia, $esc)
   "{0,-14} {1}" -f $anim, $log
   # "tirar-especial=14": descarta o quadro 14 da sheet (contando a partir de 1) e renumera os seguintes

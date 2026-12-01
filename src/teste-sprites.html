@@ -239,6 +239,7 @@ window.iniciarJogo = () => {
   const PERSONAGENS = {
     'natsu': {
       nome: 'NATSU', superNome: 'PURPLE DRAGON!', corSuper: '#c07bff',
+      velocidade: 1.1,   // animações 10% mais rápidas
       anim: {
         // set novo (fundo roxo): frames diferentes dos padrões
         'agachar':    { ms: 45, seguraEm: 2 },                 // 4º frame é ele levantando
@@ -264,6 +265,10 @@ window.iniciarJogo = () => {
     },
     'breno-bala': {
       nome: 'BRENO BALA', superNome: 'GHOSTFACE!', corSuper: '#5b8cff',
+      // as sheets dele vieram frias e lavadas: puxa pro quente e satura (fica no tom do Natsu).
+      // A aura azul do super não entra (pixel bem azul fica como está)
+      cor: { mul: [1.08, 1.0, 0.88], soma: [0, 0, 0], sat: 1.35, contraste: 1.05, poupaAzul: true, medios: true },
+      velocidade: 1.2,   // animações 20% mais rápidas
       // imagens soltas do super (desenhadas por cima: a rajada voando e a explosão no oponente)
       efeitos: { rajada: 'efeitos/rajada.png', explosao: 'efeitos/explosao.png' },
       anim: {
@@ -299,8 +304,8 @@ window.iniciarJogo = () => {
         // barra cheia: vira o Ghostface (aura azul), rajada de AK e o tiro final que explode no oponente
         'super':    { ms: [110, 110, 120, 120, 130, 130, 130, 130, 130, 130,  120, 120, 120, 140,  90, 90, 90, 160],
                       custo: 100, congela: 14, prox: 'super-saida',
-                      multi: { frames: [14, 15, 16, 17], dano: 3, longe: true, tiroX: 190, tiroY: 255 },
-                      projetil: { img: 'rajada', explosao: 'explosao', x: 200, y: 255, vel: 1500, dano: 11,
+                      multi: { frames: [14, 15, 16, 17], dano: 3, longe: true, tiroX: 199, tiroY: 267 },
+                      projetil: { img: 'rajada', explosao: 'explosao', x: 210, y: 267, vel: 1500, dano: 11,
                                   escala: 1.9, escalaExplosao: 1.25 } },
         // a aura some e ele volta a ser o Breno
         'super-saida': { ms: [120, 120, 120, 120, 120, 110, 110, 100, 100, 100, 140] },
@@ -372,32 +377,41 @@ window.iniciarJogo = () => {
   for (const c of Object.values(CENARIOS)) if (c.img) c.imagem = carregar(c.img);
 
   // aplica a luz do cenário nos pixels do sprite (uma vez por frame; fica guardado)
-  function comLuz(img, luz) {
+  // ajustes em ordem: primeiro a cor do personagem, depois a luz do cenário
+  function comLuz(img, ajustes) {
     const c = document.createElement('canvas');
     c.width = img.naturalWidth; c.height = img.naturalHeight;
     const x = c.getContext('2d');
     x.drawImage(img, 0, 0);
     try {
       const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
-      const [mr, mg, mb] = luz.mul, [sr, sg, sb] = luz.soma, s = luz.sat;
-      for (let i = 0; i < p.length; i += 4) {
-        if (!p[i + 3]) continue;
-        let r = p[i] * mr + sr, g = p[i + 1] * mg + sg, b = p[i + 2] * mb + sb;
-        const l = 0.3 * r + 0.59 * g + 0.11 * b;
-        p[i] = l + (r - l) * s; p[i + 1] = l + (g - l) * s; p[i + 2] = l + (b - l) * s;
+      for (const luz of ajustes) {
+        const [mr, mg, mb] = luz.mul, [sr, sg, sb] = luz.soma, s = luz.sat, ct = luz.contraste || 1;
+        for (let i = 0; i < p.length; i += 4) {
+          if (!p[i + 3]) continue;
+          if (luz.poupaAzul && p[i + 2] > p[i] + 30 && p[i + 2] > p[i + 1] + 10) continue;
+          const r0 = p[i], g0 = p[i + 1], b0 = p[i + 2];
+          let r = r0 * mr + sr, g = g0 * mg + sg, b = b0 * mb + sb;
+          const l = 0.3 * r + 0.59 * g + 0.11 * b;
+          r = l + (r - l) * s; g = l + (g - l) * s; b = l + (b - l) * s;
+          r = (r - 128) * ct + 128; g = (g - 128) * ct + 128; b = (b - 128) * ct + 128;
+          // medios: o ajuste pega cheio nos tons médios (pele) e quase nada no preto e no branco
+          const k = luz.medios ? Math.min(1, 4 * (l / 255) * (1 - l / 255) * 1.3) : 1;
+          p[i] = r0 + (r - r0) * k; p[i + 1] = g0 + (g - g0) * k; p[i + 2] = b0 + (b - b0) * k;
+        }
       }
       x.putImageData(d, 0, 0);
     } catch (_) { return img; }   // aberto sem servidor (file://): fica a imagem original
     return c;
   }
-  // frame pronto pra desenhar (com a luz do cenário atual, se tiver)
+  // frame pronto pra desenhar (cor do personagem + luz do cenário atual)
   function frameImg(ch, anim, f) {
     const img = imgs[ch][anim]?.[f];
     if (!img || !img.complete || !img.naturalWidth) return null;
-    const luz = CENARIOS[cenarioAtual].luz;
-    if (!luz) return img;
+    const ajustes = [PERSONAGENS[ch].cor, CENARIOS[cenarioAtual].luz].filter(Boolean);
+    if (!ajustes.length) return img;
     const k = `${cenarioAtual}|${ch}|${anim}|${f}`;
-    return imgsLuz[k] || (imgsLuz[k] = comLuz(img, luz));
+    return imgsLuz[k] || (imgsLuz[k] = comLuz(img, ajustes));
   }
 
   // piscar branco: desenha o sprite numa tela auxiliar e pinta só os pixels dele de branco
@@ -467,7 +481,11 @@ window.iniciarJogo = () => {
       }
       return true;
     }
-    dur(f) { const ms = this.cfg.ms ?? 120; return Array.isArray(ms) ? ms[Math.min(f, ms.length - 1)] : ms; }
+    // tempo do frame (dividido pela velocidade do personagem: 1.2 = 20% mais rápido)
+    dur(f) {
+      const ms = this.cfg.ms ?? 120, v = this.pers.velocidade || 1;
+      return (Array.isArray(ms) ? ms[Math.min(f, ms.length - 1)] : ms) / v;
+    }
     get n() { return this.meta[this.anim].frames; }
     get livre() { return LIVRES.includes(this.anim) && !this.demo; }
 
