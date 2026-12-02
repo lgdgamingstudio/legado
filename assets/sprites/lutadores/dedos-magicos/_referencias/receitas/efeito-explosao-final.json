@@ -1,0 +1,15 @@
+{
+    "efeito":  true,
+    "pecas":  [
+                  {
+                      "arquivo":  "../sheets-originais/explosões E PODERES SUPER.jpg",
+                      "corte":  [
+                                    1106,
+                                    518,
+                                    266,
+                                    248
+                                ]
+                  }
+              ],
+    "saida":  "../../efeitos/explosao-final.png"
+}

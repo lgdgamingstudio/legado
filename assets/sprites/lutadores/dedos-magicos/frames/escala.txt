@@ -1,0 +1,67 @@
+# Escala de cada animacao do Dedos Magicos (sheets PNG ja transparentes: mascara pelo alfa)
+# regua: parado quadro 1 = 486 -> ~400 px; outras sheets pela altura da guarda + tamanho da camiseta azul
+parado=0.823
+agachar=0.67
+andar-frente=1.2
+andar-tras=1.21
+chute-forte=1.16
+chute-fraco=0.885
+chute-forte-ar=1.19
+chute-fraco-ar=1.04
+defesa=0.82
+defesa-agachado=0.9
+derrota=1.12
+ko=1.3
+queda=1.42
+levantar=1.35
+pular=0.9
+mortal-frente=0.95
+mortal-tras=0.92
+rasteira=1.07
+soco-forte=1.17
+soco-forte-ar=1.23
+soco-fraco=0.78
+soco-fraco-ar=0.92
+uppercut=1.08
+vitoria=1.22
+especial=1.38
+especial-2=1.42
+especial-3=1.24
+super=1.55
+super-2=1.5
+super-3=1.66
+# quadros no ar: ordem so da esquerda pra direita e ancora pelo tronco
+linha-pular=1
+linha-mortal-frente=1
+linha-mortal-tras=1
+tronco-pular=1
+tronco-mortal-frente=1
+tronco-mortal-tras=1
+tronco-chute-forte-ar=1
+tronco-chute-fraco-ar=1
+tronco-soco-fraco-ar=1
+tronco-soco-forte-ar=1
+# ancora no meio do corpo
+_quadril=1
+# bonecos encostados
+n-soco-fraco=4
+# destransformacao (fundo branco)
+super-saida=0.6
+tol-super-saida=30
+# dano: 3 primeiros quadros do K.O. (sem sheet propria)
+dano=1.3
+# arco fraco solto no 1o quadro do levantar
+soltos-levantar=0
+# contorno branco que veio nos PNGs: tira ate 3 camadas de borda clara
+_borda=3
+# andar: o 1o quadro e a guarda larga do parado (pulava no loop)
+tirar-andar-frente=1
+tirar-andar-tras=1
+# mancha de fundo branco: nao mexe onde tem explosao/brilho branco
+fundo-especial=0
+fundo-especial-2=0
+fundo-especial-3=0
+fundo-super=0
+fundo-super-2=0
+# destransformacao (fundo branco jpg): borda clara
+clarao-super-saida=2

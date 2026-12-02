@@ -174,7 +174,7 @@
 window.VERSAO = new URLSearchParams(location.search).get('v') || '';
 window.comVersao = url => window.VERSAO ? `${url}?v=${window.VERSAO}` : url;
 // dados de sprite de cada personagem (gerados por ferramentas/recortar-sprites.ps1)
-const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala', 'aime'];
+const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos'];
 (async () => {
   try {
     const r = await fetch('../versao.json', { cache: 'no-store' });
@@ -261,7 +261,9 @@ window.iniciarJogo = () => {
         // (o quadro da fumaça foi tirado no recorte: tirar-especial=14 no escala.txt)
         'especial': { ms: [100, 130, 130, 150, 150, 170, 110, 110, 110, 110, 130, 220, 160, 200], custo: 50,
                       multi: { frames: [7, 8, 9, 10, 11], dano: 2, danoFinal: 6, forte: true },
-                      avanco: { de: 6, ate: 10, vel: 340 } },
+                      avanco: { de: 6, ate: 10, vel: 340 },
+                      // os quadros do especial vieram ~15% maiores que o parado (cabeça e tronco)
+                      tamanho: 0.92 },
         // barra cheia: Purple Dragon — tela escurece, oponente congela, o dragão cospe a bola de fogo
         // (explode em cima do oponente), depois as garras e o soco no chão
         'super':    { ms: [120, 120, 130, 130, 140, 200, 260, 160, 160, 200, 240, 380,
@@ -270,7 +272,9 @@ window.iniciarJogo = () => {
                       // e só acerta quem estiver até ~260 px na frente
                       multi: { frames: [10, 11, 14, 16, 17, 18], dano: 3, danoFinal: 8, forte: true, alcance: 260 },
                       avanco: { de: 5, ate: 9, vel: 700 },
-                      emAlvo: [11], congela: 10 },
+                      emAlvo: [11], congela: 10,
+                      // os 3 primeiros quadros já estão quase no tamanho do parado; o resto veio ~15% maior
+                      tamanho: [0.97, 0.97, 0.96, 0.92] },
       },
     },
     'breno-bala': {
@@ -387,6 +391,68 @@ window.iniciarJogo = () => {
                      laser: { de: 0, ate: 2, x: 118, y: 341, cada: 0.13, dano: 1, grossura: 20, forteEm: 2,
                               final: { frame: 3, dano: 9, efeito: 'boom', ms: 110, escala: 1.5 } } },
         'super-saida': { ms: [150, 140, 140, 120, 120, 160], velocidade: 1.4 },
+      },
+    },
+    'dedos-magicos': {
+      nome: 'DEDOS MÁGICOS', superNome: 'PUNHOS MÁGICOS!', corSuper: '#4fc8ff',
+      animKo: 'ko',        // nocaute usa a sheet do K.O. (a "queda" é a do knockdown)
+      // punhos gigantes do super (voam até o oponente) e as explosões azuis
+      efeitos: { punho: 'efeitos/punho.png', punhos: 'efeitos/punhos.png', impacto: 'efeitos/impacto.png', final: 'efeitos/explosao-final.png' },
+      anim: {
+        'parado':       { ms: 140, loop: true },
+        // andar: tronco no mesmo lugar do parado em todos os quadros (medido pela camiseta)
+        'andar-frente': { ms: 90, loop: true, desloca: [12, 5, 11, 1, -1, 1, -5] },
+        'andar-tras':   { ms: 95, loop: true, desloca: [-13, -8, -6, -12, -9, -7, 1, -8] },
+        'agachar':      { ms: 45, seguraEm: 3 },
+        'defesa':       { ms: 45, seguraEm: 3 },
+        'defesa-agachado': { ms: 45, seguraEm: 0 },
+        'soco-fraco':   { ms: [60, 80, 110, 90],                       golpe: { frame: 2, dano: 3 } },
+        'soco-forte':   { ms: [70, 80, 90, 110, 120, 110, 100, 100],   golpe: { frames: [3, 4], dano: 6, forte: true } },
+        'chute-fraco':  { ms: [60, 80, 140, 90, 80],                   golpe: { frame: 2, dano: 3 } },
+        'chute-forte':  { ms: [70, 80, 90, 90, 190, 110],              golpe: { frame: 4, dano: 7, forte: true } },
+        'dano':         { ms: [70, 110, 120] },                        // 3 primeiros quadros do K.O.
+        'queda':        { ms: [80, 90, 90, 90, 90, 100, 100, 100, 100, 120, 500], prox: 'levantar' },
+        'ko':           { ms: [90, 90, 100, 100, 100, 110, 110, 120, 120, 1000], segura: true },
+        'levantar':     { ms: [200, 150, 140, 130, 120, 120, 120] },
+        'vitoria':      { ms: [150, 150, 150, 150, 160, 400, 150, 150, 150, 150, 150, 150, 150, 1000], segura: true },
+        'derrota':      { ms: [150, 150, 150, 150, 150, 150, 150, 150, 150, 200, 1000], segura: true },
+        'pular':        { ms: 100, salto: { ar: [1, 3] } },                 // 6 frames: 4-5 pouso
+        'mortal-frente': { ms: 90, salto: { vx: 330, ar: [1, 4] } },
+        'mortal-tras':   { ms: 90, salto: { vx: -300, ar: [1, 4] } },
+        'uppercut':     { ms: [60, 60, 80, 140, 110, 100], golpe: { frames: [2, 3], dano: 8, forte: true },
+                          arco: { de: 2, ate: 4, alt: 110 } },
+        'rasteira':     { ms: [70, 90, 220, 120, 110],                 golpe: { frames: [2], dano: 6, forte: true } },
+        'soco-fraco-ar':  { ms: [40, 60, 130, 120, 120],           ar: true, golpe: { frames: [2], dano: 3 } },
+        'soco-forte-ar':  { ms: [40, 50, 60, 150, 120, 120, 120],  ar: true, golpe: { frames: [3, 4], dano: 6 } },
+        'chute-fraco-ar': { ms: [40, 60, 150, 120, 120],           ar: true, golpe: { frames: [2], dano: 4 } },
+        'chute-forte-ar': { ms: [40, 50, 60, 170, 120, 120],       ar: true, golpe: { frames: [3], dano: 7 } },
+        // meia barra (3 partes): arrancada com os braços pra trás e fogo azul nos pés →
+        // 3 investidas em cima do oponente (recua entre elas) → volta correndo pro lugar e fica em guarda.
+        // avanco = corre até o oponente; volta = corre de volta pro ponto onde começou o especial
+        'especial':   { ms: [80, 90, 70, 70, 70, 60, 60, 110, 80, 110, 70, 90], velocidade: 1.15, custo: 50, prox: 'especial-2',
+                        avanco: { de: 3, ate: 7, vel: 1300 }, volta: { de: 10, ate: 11, vel: 900 },
+                        multi: { frames: [7, 9], dano: 2 } },
+        'especial-2': { ms: [90, 60, 60, 110, 80, 60, 60, 60, 110, 160, 110], velocidade: 1.15, prox: 'especial-3', semGanho: true,
+                        avanco: [{ de: 1, ate: 3, vel: 1400 }, { de: 5, ate: 8, vel: 1600 }], volta: { de: 4, ate: 4, vel: 700 },
+                        multi: { frames: [3, 8, 9], dano: 2, danoFinal: 6, forte: true } },
+        'especial-3': { ms: [70, 110, 100, 100, 100, 100, 100, 110, 130], velocidade: 1.15, semGanho: true,
+                        volta: { de: 0, ate: 2, vel: 1500 } },
+        // barra cheia (Punhos Mágicos): vira loiro com olhos azuis e aura (parte 1) → junta energia e
+        // forma os dois punhos nas mãos (parte 2) → controla os punhos gigantes que voam e socam o
+        // oponente: um, outro e os dois juntos com a explosão gigante (parte 3) → volta ao normal
+        'super':   { ms: [110, 110, 110, 130, 130, 130, 130, 120, 100, 100, 100, 100, 100, 110, 130], velocidade: 1.25,
+                     custo: 100, congela: 99, prox: 'super-2', aura: { de: 3, ate: 14, cor: '70,180,255', tam: 26 } },
+        'super-2': { ms: [100, 100, 110, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 100, 140], velocidade: 1.25,
+                     superParte: true, semGanho: true, congela: 99, prox: 'super-3', aura: { de: 0, ate: 14, cor: '70,180,255', tam: 26 } },
+        'super-3': { ms: [100, 100, 100, 110, 110, 100, 100, 100, 110, 110, 120, 120, 130, 220, 500], velocidade: 1.1,
+                     superParte: true, semGanho: true, prox: 'super-saida', aura: { de: 0, ate: 14, cor: '70,180,255', tam: 22 },
+                     // de = quantos px antes do oponente o punho aparece; y = altura (px do chão)
+                     punhos: [
+                       { frame: 1,  img: 'punho',  explosao: 'impacto', dano: 6, de: 330, y: 230, escala: 2.3, vel: 1100, escalaExplosao: 1.5 },
+                       { frame: 5,  img: 'punho',  explosao: 'impacto', dano: 7, de: 330, y: 170, escala: 2.5, vel: 1200, escalaExplosao: 1.7 },
+                       { frame: 10, img: 'punhos', explosao: 'final',   dano: 13, de: 360, y: 200, escala: 2.8, vel: 1300, escalaExplosao: 3, forte: true },
+                     ] },
+        'super-saida': { ms: [200, 160, 140, 200], velocidade: 1.1, aura: { de: 0, ate: 0, cor: '70,180,255', tam: 18 } },
       },
     },
   };
@@ -555,7 +621,7 @@ window.iniciarJogo = () => {
       this.anim = anim; this.f = 0; this.t = 0; this.rep = 0;
       this.acertou = false; this.acertos = new Set();
       this.disparou = false; this.esperaProj = false;
-      this.tLaser = 0; this.explodiu = false;
+      this.tLaser = 0; this.explodiu = false; this.punhosSaiu = null;
       this.fasePulo = this.cfg.salto ? 'prep' : null;
       if (this.cfg.salto) this.usouAr = false;
     }
@@ -577,6 +643,7 @@ window.iniciarJogo = () => {
       // gasta o que o golpe custa: especial = meia barra, super = barra inteira
       if (!jogo.infinita) { this.barra = Math.max(0, this.barra - custo); this.gasto = { v: custo, t: 1.2 }; }
       this.set(anim, true);
+      this.xInicio = this.x;             // ponto de partida (especial que volta pro lugar)
       this.golpeId = ++contadorGolpes;   // identifica este especial/super (todas as partes e o projétil)
       if (anim === 'super') {
         jogo.superDe = this; jogo.tremer = 0.25;
@@ -621,8 +688,15 @@ window.iniciarJogo = () => {
         }
         const cfg = this.cfg;
         // golpes que andam pra frente (sequência do especial)
-        const av = cfg.avanco;
-        if (av && this.f >= av.de && this.f <= av.ate && Math.abs(outro.x - this.x) > 150) this.x += this.dir * av.vel * dt;
+        // (um trecho ou uma lista de trechos)
+        for (const av of [].concat(cfg.avanco || []))
+          if (this.f >= av.de && this.f <= av.ate && Math.abs(outro.x - this.x) > 150) this.x += this.dir * av.vel * dt;
+        // volta: corre de volta pro lugar onde o especial começou (investidas do Dedos Mágicos)
+        const vt = cfg.volta;
+        if (vt && this.xInicio != null && this.f >= vt.de && this.f <= vt.ate) {
+          const d = this.xInicio - this.x;
+          this.x += Math.sign(d) * Math.min(Math.abs(d), vt.vel * dt);
+        }
         this.t += dt * 1000;
         while (this.t >= this.dur(this.f)) {
           this.t -= this.dur(this.f);
@@ -642,9 +716,29 @@ window.iniciarJogo = () => {
           const pj = cfg.projetil;
           if (pj && pj.frame != null && !this.disparou && this.f >= pj.frame) this.disparar(outro, false);
           this.passoLaser(dt, outro, cfg);
+          this.passoPunhos(outro, cfg);
         }
       }
       this.checarGolpe(outro);
+    }
+
+    // punhos gigantes (super do Dedos Mágicos): cada um aparece no seu frame um pouco antes do
+    // oponente, voa reto até ele e explode. Separados do corpo do lutador (ele só controla com as mãos)
+    passoPunhos(outro, cfg) {
+      const ps = cfg.punhos;
+      if (!ps) return;
+      this.punhosSaiu = this.punhosSaiu || new Set();
+      ps.forEach((p, i) => {
+        if (this.f < p.frame || this.punhosSaiu.has(i)) return;
+        this.punhosSaiu.add(i);
+        jogo.projeteis.push({
+          dono: this, alvo: outro, dir: this.dir, fase: 'voo', t: 0,
+          cfg: { vel: p.vel, dano: p.dano, escala: p.escala, escalaExplosao: p.escalaExplosao, forte: !!p.forte, multi: !p.forte, surge: 0.15 },
+          x: outro.x - this.dir * p.de, y: CHAO + outro.y - p.y,
+          img: efeitos[this.ch][p.img], explosao: efeitos[this.ch][p.explosao],
+        });
+        jogo.tremer = Math.max(jogo.tremer, 0.15);
+      });
     }
 
     // laser contínuo (super do Aimê): acerta de tempos em tempos enquanto sai, e explode no fim
@@ -911,7 +1005,9 @@ window.iniciarJogo = () => {
       }
       ctx.save();
       ctx.translate(Math.round(x), Math.round(CHAO + this.y + dy));
-      ctx.scale(this.dir, 1);
+      const k = this.tamanho(this.f);
+      ctx.scale(this.dir * k, k);
+      ctx.translate(this.desloca(this.f), 0);
       if (img) {
         // levou dano: pisca branco e vermelho bem rápido (troca a cada ~30ms)
         const branco = this.flash > 0;
@@ -955,9 +1051,21 @@ window.iniciarJogo = () => {
       if (!img) return;
       ctx.save();
       ctx.translate(Math.round(x), Math.round(CHAO + this.y + dy));
-      ctx.scale(this.dir, 1);
+      const k = this.tamanho(f);
+      ctx.scale(this.dir * k, k);
+      ctx.translate(this.desloca(f), 0);
       ctx.drawImage(img, -m.ancoraX * ESCALA, -m.ancoraY * ESCALA, m.largura * ESCALA, m.altura * ESCALA);
       ctx.restore();
+    }
+
+    // tamanho do desenho por frame (cfg.tamanho: número ou lista por frame), a partir do pé:
+    // acerta frames que vieram desenhados maiores que o boneco parado
+    // ajuste do lugar do desenho por frame (cfg.desloca: px do sprite, + = pra frente): acerta quadro
+    // que veio fora do eixo (corpo balançando pros lados no andar)
+    desloca(f) { const d = this.cfg.desloca; return d ? (d[f] || 0) * ESCALA : 0; }
+    tamanho(f) {
+      const t = this.cfg.tamanho;
+      return t == null ? 1 : Array.isArray(t) ? (t[f] ?? t[t.length - 1]) : t;
     }
 
     // rastro da bala nos frames de tiro
@@ -1037,6 +1145,17 @@ window.iniciarJogo = () => {
       const mortal = mov === 0 ? null : mov === p1.dir ? 'mortal-frente' : 'mortal-tras';
       if (mortal && p1.tem(mortal)) p1.set(mortal, true);
       else { p1.vx = mov * VEL_FRENTE; p1.set('pular', true); }
+    }
+    // pulo e logo depois frente/trás (até ~0,15 s no ar) também vira mortal
+    if ((MAPA[k] === 'dir' || MAPA[k] === 'esq') && p1.anim === 'pular' && !p1.demo &&
+        (p1.fasePulo === 'prep' || (p1.fasePulo === 'ar' && (p1.tAr || 0) < 0.15))) {
+      const mortal = (MAPA[k] === 'dir' ? 1 : -1) === p1.dir ? 'mortal-frente' : 'mortal-tras';
+      if (p1.tem(mortal)) {
+        const fase = p1.fasePulo, y = p1.y, vy = p1.vy, tAr = p1.tAr;
+        p1.set(mortal, true);
+        // já saiu do chão: continua o mesmo voo, só troca a animação e o impulso pro lado
+        if (fase === 'ar') { p1.fasePulo = 'ar'; p1.y = y; p1.vy = vy; p1.tAr = tAr; p1.vx = p1.dir * p1.cfg.salto.vx; }
+      }
     }
     if (k === 'p') alternar('pausa', bPausa);
     if (k === 'h') alternar('caixas', bCaixas);
@@ -1245,7 +1364,7 @@ window.iniciarJogo = () => {
         const chegou = !pr.alvo.ko ? (pr.alvo.x - pr.x) * pr.dir <= 40 : pr.x < -200 || pr.x > W + 200;
         if (chegou) {
           pr.fase = 'explosao'; pr.t = 0; pr.ex = pr.alvo.x;
-          if (!pr.alvo.ko) pr.alvo.receber({ dano: pr.cfg.dano, forte: true, projetil: true }, pr.dono);
+          if (!pr.alvo.ko) pr.alvo.receber({ dano: pr.cfg.dano, forte: pr.cfg.forte ?? true, multi: pr.cfg.multi, projetil: true }, pr.dono);
           jogo.tremer = 0.45;
           pr.dono.esperaProj = false;     // quem soltou continua (volta pro normal)
         }
@@ -1262,6 +1381,7 @@ window.iniciarJogo = () => {
         // centro = imagem desenhada pelo meio (mão de fogo), que pulsa um pouco
         const s = pr.cfg.escala * (pr.cfg.centro ? 1 + 0.06 * Math.sin(pr.t * 40) : 1);
         ctx.save(); ctx.translate(pr.x, pr.y); ctx.scale(pr.dir * s, s);
+        if (pr.cfg.surge) ctx.globalAlpha = Math.min(1, pr.t / pr.cfg.surge);   // punho mágico aparece aos poucos
         ctx.drawImage(im, -im.naturalWidth * (pr.cfg.centro ? 0.5 : 0.8), -im.naturalHeight / 2);   // cabeça da rajada na frente
         ctx.restore();
       } else if (Array.isArray(pr.explosao)) {

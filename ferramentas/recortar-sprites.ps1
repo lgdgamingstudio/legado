@@ -260,6 +260,120 @@ public static class LegadoSlicer {
     return Math.Abs(((p >> 16) & 255) - fr) <= 14 && Math.Abs(((p >> 8) & 255) - fg) <= 14 && Math.Abs((p & 255) - fb) <= 14;
   }
 
+  // PNG ja transparente com contorno esbranquicado (sobra do fundo branco de onde veio): tira as
+  // camadas de borda clara e sem cor. So perto do boneco (tem pixel escuro/colorido a ate 3 px):
+  // faisca e brilho soltos dos efeitos ficam
+  public static int BordaClara = 0;
+  public static bool FundoBranco = true;   // "fundo-especial=0": nao tira mancha branca (nucleo branco de explosao)
+  static void TirarBordaClara(int[] o, int W, int H, int voltas) {
+    Func<int, bool> vazio = i => ((o[i] >> 24) & 255) < 20;
+    Func<int, int> lum = p => (((p >> 16) & 255) + ((p >> 8) & 255) + (p & 255)) / 3;
+    Func<int, int> sat = p => Math.Max((p >> 16) & 255, Math.Max((p >> 8) & 255, p & 255)) - Math.Min((p >> 16) & 255, Math.Min((p >> 8) & 255, p & 255));
+    // 1) mancha de fundo branco que sobrou opaca (ex.: entre o braco e o corpo): todo branco/cinza
+    //    bem claro ligado ao transparente sai junto (estampa da camiseta fica: ela nao encosta no vazio)
+    // 0) "fora" = transparente ligado a borda da imagem. Furinho transparente dentro do boneco (letreiro,
+    //    estrelas e cachorro da camiseta que vieram furados no PNG) volta a ser preenchido com a cor em volta
+    var fora = new bool[W * H]; var ff = new Queue<int>();
+    for (int x = 0; x < W; x++) foreach (int i in new[] { x, (H - 1) * W + x }) if (vazio(i) && !fora[i]) { fora[i] = true; ff.Enqueue(i); }
+    for (int y = 0; y < H; y++) foreach (int i in new[] { y * W, y * W + W - 1 }) if (vazio(i) && !fora[i]) { fora[i] = true; ff.Enqueue(i); }
+    while (ff.Count > 0) {
+      int i = ff.Dequeue(); int x = i % W, y = i / W;
+      foreach (int q in new[] { x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1 })
+        if (q >= 0 && !fora[q] && vazio(q)) { fora[q] = true; ff.Enqueue(q); }
+    }
+    var visto = new bool[W * H]; var furo = new List<int>();
+    for (int s0 = 0; s0 < W * H; s0++) {
+      if (!vazio(s0) || fora[s0] || visto[s0]) continue;
+      furo.Clear(); ff.Enqueue(s0); visto[s0] = true; long sr = 0, sg = 0, sb = 0; int nb = 0, nclaro = 0;
+      while (ff.Count > 0) {
+        int i = ff.Dequeue(); furo.Add(i); int x = i % W, y = i / W;
+        foreach (int q in new[] { x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1 }) {
+          if (q < 0) continue;
+          if (vazio(q)) { if (!visto[q]) { visto[q] = true; ff.Enqueue(q); } }
+          else { int p = o[q]; sr += (p >> 16) & 255; sg += (p >> 8) & 255; sb += p & 255; nb++; if (lum(p) >= 160) nclaro++; }
+        }
+      }
+      // furo pequeno, ou maior com a borda clara (letreiro/estrela): preenche. Vao entre braco e corpo fica
+      if (nb > 0 && (furo.Count <= 250 || (furo.Count <= 1500 && nclaro >= nb * 0.4))) {
+        int cor = unchecked((int)0xFF000000) | ((int)(sr / nb) << 16) | ((int)(sg / nb) << 8) | (int)(sb / nb);
+        foreach (int i in furo) o[i] = cor;
+      }
+    }
+    // pixel meio transparente la dentro do boneco (longe do fora 2+ px): letreiro/estrela que veio meio apagado -> opaco
+    var opaco = new List<int>();
+    for (int y = 0; y < H; y++)
+      for (int x = 0; x < W; x++) {
+        int i = y * W + x, a = (o[i] >> 24) & 255;
+        if (a < 20 || a >= 250) continue;
+        bool pertoFora = false;
+        for (int oy = -2; oy <= 2 && !pertoFora; oy++)
+          for (int ox = -2; ox <= 2; ox++) {
+            int nx = x + ox, ny = y + oy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H || fora[ny * W + nx]) { pertoFora = true; break; }
+          }
+        if (!pertoFora) opaco.Add(i);
+      }
+    foreach (int i in opaco) o[i] |= unchecked((int)0xFF000000);
+    Func<int, bool> foraViz = i => { int x = i % W, y = i / W; return x == 0 || y == 0 || x == W - 1 || y == H - 1 || fora[i - 1] || fora[i + 1] || fora[i - W] || fora[i + W]; };
+    Func<int, bool> branco = i => FundoBranco && ((o[i] >> 24) & 255) >= 20 && lum(o[i]) >= 165 && sat(o[i]) <= 35;
+    var fila = new Queue<int>(); var vis = new bool[W * H];
+    for (int i = 0; i < W * H; i++)
+      if (branco(i) && foraViz(i)) { vis[i] = true; fila.Enqueue(i); }
+    while (fila.Count > 0) {
+      int i = fila.Dequeue(); int x = i % W, y = i / W;
+      o[i] = 0;
+      for (int oy = -1; oy <= 1; oy++)
+        for (int ox = -1; ox <= 1; ox++) {
+          int nx = x + ox, ny = y + oy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          int q = ny * W + nx;
+          if (!vis[q] && branco(q)) { vis[q] = true; fila.Enqueue(q); }
+        }
+    }
+    // 1b) bolsao de fundo branco preso entre braco e corpo / entre as pernas (nao encosta no fora):
+    //     mancha clara grande que NAO esta cercada pela camiseta azul (letreiro, cachorro e estrelas estao) sai
+    var comp = new List<int>(); var cq = new Queue<int>();
+    for (int s0 = 0; s0 < W * H; s0++) {
+      if (vis[s0] || !branco(s0)) continue;
+      comp.Clear(); cq.Enqueue(s0); vis[s0] = true; int azul = 0, viz = 0;
+      while (cq.Count > 0) {
+        int i = cq.Dequeue(); comp.Add(i); int x = i % W, y = i / W;
+        for (int oy = -1; oy <= 1; oy++)
+          for (int ox = -1; ox <= 1; ox++) {
+            int nx = x + ox, ny = y + oy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+            int q = ny * W + nx;
+            if (branco(q)) { if (!vis[q]) { vis[q] = true; cq.Enqueue(q); } continue; }
+            if (vazio(q)) continue;
+            int p = o[q], r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+            viz++; if (b > 90 && b > r + 40 && b > g + 30) azul++;
+          }
+      }
+      if (comp.Count >= 50 && azul < viz * 0.6) foreach (int i in comp) o[i] = 0;
+    }
+    // 2) camadas de borda clara (meio transparente, mistura com o fundo)
+    for (int v = 0; v < voltas; v++) {
+      var tirar = new List<int>();
+      for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+          int i = y * W + x, p = o[i];
+          if (vazio(i) || lum(p) < 135 || sat(p) > 55) continue;
+          bool borda = x == 0 || y == 0 || x == W - 1 || y == H - 1 || vazio(i - 1) || vazio(i + 1) || vazio(i - W) || vazio(i + W);
+          if (!borda) continue;
+          bool perto = false;
+          for (int oy = -3; oy <= 3 && !perto; oy++)
+            for (int ox = -3; ox <= 3; ox++) {
+              int nx = x + ox, ny = y + oy;
+              if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+              int q = o[ny * W + nx];
+              if (((q >> 24) & 255) > 200 && (lum(q) < 90 || sat(q) > 70)) { perto = true; break; }
+            }
+          if (perto) tirar.Add(i);
+        }
+      foreach (int i in tirar) o[i] = 0;
+    }
+  }
+
   public static string Process(string inPath, string prefix, string previewPath, int tol, double scale) {
     int w, h;
     int[] px = Load(inPath, out w, out h);
@@ -274,9 +388,12 @@ public static class LegadoSlicer {
           sr += (p >> 16) & 255; sg += (p >> 8) & 255; sb += p & 255; n++;
         }
     int br = (int)(sr / n), bgc = (int)(sg / n), bb = (int)(sb / n);
+    // sheet PNG ja transparente (cantos com alfa 0): a mascara e o proprio alfa
+    long sa = 0; for (int c = 0; c < 4; c++) for (int dy = 0; dy < cs; dy++) for (int dx = 0; dx < cs; dx++) sa += (px[(corners[c, 1] + dy) * w + corners[c, 0] + dx] >> 24) & 255;
+    bool alfa = sa / n < 10 && !Grade;
 
     // fundo preto = sheet de especial com efeitos (brilho, fogo, raio): modo proprio
-    if (br + bgc + bb < 45 || Grade) { FundoCor = (br << 16) | (bgc << 8) | bb; return ProcessEscuro(px, w, h, prefix, previewPath, scale); }
+    if (!alfa && (br + bgc + bb < 45 || Grade)) { FundoCor = (br << 16) | (bgc << 8) | bb; return ProcessEscuro(px, w, h, prefix, previewPath, scale); }
 
     // mascara: o que nao e fundo
     var fg = new bool[w * h];
@@ -284,7 +401,7 @@ public static class LegadoSlicer {
     for (int i = 0; i < px.Length; i++) {
       int p = px[i];
       int dr = ((p >> 16) & 255) - br, dg = ((p >> 8) & 255) - bgc, db = (p & 255) - bb;
-      fg[i] = dr * dr + dg * dg + db * db > tol2;
+      fg[i] = alfa ? ((p >> 24) & 255) >= 24 : dr * dr + dg * dg + db * db > tol2;
     }
     // sombra do chao (cinza neutro, mais escuro que o fundo). So e tirada na faixa de baixo de
     // cada boneco (depois dos componentes): assim o cinza da roupa nao e comido junto
@@ -482,7 +599,7 @@ public static class LegadoSlicer {
       var o = new int[W * H];
       foreach (int p in f.Pix) {
         int x = p % w, y = p / w;
-        int cor = px[p] | unchecked((int)0xFF000000);
+        int cor = alfa ? px[p] : px[p] | unchecked((int)0xFF000000);
         // contorno: pixel misturado com o fundo vira semi-transparente e perde o cinza (sem aureola clara)
         if (Sombra && ((x > 0 && !fg[p - 1]) || (x < w - 1 && !fg[p + 1]) || (y > 0 && !fg[p - w]) || (y < h - 1 && !fg[p + w])))
           cor = Desmisturar(px, w, h, fg, p, br, bgc, bb);
@@ -506,6 +623,7 @@ public static class LegadoSlicer {
       if (Rebarba != null && Rebarba.Contains(k)) TirarRebarbas(o, W, H);
       if (Limpar) LimparFundoBranco(o, W, H);
       if (Clarao > 0) TirarClarao(o, W, H, Clarao);
+      if (alfa && BordaClara > 0) TirarBordaClara(o, W, H, BordaClara);
       // sheet com bonecos pequenos (aumentar 2x ou mais): pixel duro, sem borrar
       using (var b = ToBitmap(o, W, H))
       using (var sbmp = scale >= 2 ? ResizeNearest(b, SW, SH) : Resize(b, SW, SH)) {
@@ -790,6 +908,10 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   [LegadoSlicer]::Tronco = $escalas.ContainsKey("tronco-$anim") -and $escalas["tronco-$anim"] -gt 0
   # "clarao-super=4": tira 4 camadas de borda bem clara (aura no fundo branco)
   [LegadoSlicer]::Clarao = 0; if ($escalas.ContainsKey("clarao-$anim")) { [LegadoSlicer]::Clarao = [int]$escalas["clarao-$anim"] }
+  # "_borda=3" (ou "borda-especial=0"): PNG transparente com contorno branco -> tira ate 3 camadas
+  [LegadoSlicer]::BordaClara = 0; if ($escalas.ContainsKey('_borda')) { [LegadoSlicer]::BordaClara = [int]$escalas['_borda'] }
+  if ($escalas.ContainsKey("borda-$anim")) { [LegadoSlicer]::BordaClara = [int]$escalas["borda-$anim"] }
+  [LegadoSlicer]::FundoBranco = -not ($escalas.ContainsKey("fundo-$anim") -and $escalas["fundo-$anim"] -eq 0)
   # "_buraco=200": buraco fechado branco menor que isso volta pro boneco (estampa, colar)
   [LegadoSlicer]::BuracoMin = 30; if ($escalas.ContainsKey('_buraco')) { [LegadoSlicer]::BuracoMin = [int]$escalas['_buraco'] }
   # "_limpar=1": limpa contorno branco e buraquinhos no cabelo (fundo branco); "limpar-super=0" desliga numa animacao
