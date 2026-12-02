@@ -137,7 +137,10 @@
   <kbd>W</kbd>+frente/trás mortal · golpe no meio do pulo = golpe aéreo · <kbd>S</kbd>+<kbd>U</kbd> uppercut · <kbd>S</kbd>+<kbd>I</kbd> rasteira<br>
   <kbd>O</kbd> especial (meia barra) · <kbd>Espaço</kbd> super (barra cheia) — a barra enche batendo, apanhando e defendendo<br>
   <b>Bloqueio certo:</b> aperte <kbd>L</kbd> bem na hora que o golpe chega — é o único jeito de defender especial e super (segurar não adianta)<br>
-  <kbd>P</kbd> pausar · <kbd>.</kbd> próximo frame (pausado) · <kbd>H</kbd> caixas/âncora · <kbd>R</kbd> reiniciar
+  <kbd>P</kbd> pausar · <kbd>.</kbd> próximo frame (pausado) · <kbd>H</kbd> caixas/âncora · <kbd>R</kbd> reiniciar · <kbd>F</kbd> tela cheia (<kbd>Esc</kbd> sai)<br>
+  <b>Controle (Xbox/PlayStation):</b> direcional ou analógico andam/pulam · <kbd>X</kbd>/<kbd>□</kbd> soco · <kbd>Y</kbd>/<kbd>△</kbd> soco forte ·
+  <kbd>A</kbd>/<kbd>✕</kbd> chute · <kbd>B</kbd>/<kbd>○</kbd> chute forte · <kbd>RB</kbd>/<kbd>LT</kbd> defesa · <kbd>LB</kbd> especial · <kbd>RT</kbd> super ·
+  <kbd>Start</kbd> pausar · <kbd>Select</kbd> reiniciar — se não reconhecer, aperte qualquer botão do controle com a página aberta
 </div>
 
 <h3>Lutadores</h3>
@@ -162,6 +165,7 @@
   <button id="bCaixas">Caixas / âncora</button>
   <button id="bDefende">Boneco P2 defende</button>
   <button id="bInfinita">Barra infinita</button>
+  <button id="bCheiaPC">⛶ Tela cheia</button>
   <button id="bToque">Controles de toque</button>
   <button id="bReset">Reiniciar</button>
 </div>
@@ -471,15 +475,22 @@ window.iniciarJogo = () => {
   // especial: vontade de gastar barra · pulo: chance de mortal pra chegar · antiAereo: uppercut em quem pula
   const IA_NIVEIS = {
     'lil-baby':   { nome: 'LIL BABY',   reacao: [0.5, 0.9],   agressao: 0.35, defesa: 0.12, perfeito: 0.05,
-                    especial: 0.25, pulo: 0.03, antiAereo: 0.0,  recua: 0.3 },
+                    especial: 0.25, pulo: 0.03, antiAereo: 0.0,  recua: 0.3,  emenda: 0.1 },
     'thugg':      { nome: 'THUGG',      reacao: [0.25, 0.45], agressao: 0.6,  defesa: 0.4,  perfeito: 0.25,
-                    especial: 0.6,  pulo: 0.08, antiAereo: 0.35, recua: 0.15 },
+                    especial: 0.6,  pulo: 0.08, antiAereo: 0.35, recua: 0.15, emenda: 0.4 },
     'og-gangsta': { nome: 'OG GANGSTA', reacao: [0.1, 0.22],  agressao: 0.8,  defesa: 0.7,  perfeito: 0.55,
-                    especial: 0.9,  pulo: 0.1,  antiAereo: 0.8,  recua: 0.1 },
+                    especial: 0.9,  pulo: 0.1,  antiAereo: 0.8,  recua: 0.1,  emenda: 0.75 },
   };
   let iaNivel = 'thugg';
   try { const s = localStorage.getItem('legado-ia'); if (s && (s === 'off' || IA_NIVEIS[s])) iaNivel = s; } catch (_) {}
   const LIVRES = ['parado', 'andar-frente', 'andar-tras', 'agachar', 'defesa', 'defesa-agachado'];
+  // emendar: golpe fraco que ACERTOU (ou foi defendido) pode ser cancelado num golpe forte
+  // (especial e super nunca saem de emenda: só com o personagem livre)
+  const EMENDA = {
+    'soco-fraco':  ['soco-forte', 'chute-forte', 'uppercut', 'rasteira'],
+    'chute-fraco': ['soco-forte', 'chute-forte', 'uppercut', 'rasteira'],
+  };
+  const POUSO_MIN = 0.07;   // o pouso aparece pelo menos esse tempo antes de poder agir
   const DEFESAS = ['defesa', 'defesa-agachado'];
   // chance de golpe forte derrubar (ver Lutador.decideQueda)
   const QUEDA = { forte: 0.25, rasteira: 0.65, uppercutVoa: 0.4, seguido: 0.25, vidaBaixa: 0.15 };
@@ -636,7 +647,7 @@ window.iniciarJogo = () => {
     ganhar(v) { this.barra = Math.min(BARRA_MAX, this.barra + v); }
     // tenta soltar especial/super gastando barra
     usar(anim) {
-      if (!this.livre) return false;
+      if (!this.podeAgir() && !this.podeEmendar(anim)) return false;
       if (!this.tem(anim)) { jogo.mensagem(`${this.pers.nome}: SEM ${anim.toUpperCase()} AINDA`, '#888'); return false; }
       const custo = this.cfgDe(anim).custo;
       if (this.barra < custo && !jogo.infinita) { jogo.mensagem('SEM BARRA', '#888'); return false; }
@@ -659,6 +670,14 @@ window.iniciarJogo = () => {
     }
     get n() { return this.meta[this.anim].frames; }
     get livre() { return LIVRES.includes(this.anim) && !this.demo; }
+    // pousando do pulo (depois do 1º instante do pouso): pode agir, mas se o jogador não
+    // fizer nada a animação termina normalmente. Golpes no chão terminam sempre inteiros.
+    get recuperando() {
+      return !this.demo && !this.ko && this.fasePulo === 'pouso' && (this.tPouso || 0) >= POUSO_MIN;
+    }
+    podeAgir() { return this.livre || this.recuperando; }
+    // emendar: o golpe fraco atual já acertou e o próximo é um golpe forte
+    podeEmendar(prox) { return !this.demo && this.acertou && !!EMENDA[this.anim]?.includes(prox); }
 
     fim() {
       const prox = this.cfg.prox;
@@ -838,12 +857,13 @@ window.iniciarJogo = () => {
           while (this.f < n - 2 && this.t >= this.dur(this.f)) { this.t -= this.dur(this.f); this.f++; }
         }
         if (this.y >= 0) {
-          this.y = 0; this.vy = 0; this.vx = 0; this.fasePulo = 'pouso'; this.t = 0;
+          this.y = 0; this.vy = 0; this.vx = 0; this.fasePulo = 'pouso'; this.t = 0; this.tPouso = 0;
           this.f = s ? Math.min(ar[1] + 1, n - 1) : n - 1;
         }
         return;
       }
       // pouso: toca o resto dos frames e volta pra base
+      this.tPouso = (this.tPouso || 0) + dt;
       this.t += dt * 1000;
       if (this.t >= this.dur(this.f)) {
         this.t = 0;
@@ -1129,23 +1149,12 @@ window.iniciarJogo = () => {
     if (e.repeat) return;
     if (MAPA[k] === 'defesa') p1.tDefesa = jogo.t;   // hora do aperto (bloqueio certo)
     const golpe = MAPA[k];
-    if (['soco-fraco', 'soco-forte', 'chute-fraco', 'chute-forte'].includes(golpe)) {
-      if (p1.golpeAr(golpe)) { /* no ar: golpe aéreo */ }
-      else if (p1.livre && p1.anim === 'agachar') {
-        // agachado: soco forte = uppercut, chute forte = rasteira
-        const baixo = { 'soco-forte': 'uppercut', 'chute-forte': 'rasteira' }[golpe];
-        if (baixo && p1.tem(baixo)) p1.set(baixo, true);
-      } else if (p1.livre) p1.set(golpe, true);
-    }
-    if (k === 'o') { e.preventDefault(); p1.usar('especial'); }
-    if (k === ' ') { e.preventDefault(); p1.usar('super'); }
-    if (MAPA[k] === 'cima' && p1.livre) {
-      // pulo + frente/trás = mortal (se o personagem tiver o sprite); senão pulo com impulso
-      const mov = (tecla.dir ? 1 : 0) - (tecla.esq ? 1 : 0);
-      const mortal = mov === 0 ? null : mov === p1.dir ? 'mortal-frente' : 'mortal-tras';
-      if (mortal && p1.tem(mortal)) p1.set(mortal, true);
-      else { p1.vx = mov * VEL_FRENTE; p1.set('pular', true); }
-    }
+    let acao = ['soco-fraco', 'soco-forte', 'chute-fraco', 'chute-forte'].includes(golpe) ? golpe : null;
+    if (k === 'o') { e.preventDefault(); acao = 'especial'; }
+    if (k === ' ') { e.preventDefault(); acao = 'super'; }
+    if (golpe === 'cima') acao = 'pulo';
+    // não deu agora (ainda no meio de outro golpe ou no ar): guarda o aperto por um instante
+    if (acao && !acaoP1(acao)) entrada = { acao, ate: jogo.t + BUFFER };
     // pulo e logo depois frente/trás (até ~0,15 s no ar) também vira mortal
     if ((MAPA[k] === 'dir' || MAPA[k] === 'esq') && p1.anim === 'pular' && !p1.demo &&
         (p1.fasePulo === 'prep' || (p1.fasePulo === 'ar' && (p1.tAr || 0) < 0.15))) {
@@ -1164,8 +1173,50 @@ window.iniciarJogo = () => {
   });
   addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (MAPA[k]) tecla[MAPA[k]] = false; });
 
+  // ação do P1 (golpe, especial, super ou pulo): faz se puder e diz se fez
+  // (true também quando o aperto foi "gasto", ex. sem barra: aí não fica guardado)
+  const BUFFER = 0.15;     // quanto tempo um aperto adiantado fica guardado
+  let entrada = null;      // { acao, ate }
+  function acaoP1(acao) {
+    const p = p1;
+    if (acao === 'pulo') {
+      if (!p.podeAgir()) return false;
+      // pulo + frente/trás = mortal (se o personagem tiver o sprite); senão pulo com impulso
+      const mov = (tecla.dir ? 1 : 0) - (tecla.esq ? 1 : 0);
+      const mortal = mov === 0 ? null : mov === p.dir ? 'mortal-frente' : 'mortal-tras';
+      if (mortal && p.tem(mortal)) p.set(mortal, true);
+      else { p.vx = mov * VEL_FRENTE; p.set('pular', true); }
+      return true;
+    }
+    if (acao === 'especial' || acao === 'super') {
+      if (!p.podeAgir() && !p.podeEmendar(acao)) return false;
+      p.usar(acao); return true;
+    }
+    if (p.golpeAr(acao)) return true;          // no meio do pulo: golpe aéreo
+    // agachado: soco forte = uppercut, chute forte = rasteira (fraco agachado não tem)
+    const agachado = p.anim === 'agachar' || (tecla.baixo && !p.livre);
+    let anim = acao;
+    if (agachado) {
+      anim = { 'soco-forte': 'uppercut', 'chute-forte': 'rasteira' }[acao];
+      if (!anim || !p.tem(anim)) return p.livre;
+    }
+    if (!p.podeAgir() && !p.podeEmendar(anim)) return false;
+    p.set(anim, true);
+    return true;
+  }
+  // aperto guardado: sai assim que o personagem puder
+  function entradaP1() {
+    if (!entrada) return;
+    if (jogo.t > entrada.ate || p1.ko) { entrada = null; return; }
+    if (acaoP1(entrada.acao)) entrada = null;
+  }
+
   function controlarP1() {
-    if (!p1.livre) return;
+    entradaP1();
+    if (!p1.livre) {
+      // terminando golpe ou pouso: só corta o fim se o jogador quiser andar/agachar/defender
+      if (!p1.recuperando || !(tecla.defesa || tecla.baixo || tecla.dir || tecla.esq)) return;
+    }
     // defesa + baixo = defesa agachada (se o personagem tiver o sprite)
     if (tecla.defesa) return p1.set(tecla.baixo && p1.tem('defesa-agachado') ? 'defesa-agachado' : 'defesa');
     if (tecla.baixo) return p1.set('agachar');
@@ -1192,11 +1243,19 @@ window.iniciarJogo = () => {
     // no meio do pulo: golpe aéreo quando chega perto
     if (eu.fasePulo === 'ar' && !eu.usouAr && dist < 260 && Math.random() < 0.15)
       eu.golpeAr(escolher(['chute-forte', 'chute-fraco', 'soco-forte']));
-    if (!eu.livre) return;
+    // golpe fraco que acertou: emenda num golpe forte (decide uma vez por golpe)
+    const em = EMENDA[eu.anim];
+    if (em && eu.acertou && ia.emendaDe !== eu.acertos) {
+      ia.emendaDe = eu.acertos;
+      const fortes = em.filter(a => eu.tem(a));
+      if (fortes.length && Math.random() < n.emenda) { eu.set(escolher(fortes), true); return; }
+    }
+    // livre, ou pousando do pulo (aí pode agir, mas não fica parado à toa)
+    if (!eu.livre && !eu.recuperando) return;
     const segura = (anim, s) => { ia.acao = anim; ia.ate = jogo.t + s; eu.set(anim); };
     if (ia.acao && jogo.t < ia.ate) { eu.set(ia.acao); return; }
     ia.acao = null;
-    if (jogo.t < ia.prox) { eu.set('parado'); return; }
+    if (jogo.t < ia.prox) { if (eu.livre) eu.set('parado'); return; }
     ia.prox = jogo.t + sorteio(...n.reacao);
     // quem pula em cima leva uppercut
     if (ele.y < -60 && dist < 260 && eu.tem('uppercut') && Math.random() < n.antiAereo) { eu.set('uppercut', true); return; }
@@ -1592,7 +1651,8 @@ window.iniciarJogo = () => {
   // ---------- tela de jogo ----------
   // Android/iPad: tela cheia de verdade. iPhone: o Safari não deixa, então o jogo
   // ocupa a tela toda dentro da página (e a dica ensina a pôr na Tela de Início).
-  const bCheia = document.getElementById('tqCheia'), jogo = document.getElementById('jogo');
+  const bCheia = document.getElementById('tqCheia'), bCheiaPC = document.getElementById('bCheiaPC');
+  const jogo = document.getElementById('jogo');
   const dica = document.getElementById('dica');
   const podeReal = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   const appInstalado = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
@@ -1600,6 +1660,8 @@ window.iniciarJogo = () => {
   function modoCheia(on) {
     document.body.classList.toggle('cheia', on);
     bCheia.textContent = on ? '✕ Sair' : '⛶ Tela cheia';
+    bCheiaPC.textContent = on ? '✕ Sair da tela cheia' : '⛶ Tela cheia';
+    bCheiaPC.classList.toggle('on', on);
     scrollTo(0, 0);
     ajustarCena();
   }
@@ -1649,25 +1711,66 @@ window.iniciarJogo = () => {
     clearTimeout(mostrarDica.t); mostrarDica.t = setTimeout(() => dica.classList.remove('on'), 7000);
   }
   dica.onclick = () => dica.classList.remove('on');
-  bCheia.onclick = async () => {
+  // botão do celular, botão do PC e tecla F fazem a mesma coisa
+  async function alternarCheia() {
     const dentro = document.body.classList.contains('cheia');
     if (telaReal()) { try { await (document.exitFullscreen?.() ?? document.webkitExitFullscreen?.()); } catch (_) {} return; }
     if (dentro) return modoCheia(false);
     if (podeReal) {
       try {
-        await (jogo.requestFullscreen?.() ?? jogo.webkitRequestFullscreen?.());
+        // alguns navegadores embutidos nunca respondem o pedido: depois de 1,5 s desiste
+        const desiste = new Promise((_, nao) => setTimeout(() => nao(new Error('sem resposta')), 1500));
+        await Promise.race([jogo.requestFullscreen?.() ?? jogo.webkitRequestFullscreen?.(), desiste]);
         try { await screen.orientation?.lock?.('landscape'); } catch (_) {}
         return;
       } catch (_) { /* não deixou: cai no modo dentro da página */ }
     }
     modoCheia(true);
-    if (!appInstalado) mostrarDica('Pra sumir com as barras do navegador: Compartilhar → "Adicionar à Tela de Início" e abra o LEGADO pelo ícone.');
-  };
+    if (!document.body.classList.contains('toque')) mostrarDica('Tela cheia dentro da janela · F ou Esc pra sair');
+    else if (!appInstalado) mostrarDica('Pra sumir com as barras do navegador: Compartilhar → "Adicionar à Tela de Início" e abra o LEGADO pelo ícone.');
+  }
+  bCheia.onclick = bCheiaPC.onclick = alternarCheia;
+  addEventListener('keydown', e => {
+    // Esc: a tela cheia de verdade o navegador já fecha sozinho; aqui só a de dentro da página
+    if (e.key === 'Escape' && document.body.classList.contains('cheia') && !telaReal()) return modoCheia(false);
+    if (e.key.toLowerCase() !== 'f' || e.repeat || ['SELECT', 'INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+    e.preventDefault(); alternarCheia();
+  });
   for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => modoCheia(!!telaReal()));
   // aberto pelo ícone da Tela de Início: já entra na tela de jogo
   if (appInstalado && document.body.classList.contains('toque')) modoCheia(true);
   // perdeu o foco (ligação, troca de app): solta tudo pra ele não ficar andando sozinho
-  addEventListener('blur', () => { soltarPad(); for (const b of document.querySelectorAll('#golpes .tq.on')) b.dispatchEvent(new PointerEvent('pointercancel')); });
+  addEventListener('blur', () => { soltarPad(); soltarControle(); for (const b of document.querySelectorAll('#golpes .tq.on')) b.dispatchEvent(new PointerEvent('pointercancel')); });
+
+  // ---------- controle (gamepad): os botões viram as mesmas teclas do teclado ----------
+  // layout padrão do navegador (Xbox / PlayStation / genéricos em modo X-input):
+  // 0 A/✕ chute · 1 B/○ chute forte · 2 X/□ soco · 3 Y/△ soco forte · 4 LB especial · 5 RB defesa
+  // 6 LT defesa · 7 RT super · 8 Select reiniciar · 9 Start pausar · 12-15 direcional
+  const BOTOES = { 2: 'j', 3: 'u', 0: 'k', 1: 'i', 4: 'o', 5: 'l', 6: 'l', 7: ' ', 8: 'r', 9: 'p' };
+  let doControle = new Set();
+  function soltarControle() { for (const k of doControle) tecla(k, false); doControle = new Set(); }
+  function lerControles() {
+    requestAnimationFrame(lerControles);
+    const lista = [...(navigator.getGamepads?.() || [])].filter(g => g && g.connected);
+    if (!lista.length) { if (doControle.size) soltarControle(); return; }
+    const aperta = (g, i) => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5);
+    // direções primeiro e o pulo depois: cima + frente juntos já saem como mortal
+    const novas = new Set();
+    for (const g of lista) {
+      const ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+      if (aperta(g, 14) || ax < -0.5) novas.add('a');
+      if (aperta(g, 15) || ax > 0.5) novas.add('d');
+      if (aperta(g, 13) || ay > 0.6) novas.add('s');
+    }
+    for (const g of lista) if (aperta(g, 12) || (g.axes[1] || 0) < -0.6) novas.add('w');
+    for (const g of lista) for (const i in BOTOES) if (aperta(g, +i)) novas.add(BOTOES[i]);
+    for (const k of doControle) if (!novas.has(k)) tecla(k, false);
+    for (const k of novas) if (!doControle.has(k)) tecla(k, true);
+    doControle = novas;
+  }
+  requestAnimationFrame(lerControles);
+  addEventListener('gamepadconnected', e => mostrarDica('🎮 Controle conectado: ' + (e.gamepad.id.replace(/\s*\(.*$/, '') || 'controle')));
+  addEventListener('gamepaddisconnected', () => { soltarControle(); mostrarDica('🎮 Controle desconectado'); });
 })();
 </script>
 </body>
