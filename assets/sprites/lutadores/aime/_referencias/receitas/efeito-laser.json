@@ -1,0 +1,37 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    515,
+                                    80,
+                                    180,
+                                    230
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 5.jpg",
+                      "xadrez":  true
+                  },
+                  {
+                      "corte":  [
+                                    1012,
+                                    40,
+                                    364,
+                                    344
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 5.jpg",
+                      "xadrez":  true
+                  },
+                  {
+                      "corte":  [
+                                    215,
+                                    420,
+                                    380,
+                                    348
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 5.jpg",
+                      "xadrez":  true
+                  }
+              ],
+    "efeito":  true,
+    "redondo":  true,
+    "saida":  "../../efeitos/laser-boom-{0}.png"
+}

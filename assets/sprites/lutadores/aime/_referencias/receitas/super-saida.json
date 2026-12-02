@@ -1,0 +1,107 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    0,
+                                    272,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 6.jpg",
+                      "apagar":  [
+                                     [
+                                         0,
+                                         60,
+                                         1376,
+                                         75
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    272,
+                                    0,
+                                    218,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 6.jpg",
+                      "apagar":  [
+                                     [
+                                         0,
+                                         60,
+                                         1376,
+                                         75
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    490,
+                                    0,
+                                    245,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 6.jpg",
+                      "apagar":  [
+                                     [
+                                         0,
+                                         60,
+                                         1376,
+                                         75
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    735,
+                                    0,
+                                    210,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 6.jpg",
+                      "apagar":  [
+                                     [
+                                         0,
+                                         60,
+                                         1376,
+                                         75
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    945,
+                                    0,
+                                    175,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 6.jpg",
+                      "apagar":  [
+                                     [
+                                         0,
+                                         60,
+                                         1376,
+                                         75
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    1120,
+                                    0,
+                                    256,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 6.jpg",
+                      "apagar":  [
+                                     [
+                                         0,
+                                         60,
+                                         1376,
+                                         75
+                                     ]
+                                 ]
+                  }
+              ],
+    "saida":  "../../frames/super-saida/_sheet.png"
+}

@@ -1,0 +1,23 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    0,
+                                    1376,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/MEIA BARRA PARTE 1.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    545,
+                                    384,
+                                    831,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/MEIA BARRA PARTE 1.jpg"
+                  }
+              ],
+    "saida":  "../../frames/especial/_sheet.png"
+}

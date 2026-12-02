@@ -11,6 +11,8 @@
       { "arquivo": "sheet.jpg",
         "corte": [x, y, w, h],         // opcional: so esse pedaco da imagem
         "apagar": [[x, y, w, h], ...]  // opcional: pinta com a cor do fundo (legendas, linhas, numeros)
+        "xadrez": true,                // opcional: fundo xadrez cinza desenhado -> cinza liso
+        "escala": 1.2                  // opcional: muda o tamanho do pedaco
       }
     ]
   }
@@ -93,6 +95,186 @@ public static class LegadoPrep {
       }
     }
   }
+  // xadrez cinza "de transparencia" desenhado no fundo (sheet sem alfa de verdade): acha a grade
+  // (tamanho e posicao das casas) e as duas cores, e troca o fundo por uma cor lisa. Pixel de brilho
+  // misturado com a casa (aura, laser) e "desmisturado" da cor da casa e misturado de novo com a cor lisa
+  public static int Xadrez(int[] px, int w, int h, int lisa) {
+    var lum = new int[w * h]; var neutro = new bool[w * h];
+    var hist = new int[256];
+    for (int i = 0; i < px.Length; i++) {
+      int p = px[i], r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+      lum[i] = (r + g + b) / 3;
+      neutro[i] = Math.Max(r, Math.Max(g, b)) - Math.Min(r, Math.Min(g, b)) <= 10;
+      if (neutro[i]) hist[lum[i]]++;
+    }
+    // as duas cores: dois picos do histograma dos cinzas (ignora preto puro e branco puro)
+    int c1 = 20; for (int v = 20; v < 240; v++) if (hist[v] > hist[c1]) c1 = v;
+    int c2 = -1; for (int v = 20; v < 240; v++) if (Math.Abs(v - c1) > 18 && (c2 < 0 || hist[v] > hist[c2])) c2 = v;
+    int L = Math.Max(c1, c2), D = Math.Min(c1, c2);
+    Func<int, int> perto = i => !neutro[i] ? 0 : Math.Abs(lum[i] - L) <= 8 ? 1 : Math.Abs(lum[i] - D) <= 8 ? 2 : 0;
+    // onde o fundo troca de cor (claro <-> escuro): linhas da grade
+    var hx = new double[w + 1]; var hy = new double[h + 1];
+    for (int y = 0; y < h; y++) for (int x = 0; x < w - 2; x++) {
+      int a = perto(y * w + x), b = perto(y * w + x + 2);
+      if (a != 0 && b != 0 && a != b) hx[x + 1] += 1;
+    }
+    for (int y = 0; y < h - 2; y++) for (int x = 0; x < w; x++) {
+      int a = perto(y * w + x), b = perto((y + 2) * w + x);
+      if (a != 0 && b != 0 && a != b) hy[y + 1] += 1;
+    }
+    // linhas da grade: onde as trocas se concentram (a sheet pode ter pedacos com a grade deslocada)
+    double perX, perY;
+    var lx = Linhas(hx, w, out perX); var ly = Linhas(hy, h, out perY);
+    // casa de cada pixel e distancia ate a linha mais proxima
+    var cx = new int[w]; var dx = new double[w]; var cy = new int[h]; var dyl = new double[h];
+    Casas(lx, w, cx, dx); Casas(ly, h, cy, dyl);
+    int nx = lx.Count + 1, ny = ly.Count + 1;
+    // cor de cada casa: maioria dos pixels de fundo dentro dela
+    var voto = new int[nx * ny]; var cont = new int[nx * ny];
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+      if (dx[x] < 2 || dyl[y] < 2) continue;
+      int k = perto(y * w + x); if (k == 0) continue;
+      int c = cy[y] * nx + cx[x]; voto[c] += k == 1 ? 1 : -1; cont[c]++;
+    }
+    var claro = new int[nx * ny];   // 1 claro, 2 escuro, 0 nao sei
+    for (int c = 0; c < claro.Length; c++) if (cont[c] >= 12) claro[c] = voto[c] >= 0 ? 1 : 2;
+    // casa toda coberta: a cor vem do vizinho (xadrez alterna)
+    for (int volta = 0; volta < nx + ny; volta++) {
+      bool mudou = false;
+      for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) {
+        int c = j * nx + i; if (claro[c] != 0) continue;
+        int viz = 0;
+        if (i > 0 && claro[c - 1] != 0) viz = claro[c - 1];
+        else if (i < nx - 1 && claro[c + 1] != 0) viz = claro[c + 1];
+        else if (j > 0 && claro[c - nx] != 0) viz = claro[c - nx];
+        else if (j < ny - 1 && claro[c + nx] != 0) viz = claro[c + nx];
+        if (viz != 0) { claro[c] = 3 - viz; mudou = true; }
+      }
+      if (!mudou) break;
+    }
+    int lr = (lisa >> 16) & 255, lg = (lisa >> 8) & 255, lb = lisa & 255;
+    // candidatos a fundo; depois so ficam os pedacos ligados a borda ou que pegam casa clara E escura
+    // (um cinza escuro dentro da capa preta so "parece" a casa escura: nao e fundo)
+    var cand = new bool[w * h]; var cor = new int[w * h];
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+      int i = y * w + x;
+      int B = claro[cy[y] * nx + cx[x]] == 2 ? D : L; cor[i] = B;
+      bool linha = dx[x] < 1.6 || dyl[y] < 1.6;
+      cand[i] = neutro[i] && (Math.Abs(lum[i] - B) <= 12 || (linha && lum[i] >= D - 8 && lum[i] <= L + 8));
+    }
+    var comp = new int[w * h]; for (int i = 0; i < comp.Length; i++) comp[i] = -1;
+    var pilha = new int[w * h]; var ok = new System.Collections.Generic.List<bool>();
+    for (int s = 0; s < w * h; s++) {
+      if (!cand[s] || comp[s] >= 0) continue;
+      int id = ok.Count, sp = 0, nL = 0, nD = 0; bool borda = false;
+      comp[s] = id; pilha[sp++] = s;
+      while (sp > 0) {
+        int c = pilha[--sp], x0 = c % w, y0 = c / w;
+        if (x0 == 0 || y0 == 0 || x0 == w - 1 || y0 == h - 1) borda = true;
+        if (cor[c] == L) nL++; else nD++;
+        for (int k = 0; k < 4; k++) {
+          int x1 = x0 + (k == 0 ? 1 : k == 1 ? -1 : 0), y1 = y0 + (k == 2 ? 1 : k == 3 ? -1 : 0);
+          if (x1 < 0 || y1 < 0 || x1 >= w || y1 >= h) continue;
+          int j = y1 * w + x1; if (!cand[j] || comp[j] >= 0) continue;
+          comp[j] = id; pilha[sp++] = j;
+        }
+      }
+      ok.Add(borda || (nL >= 15 && nD >= 15));
+    }
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+      int i = y * w + x;
+      int B = cor[i];
+      int p = px[i], r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+      if (cand[i] && ok[comp[i]]) { px[i] = lisa; continue; }
+      // so brilho colorido (aura, laser) ou claro e desmisturado; preto/cinza do boneco fica como esta
+      int sat = Math.Max(r, Math.Max(g, b)) - Math.Min(r, Math.Min(g, b));
+      if (sat < 30 && lum[i] < L + 15) continue;
+      // brilho por cima da casa: alfa pela distancia da cor da casa
+      double dr = r - B, dg = g - B, db = b - B, dist = Math.Sqrt(dr * dr + dg * dg + db * db);
+      double a = Math.Min(1, dist / 90.0);
+      if (a >= 1 || a <= 0) continue;
+      double fr = B + dr / a, fg = B + dg / a, fb = B + db / a;
+      fr = Math.Max(0, Math.Min(255, fr)); fg = Math.Max(0, Math.Min(255, fg)); fb = Math.Max(0, Math.Min(255, fb));
+      int R = (int)Math.Round(a * fr + (1 - a) * lr), G = (int)Math.Round(a * fg + (1 - a) * lg), Bl = (int)Math.Round(a * fb + (1 - a) * lb);
+      px[i] = unchecked((int)0xFF000000) | (R << 16) | (G << 8) | Bl;
+    }
+    // sobras: cinza entre as duas cores encostado no fundo liso (emenda de pedacos da sheet) tambem e fundo
+    var fila = new int[w * h]; int qh = 0, qt = 0; var vis = new bool[w * h];
+    for (int i = 0; i < px.Length; i++) if (px[i] == lisa) { vis[i] = true; fila[qt++] = i; }
+    while (qh < qt) {
+      int c = fila[qh++], x0 = c % w, y0 = c / w;
+      for (int k = 0; k < 4; k++) {
+        int x1 = x0 + (k == 0 ? 1 : k == 1 ? -1 : 0), y1 = y0 + (k == 2 ? 1 : k == 3 ? -1 : 0);
+        if (x1 < 0 || y1 < 0 || x1 >= w || y1 >= h) continue;
+        int j = y1 * w + x1; if (vis[j]) continue;
+        if (neutro[j] && lum[j] >= D + 6 && lum[j] <= L + 8) { vis[j] = true; px[j] = lisa; fila[qt++] = j; }
+      }
+    }
+    return (int)Math.Round(perX * 100);
+  }
+  // picos do histograma de trocas = linhas da grade; buracos (atras do boneco) sao preenchidos pelo passo
+  static System.Collections.Generic.List<double> Linhas(double[] hist, int n, out double per) {
+    var sm = new double[hist.Length];
+    for (int i = 0; i < hist.Length; i++) for (int k = -1; k <= 1; k++) { int j = i + k; if (j >= 0 && j < hist.Length) sm[i] += hist[j]; }
+    double mx = 0; foreach (var v in sm) mx = Math.Max(mx, v);
+    var picos = new System.Collections.Generic.List<double>();
+    for (int i = 0; i < sm.Length; i++) {
+      if (sm[i] < mx * 0.12) continue;
+      bool max = true; for (int k = -3; k <= 3; k++) { int j = i + k; if (j >= 0 && j < sm.Length && (sm[j] > sm[i] || (sm[j] == sm[i] && j < i))) max = false; }
+      if (!max) continue;
+      double s = 0, sw = 0; for (int k = -2; k <= 2; k++) { int j = i + k; if (j >= 0 && j < hist.Length) { s += hist[j] * j; sw += hist[j]; } }
+      picos.Add(sw > 0 ? s / sw : i);
+    }
+    var gaps = new System.Collections.Generic.List<double>();
+    for (int k = 1; k < picos.Count; k++) gaps.Add(picos[k] - picos[k - 1]);
+    gaps.Sort(); per = gaps.Count > 0 ? gaps[gaps.Count / 2] : 20;
+    var l = new System.Collections.Generic.List<double>();
+    if (picos.Count == 0) return l;
+    for (double v = picos[0] - per; v > -per; v -= per) l.Insert(0, v);
+    for (int k = 0; k < picos.Count; k++) {
+      l.Add(picos[k]);
+      if (k + 1 < picos.Count) {
+        double g = picos[k + 1] - picos[k]; int m = (int)Math.Round(g / per);
+        for (int q = 1; q < m; q++) l.Add(picos[k] + g * q / m);
+      }
+    }
+    for (double v = picos[picos.Count - 1] + per; v < n + per; v += per) l.Add(v);
+    return l;
+  }
+  static void Casas(System.Collections.Generic.List<double> l, int n, int[] casa, double[] dist) {
+    int k = 0;
+    for (int x = 0; x < n; x++) {
+      while (k < l.Count && l[k] <= x) k++;
+      casa[x] = k;
+      double d = 1e9;
+      if (k > 0) d = Math.Min(d, x - l[k - 1]);
+      if (k < l.Count) d = Math.Min(d, l[k] - x);
+      dist[x] = d;
+    }
+  }
+  // muda o tamanho do pedaco (pra bonecos de sheets diferentes ficarem do mesmo tamanho)
+  public static int[] Redimensionar(int[] px, int w, int h, int nw, int nh) {
+    using (var src = new Bitmap(w, h, PixelFormat.Format32bppArgb)) {
+      var d = src.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+      for (int y = 0; y < h; y++) Marshal.Copy(px, y * w, IntPtr.Add(d.Scan0, y * d.Stride), w);
+      src.UnlockBits(d);
+      using (var dst = new Bitmap(nw, nh, PixelFormat.Format32bppArgb)) {
+        using (var g = Graphics.FromImage(dst)) {
+          g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+          g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+          using (var ia = new ImageAttributes()) {
+            ia.SetWrapMode(System.Drawing.Drawing2D.WrapMode.TileFlipXY);
+            g.DrawImage(src, new Rectangle(0, 0, nw, nh), 0, 0, w, h, GraphicsUnit.Pixel, ia);
+          }
+        }
+        var e = dst.LockBits(new Rectangle(0, 0, nw, nh), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        var o = new int[nw * nh];
+        for (int y = 0; y < nh; y++) Marshal.Copy(IntPtr.Add(e.Scan0, y * e.Stride), o, y * nw, nw);
+        dst.UnlockBits(e);
+        return o;
+      }
+    }
+  }
   public static int[] Cortar(int[] px, int w, int x0, int y0, int cw, int ch) {
     var o = new int[cw * ch];
     for (int y = 0; y < ch; y++) Array.Copy(px, (y0 + y) * w + x0, o, y * cw, cw);
@@ -156,7 +338,13 @@ $fundo = $null
 foreach ($pc in $r.pecas) {
   $w = 0; $h = 0
   $px = [LegadoPrep]::Load((Caminho $pc.arquivo), [ref]$w, [ref]$h)
-  $cor = [LegadoPrep]::Fundo($px, $w, $h)
+  # "xadrez": true -> fundo xadrez cinza vira cinza liso (antes de tudo)
+  if ($pc.xadrez) {
+    $lisa = [int]0xFF808080 -bor 0
+    $per = [LegadoPrep]::Xadrez($px, $w, $h, $lisa)
+    "  xadrez: casa de {0:0.00} px ({1})" -f ($per / 100), (Split-Path $pc.arquivo -Leaf)
+    $cor = $lisa
+  } else { $cor = [LegadoPrep]::Fundo($px, $w, $h) }
   if ($null -eq $fundo) { $fundo = $cor }
   foreach ($a in @($pc.apagar)) { if ($a) { [LegadoPrep]::Pintar($px, $w, $h, $a[0], $a[1], $a[2], $a[3], $cor) } }
   if ($pc.corte) {
@@ -168,16 +356,26 @@ foreach ($pc in $r.pecas) {
   # "sombraEscura": [y0, y1] -> tira a elipse preta de sombra no chao nessa faixa
   if ($pc.sombraEscura) { [LegadoPrep]::TirarSombraEscura($px, $w, $h, $pc.sombraEscura[0], $pc.sombraEscura[1], $cor) }
   foreach ($a in @($pc.amarelo)) { if ($a) { [LegadoPrep]::TirarAmarelo($px, $w, $h, $a[0], $a[1], $a[2], $a[3], $cor) } }
-  $pecas += [pscustomobject]@{ px = $px; w = $w; h = $h }
+  # "escala": 1.3 -> aumenta/diminui o pedaco (bonecos de sheets com tamanhos diferentes)
+  if ($pc.escala -and [double]$pc.escala -ne 1) {
+    $nw = [int][Math]::Round($w * [double]$pc.escala); $nh = [int][Math]::Round($h * [double]$pc.escala)
+    $px = [LegadoPrep]::Redimensionar($px, $w, $h, $nw, $nh); $w = $nw; $h = $nh
+  }
+  $pecas += [pscustomobject]@{ px = $px; w = $w; h = $h; fundo = $cor }
 }
 
 if ($r.efeito) {
-  $p = $pecas[0]
-  if ($r.azul) { [LegadoPrep]::Azul($p.px) }
-  [LegadoPrep]::Efeito($p.px, $p.w, $p.h, $fundo, 24, [bool]$r.redondo)
-  New-Item -ItemType Directory -Force (Split-Path (Caminho $r.saida) -Parent) | Out-Null
-  [LegadoPrep]::Save($p.px, $p.w, $p.h, (Caminho $r.saida))
-  "efeito {0}x{1} -> {2}" -f $p.w, $p.h, $r.saida
+  # varios pedacos: um arquivo pra cada ("saida" com {0} = numero 01, 02...)
+  $k = 0
+  foreach ($p in $pecas) {
+    $k++
+    if ($r.azul) { [LegadoPrep]::Azul($p.px) }
+    [LegadoPrep]::Efeito($p.px, $p.w, $p.h, $p.fundo, 24, [bool]$r.redondo)
+    $arq = Caminho ($r.saida -f $k.ToString('00'))
+    New-Item -ItemType Directory -Force (Split-Path $arq -Parent) | Out-Null
+    [LegadoPrep]::Save($p.px, $p.w, $p.h, $arq)
+    "efeito {0}x{1} -> {2}" -f $p.w, $p.h, (Split-Path $arq -Leaf)
+  }
   return
 }
 

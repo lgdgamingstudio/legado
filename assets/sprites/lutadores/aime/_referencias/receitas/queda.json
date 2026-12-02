@@ -1,0 +1,22 @@
+﻿{
+    "pecas":  [
+                  {
+                      "apagar":  [
+                                     [
+                                         0,
+                                         22,
+                                         1376,
+                                         52
+                                     ],
+                                     [
+                                         0,
+                                         428,
+                                         1376,
+                                         52
+                                     ]
+                                 ],
+                      "arquivo":  "../sheets-originais/KNOCKDOWN.jpg"
+                  }
+              ],
+    "saida":  "../../frames/queda/_sheet.png"
+}

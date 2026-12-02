@@ -1,0 +1,45 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    30,
+                                    0,
+                                    192,
+                                    271
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 3.jpg",
+                      "xadrez":  true
+                  },
+                  {
+                      "corte":  [
+                                    244,
+                                    0,
+                                    200,
+                                    271
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 3.jpg",
+                      "xadrez":  true
+                  },
+                  {
+                      "corte":  [
+                                    0,
+                                    40,
+                                    206,
+                                    330
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 5.jpg",
+                      "xadrez":  true
+                  },
+                  {
+                      "corte":  [
+                                    1050,
+                                    215,
+                                    251,
+                                    252
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 4.jpg",
+                      "xadrez":  true
+                  }
+              ],
+    "saida":  "../../frames/super-3/_sheet.png"
+}

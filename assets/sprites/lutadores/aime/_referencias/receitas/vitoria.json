@@ -1,0 +1,14 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    286,
+                                    384,
+                                    1090,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/MEIA BARRA PARTE 1.jpg"
+                  }
+              ],
+    "saida":  "../../frames/vitoria/_sheet.png"
+}

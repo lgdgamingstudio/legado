@@ -174,7 +174,7 @@
 window.VERSAO = new URLSearchParams(location.search).get('v') || '';
 window.comVersao = url => window.VERSAO ? `${url}?v=${window.VERSAO}` : url;
 // dados de sprite de cada personagem (gerados por ferramentas/recortar-sprites.ps1)
-const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala'];
+const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala', 'aime'];
 (async () => {
   try {
     const r = await fetch('../versao.json', { cache: 'no-store' });
@@ -327,6 +327,63 @@ window.iniciarJogo = () => {
         'especial-fraco-saida': { ms: [140, 170, 170, 160] },
       },
     },
+    'aime': {
+      nome: 'AIMÊ', superNome: 'LASER ALIEN!', corSuper: '#5dff7a',
+      velocidade: 1.15,
+      animKo: 'ko',        // nocaute usa a sheet do K.O. (a "queda" é a do knockdown)
+      // imagens soltas: mão de fogo do especial + explosão; explosão verde do fim do laser
+      efeitos: {
+        mao: 'efeitos/mao.png',
+        explosao: Array.from({ length: 11 }, (_, i) => `efeitos/explosao-${String(i + 1).padStart(2, '0')}.png`),
+        boom: ['efeitos/laser-boom-01.png', 'efeitos/laser-boom-02.png', 'efeitos/laser-boom-03.png'],
+      },
+      anim: {
+        'parado':       { ms: 140, loop: true },
+        'andar-frente': { ms: 85, loop: true },
+        'andar-tras':   { ms: 75, loop: true },
+        'agachar':      { ms: 45, seguraEm: 3 },
+        'levantar':     { ms: 110 },                           // agachar de trás pra frente
+        'defesa':       { ms: 45, seguraEm: 2 },               // 3º frame: braços cruzados
+        'defesa-agachado': { ms: 45, seguraEm: 3 },
+        'soco-fraco':   { ms: [60, 80, 110, 90],                  golpe: { frame: 2, dano: 3 } },
+        'soco-forte':   { ms: [70, 80, 90, 120, 170, 110, 100],   golpe: { frames: [3, 4], dano: 6, forte: true } },
+        'chute-fraco':  { ms: [60, 80, 140, 90, 80],              golpe: { frame: 2, dano: 3 } },
+        'chute-forte':  { ms: [80, 90, 110, 190, 110, 100],       golpe: { frame: 3, dano: 7, forte: true } },
+        'dano':         { ms: [90, 160] },
+        'queda':        { ms: [80, 90, 90, 90, 90, 100, 100, 100, 100, 120, 500], prox: 'levantar' },
+        'ko':           { ms: [90, 90, 90, 100, 100, 110, 110, 120, 120, 130, 1000], segura: true },
+        'vitoria':      { ms: [160, 160, 160, 1000], segura: true },
+        'derrota':      { ms: [150, 150, 150, 150, 150, 200, 150, 150, 150, 200, 1000], segura: true },
+        'pular':        { ms: 100, salto: { ar: [1, 3] } },                 // 6 frames: 4-5 pouso
+        'mortal-frente': { ms: 90, salto: { vx: 330, ar: [1, 4] } },
+        'mortal-tras':   { ms: 90, salto: { vx: -300, ar: [1, 4] } },
+        'uppercut':     { ms: [60, 60, 80, 140, 110, 100, 100], golpe: { frames: [2, 3], dano: 8, forte: true },
+                          arco: { de: 2, ate: 4, alt: 110 } },
+        'rasteira':     { ms: [70, 80, 90, 220, 120, 110],     golpe: { frames: [3], dano: 6, forte: true } },
+        'soco-fraco-ar':  { ms: [40, 60, 130, 120, 120],      ar: true, golpe: { frames: [2], dano: 3 } },
+        'soco-forte-ar':  { ms: [40, 50, 60, 150, 120, 120],  ar: true, golpe: { frames: [3], dano: 6 } },
+        'chute-fraco-ar': { ms: [40, 60, 150, 120, 120],      ar: true, golpe: { frames: [2], dano: 4 } },
+        'chute-forte-ar': { ms: [40, 50, 60, 170, 120, 120],  ar: true, golpe: { frames: [3], dano: 7 } },
+        // meia barra (3 partes): junta energia vermelha no braço → gira e solta a mão de fogo gigante
+        // (voa até o oponente e explode) → volta pra guarda. Só a 1ª parte gasta a barra
+        'especial':   { ms: [80, 80, 80, 90, 90, 100, 100, 120], custo: 50, prox: 'especial-2' },
+        'especial-2': { ms: [90, 110, 80, 80, 90, 140], prox: 'especial-3', semGanho: true },
+        'especial-3': { ms: [140, 110, 100, 90, 90, 90, 90, 90, 100, 110], semGanho: true,
+                        projetil: { frame: 0, img: 'mao', explosao: 'explosao', x: 195, y: 215, vel: 1100, dano: 14,
+                                    escala: 0.38, centro: true, escalaExplosao: 2.3, msExplosao: 55 } },
+        // barra cheia: vira o alien verde (parte 1) → concentra energia nos olhos (parte 2) →
+        // laser contínuo pelos olhos queimando o oponente, carga final e explosão (parte 3) → volta ao normal
+        'super':   { ms: [110, 110, 110, 120, 120, 120, 120, 130, 130, 140, 140, 170], custo: 100, congela: 99, prox: 'super-2' },
+        'super-2': { ms: [130, 110, 110, 110, 120, 130, 150, 180], superParte: true, semGanho: true, congela: 99, prox: 'super-3',
+                     aura: { de: 4, ate: 7, cor: '90,255,110', tam: 22 } },
+        'super-3': { ms: [70, 70, 300, 420], superParte: true, semGanho: true, prox: 'super-saida',
+                     repetir: { de: 0, ate: 1, vezes: 16 },                 // olhos brilhando enquanto o laser sai (~2 s)
+                     aura: { de: 0, ate: 2, cor: '90,255,110', tam: 26 },
+                     laser: { de: 0, ate: 2, x: 38, y: 341, cada: 0.13, dano: 1, grossura: 20, forteEm: 2,
+                              final: { frame: 3, dano: 9, efeito: 'boom', ms: 110, escala: 1.5 } } },
+        'super-saida': { ms: [150, 140, 140, 120, 120, 160] },
+      },
+    },
   };
   const NOMES = Object.keys(PERSONAGENS).filter(c => SPRITES[c]);
 
@@ -403,8 +460,10 @@ window.iniciarJogo = () => {
         imgs[ch][anim].push(carregar(`${base}${anim}/${ch}_${anim}_${String(i).padStart(2, '0')}.png`));
     }
     efeitos[ch] = {};
+    // efeito = uma imagem, ou uma lista (animação quadro a quadro, ex.: explosão)
     for (const [k, arq] of Object.entries(PERSONAGENS[ch].efeitos || {}))
-      efeitos[ch][k] = carregar(`../assets/sprites/lutadores/${ch}/${arq}`);
+      efeitos[ch][k] = Array.isArray(arq) ? arq.map(a => carregar(`../assets/sprites/lutadores/${ch}/${a}`))
+                                          : carregar(`../assets/sprites/lutadores/${ch}/${arq}`);
   }
   for (const c of Object.values(CENARIOS)) if (c.img) c.imagem = carregar(c.img);
 
@@ -487,6 +546,7 @@ window.iniciarJogo = () => {
       this.anim = anim; this.f = 0; this.t = 0; this.rep = 0;
       this.acertou = false; this.acertos = new Set();
       this.disparou = false; this.esperaProj = false;
+      this.tLaser = 0; this.explodiu = false;
       this.fasePulo = this.cfg.salto ? 'prep' : null;
       if (this.cfg.salto) this.usouAr = false;
     }
@@ -525,7 +585,8 @@ window.iniciarJogo = () => {
     fim() {
       const prox = this.cfg.prox;
       this.demo = prox ? this.demo : false;
-      if (jogo.superDe === this) jogo.superDe = null;
+      // super em várias partes: a tela continua escura até a última parte do super
+      if (jogo.superDe === this && !(prox && this.cfgDe(prox).superParte)) jogo.superDe = null;
       if (this.anim === 'queda' && this.ko) { this.f = this.n - 1; return; }
       this.set(prox || 'parado');
     }
@@ -556,12 +617,90 @@ window.iniciarJogo = () => {
           else if (cfg.loop) this.f = 0;
           else if (cfg.segura || (this.anim === 'queda' && this.ko)) { this.t = 0; break; }
           // tiro final do super: solta o projétil e segura o último frame até ele explodir
-          else if (cfg.projetil && !this.disparou) { this.disparar(outro); this.t = 0; break; }
+          else if (cfg.projetil && cfg.projetil.frame == null && !this.disparou) { this.disparar(outro); this.t = 0; break; }
           else if (this.esperaProj) { this.t = 0; break; }
           else { this.fim(); break; }
         }
+        if (this.anim !== null && this.cfg === cfg) {
+          // projétil que sai num frame do meio (não segura a animação)
+          const pj = cfg.projetil;
+          if (pj && pj.frame != null && !this.disparou && this.f >= pj.frame) this.disparar(outro, false);
+          this.passoLaser(dt, outro, cfg);
+        }
       }
       this.checarGolpe(outro);
+    }
+
+    // laser contínuo (super do Aimê): acerta de tempos em tempos enquanto sai, e explode no fim
+    passoLaser(dt, outro, cfg) {
+      const lz = cfg.laser;
+      if (!lz) return;
+      const naFrente = (outro.x - this.x) * this.dir > 0;
+      if (this.f >= lz.de && this.f <= lz.ate && !outro.ko && naFrente) {
+        this.tLaser += dt;
+        while (this.tLaser >= lz.cada) {
+          this.tLaser -= lz.cada;
+          if (!outro.ko) outro.receber({ dano: lz.dano, multi: true }, this);
+        }
+      }
+      const fi = lz.final;
+      if (fi && this.f >= fi.frame && !this.explodiu) {
+        this.explodiu = true;
+        const ex = outro.ko || !naFrente ? (this.dir > 0 ? Math.min(W - 60, this.x + 600) : Math.max(60, this.x - 600)) : outro.x;
+        jogo.projeteis.push({ dono: this, alvo: outro, dir: this.dir, fase: 'explosao', t: 0, ex,
+                              explosao: efeitos[this.ch][fi.efeito], cfg: { escalaExplosao: fi.escala, msExplosao: fi.ms } });
+        if (!outro.ko && naFrente) outro.receber({ dano: fi.dano, forte: true, projetil: true }, this);
+        jogo.tremer = 0.5;
+      }
+    }
+
+    // o feixe: brilho largo verde, meio neon e núcleo quase branco, com raios e faíscas na ponta
+    desenharLaser() {
+      const lz = this.cfg.laser;
+      if (!lz || this.f < lz.de || this.f > lz.ate || !this.alvo) return;
+      const x0 = this.x + this.dir * lz.x * ESCALA, y0 = CHAO + this.y - lz.y * ESCALA;
+      const alvo = this.alvo, naFrente = (alvo.x - this.x) * this.dir > 0;
+      const x1 = alvo.ko || !naFrente ? (this.dir > 0 ? W + 40 : -40) : alvo.x - this.dir * 20;
+      const forte = this.f >= lz.forteEm;
+      const agora = performance.now() / 1000;
+      const T = lz.grossura * (forte ? 1.8 : 1) * (0.88 + 0.24 * Math.random());
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      const faixa = (larg, cor) => { ctx.strokeStyle = cor; ctx.lineWidth = larg; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.stroke(); };
+      ctx.shadowColor = 'rgba(80,255,110,0.9)'; ctx.shadowBlur = 30;
+      faixa(T * 3.2, 'rgba(40,200,70,0.22)');
+      faixa(T * 1.7, 'rgba(90,255,120,0.55)');
+      ctx.shadowBlur = 12;
+      faixa(T * 0.75, 'rgba(225,255,225,0.95)');
+      ctx.shadowBlur = 0;
+      // raios em zigue-zague em volta do feixe
+      for (let k = 0; k < (forte ? 4 : 2); k++) {
+        ctx.strokeStyle = `rgba(170,255,170,${0.5 + 0.4 * Math.random()})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x0, y0);
+        const n = Math.max(4, Math.floor(Math.abs(x1 - x0) / 40));
+        for (let i = 1; i <= n; i++) ctx.lineTo(x0 + (x1 - x0) * i / n, y0 + (Math.random() - 0.5) * T * 2.4);
+        ctx.stroke();
+      }
+      // brilho no olho
+      const go = ctx.createRadialGradient(x0, y0, 0, x0, y0, T * 1.8);
+      go.addColorStop(0, 'rgba(255,255,255,0.95)'); go.addColorStop(0.4, 'rgba(120,255,140,0.6)'); go.addColorStop(1, 'rgba(60,255,90,0)');
+      ctx.fillStyle = go; ctx.beginPath(); ctx.arc(x0, y0, T * 1.8, 0, Math.PI * 2); ctx.fill();
+      // ponto de impacto: clarão pulsando, onda e faíscas
+      if (x1 > 0 && x1 < W) {
+        const r = T * (2.4 + 0.6 * Math.sin(agora * 30));
+        const gi = ctx.createRadialGradient(x1, y0, 0, x1, y0, r);
+        gi.addColorStop(0, 'rgba(255,255,255,0.95)'); gi.addColorStop(0.35, 'rgba(130,255,140,0.7)'); gi.addColorStop(1, 'rgba(50,255,80,0)');
+        ctx.fillStyle = gi; ctx.beginPath(); ctx.arc(x1, y0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = `rgba(150,255,160,${0.5 - 0.5 * ((agora * 4) % 1)})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(x1, y0, r * (0.8 + 1.2 * ((agora * 4) % 1)), 0, Math.PI * 2); ctx.stroke();
+        for (let k = 0; k < 10; k++) {
+          const a = Math.random() * Math.PI * 2, d = r * (0.6 + Math.random() * 1.2);
+          ctx.strokeStyle = `rgba(${180 + Math.random() * 75},255,${150 + Math.random() * 80},0.9)`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x1, y0); ctx.lineTo(x1 + Math.cos(a) * d, y0 + Math.sin(a) * d); ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
 
     // pulo, mortais e golpes aéreos: prep (agacha) → ar (física) → pouso (frames que sobram)
@@ -625,9 +764,9 @@ window.iniciarJogo = () => {
       }
     }
 
-    disparar(outro) {
+    disparar(outro, segura = true) {
       const pj = this.cfg.projetil;
-      this.disparou = true; this.esperaProj = true;
+      this.disparou = true; this.esperaProj = segura;
       jogo.projeteis.push({
         dono: this, alvo: outro, cfg: pj, dir: this.dir, fase: 'voo', t: 0,
         x: this.x + this.dir * pj.x * ESCALA, y: CHAO + this.y - pj.y * ESCALA,
@@ -683,7 +822,7 @@ window.iniciarJogo = () => {
       this.demo = false; this.y = 0; this.fasePulo = null;
       if (g.forte || g.multi) jogo.tremer = 0.15;
       if (this.hp === 0) {
-        this.ko = true; this.set('queda', true);
+        this.ko = true; this.set(this.pers.animKo && this.tem(this.pers.animKo) ? this.pers.animKo : 'queda', true);
         jogo.mensagem('K.O.!', '#ff5050');
         setTimeout(() => { if (!atacante.ko) { atacante.demo = true; atacante.set('vitoria', true); } }, 900);
       } else this.set(g.forte ? 'queda' : 'dano', true);
@@ -743,6 +882,7 @@ window.iniciarJogo = () => {
       }
       ctx.restore();
       this.desenharTiro(m);
+      this.desenharLaser();
       // rótulo
       ctx.fillStyle = this.controlado ? '#ffd84a' : '#9ad0ff';
       ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center';
@@ -1052,15 +1192,27 @@ window.iniciarJogo = () => {
         }
       }
     }
-    jogo.projeteis = jogo.projeteis.filter(pr => pr.fase === 'voo' || pr.t < EXPLOSAO_T);
+    jogo.projeteis = jogo.projeteis.filter(pr => pr.fase === 'voo' || pr.t < duracaoExplosao(pr));
   }
+  // explosão quadro a quadro (lista de imagens) dura o número de quadros; imagem única = EXPLOSAO_T
+  const duracaoExplosao = pr => Array.isArray(pr.explosao) ? pr.explosao.length * (pr.cfg.msExplosao || 60) / 1000 : EXPLOSAO_T;
   function desenharProjeteis() {
     for (const pr of jogo.projeteis) {
       if (pr.fase === 'voo') {
         const im = pr.img; if (!im?.naturalWidth) continue;
-        const s = pr.cfg.escala;
+        // centro = imagem desenhada pelo meio (mão de fogo), que pulsa um pouco
+        const s = pr.cfg.escala * (pr.cfg.centro ? 1 + 0.06 * Math.sin(pr.t * 40) : 1);
         ctx.save(); ctx.translate(pr.x, pr.y); ctx.scale(pr.dir * s, s);
-        ctx.drawImage(im, -im.naturalWidth * 0.8, -im.naturalHeight / 2);   // cabeça da rajada na frente
+        ctx.drawImage(im, -im.naturalWidth * (pr.cfg.centro ? 0.5 : 0.8), -im.naturalHeight / 2);   // cabeça da rajada na frente
+        ctx.restore();
+      } else if (Array.isArray(pr.explosao)) {
+        const ms = (pr.cfg.msExplosao || 60) / 1000, n = pr.explosao.length;
+        const im = pr.explosao[Math.min(n - 1, Math.floor(pr.t / ms))]; if (!im?.naturalWidth) continue;
+        const s = pr.cfg.escalaExplosao, p = pr.t / (n * ms);
+        ctx.save(); ctx.globalAlpha = p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.translate(pr.ex, CHAO - 170); ctx.scale(pr.dir * s, s);
+        ctx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2);
         ctx.restore();
       } else {
         const im = pr.explosao; if (!im?.naturalWidth) continue;
@@ -1083,7 +1235,7 @@ window.iniciarJogo = () => {
       controlarP1(); controlarP2();
       // durante o super, o oponente fica congelado até o golpe sair
       const sd = jogo.superDe;
-      if (sd && sd.anim !== 'super') jogo.superDe = null;
+      if (sd && sd.anim !== 'super' && !sd.cfg.superParte) jogo.superDe = null;
       const congela = jogo.superDe?.cfg.congela ?? 0;
       const congelado = jogo.superDe && jogo.superDe.f < congela ? (jogo.superDe === p1 ? p2 : p1) : null;
       if (congelado !== p1) p1.passo(dt, p2);

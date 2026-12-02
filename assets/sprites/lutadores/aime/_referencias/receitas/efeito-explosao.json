@@ -1,0 +1,105 @@
+﻿{
+    "efeito":  true,
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    240,
+                                    105,
+                                    280
+                                ],
+                      "arquivo":  "../sheets-originais/EXPLOSÃO MEIA BARRA.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    105,
+                                    240,
+                                    100,
+                                    280
+                                ],
+                      "arquivo":  "../sheets-originais/EXPLOSÃO MEIA BARRA.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    205,
+                                    240,
+                                    110,
+                                    280
+                                ],
+                      "arquivo":  "../sheets-originais/EXPLOSÃO MEIA BARRA.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    315,
+                                    240,
+                                    125,
+                                    280
+                                ],
+                      "arquivo":  "../sheets-originais/EXPLOSÃO MEIA BARRA.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    440,
+                                    240,
+                                    145,
+                                    280
+                                ],
+                      "arquivo":  "../sheets-originais/EXPLOSÃO MEIA BARRA.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    585,
+                                    240,
+                                    155,
+                                    280
+                                ],
+                      "arquivo":  "../sheets-originais/EXPLOSÃO MEIA BARRA.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    740,
+                                    240,
+                                    145,
+                                    280
+                                ],
+                      "arquivo":  "../sheets-originais/EXPLOSÃO MEIA BARRA.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    885,
+                                    240,
+                                    135,
+                                    280
+                                ],
+                      "arquivo":  "../sheets-originais/EXPLOSÃO MEIA BARRA.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    1020,
+                                    240,
+                                    125,
+                                    280
+                                ],
+                      "arquivo":  "../sheets-originais/EXPLOSÃO MEIA BARRA.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    1145,
+                                    240,
+                                    115,
+                                    280
+                                ],
+                      "arquivo":  "../sheets-originais/EXPLOSÃO MEIA BARRA.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    1260,
+                                    240,
+                                    116,
+                                    280
+                                ],
+                      "arquivo":  "../sheets-originais/EXPLOSÃO MEIA BARRA.jpg"
+                  }
+              ],
+    "saida":  "../../efeitos/explosao-{0}.png"
+}

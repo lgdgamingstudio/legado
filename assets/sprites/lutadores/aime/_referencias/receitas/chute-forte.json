@@ -1,0 +1,81 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    0,
+                                    262,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/CHUTE FORTE.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    262,
+                                    0,
+                                    188,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/CHUTE FORTE.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    450,
+                                    0,
+                                    315,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/CHUTE FORTE.jpg",
+                      "apagar":  [
+                                     [
+                                         665,
+                                         100,
+                                         110,
+                                         228
+                                     ],
+                                     [
+                                         665,
+                                         392,
+                                         110,
+                                         376
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    665,
+                                    0,
+                                    320,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/CHUTE FORTE.jpg",
+                      "apagar":  [
+                                     [
+                                         665,
+                                         330,
+                                         105,
+                                         62
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    985,
+                                    0,
+                                    150,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/CHUTE FORTE.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    1135,
+                                    0,
+                                    241,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/CHUTE FORTE.jpg"
+                  }
+              ],
+    "saida":  "../../frames/chute-forte/_sheet.png"
+}

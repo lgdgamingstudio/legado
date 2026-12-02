@@ -1,0 +1,25 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    0,
+                                    940,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 2.jpg",
+                      "xadrez":  true
+                  },
+                  {
+                      "corte":  [
+                                    225,
+                                    384,
+                                    1151,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/BARRA INTEIRA PARTE 2.jpg",
+                      "xadrez":  true
+                  }
+              ],
+    "saida":  "../../frames/super-2/_sheet.png"
+}

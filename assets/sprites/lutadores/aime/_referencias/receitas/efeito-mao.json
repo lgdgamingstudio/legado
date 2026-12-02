@@ -1,0 +1,15 @@
+﻿{
+    "efeito":  true,
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    470,
+                                    50,
+                                    460,
+                                    560
+                                ],
+                      "arquivo":  "../sheets-originais/MEIA BARRA PARTE 2.1.jpg"
+                  }
+              ],
+    "saida":  "../../efeitos/mao.png"
+}

@@ -1,0 +1,14 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    0,
+                                    412,
+                                    384
+                                ],
+                      "arquivo":  "../sheets-originais/K.O.jpg"
+                  }
+              ],
+    "saida":  "../../frames/dano/_sheet.png"
+}
