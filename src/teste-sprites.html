@@ -80,7 +80,10 @@
 
   /* tela de jogo (tela cheia de verdade, ou o modo do iPhone): só a luta e os controles */
   body.cheia { overflow:hidden; }
-  body.cheia #jogo { position:fixed; inset:0; z-index:50; max-width:none; width:100%; height:100%; background:#000;
+  /* altura medida pelo JS (--alt-tela): o 100% do celular às vezes fica com a altura antiga
+     (barras do navegador / status bar) e sobrava uma faixa preta embaixo */
+  body.cheia #jogo { position:fixed; left:0; top:0; z-index:50; max-width:none; width:100%;
+                     height:100%; height:var(--alt-tela, 100%); background:#000;
                      padding:max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
                              max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
                      column-gap:14px; }
@@ -1723,7 +1726,15 @@ window.iniciarJogo = () => {
     bCheiaPC.textContent = on ? '✕ Sair da tela cheia' : '⛶ Tela cheia';
     bCheiaPC.classList.toggle('on', on);
     scrollTo(0, 0);
+    remedir();
+  }
+  // o celular demora pra "assentar" o tamanho da tela (barras somem, tela cheia entra, app abre
+  // pelo ícone) e às vezes não avisa: mede agora e de novo algumas vezes logo depois
+  let remedidas = [];
+  function remedir() {
     ajustarCena();
+    for (const t of remedidas) clearTimeout(t);
+    remedidas = [120, 350, 800, 1600].map(ms => setTimeout(ajustarCena, ms));
   }
 
   // tela de jogo deitada: o cenário estica pra largura da tela (sem bordas pretas) e a arena
@@ -1733,6 +1744,10 @@ window.iniciarJogo = () => {
     window.ajustarCena?.(...args);
   }
   function ajustarCena() {
+    // altura de verdade da área visível (a do CSS pode estar desatualizada)
+    const alt = Math.round(window.visualViewport?.height || innerHeight);
+    document.documentElement.style.setProperty('--alt-tela', alt + 'px');
+    if (document.body.classList.contains('cheia')) scrollTo(0, 0);
     requestAnimationFrame(() => {
       const deitado = innerWidth > innerHeight;
       if (!document.body.classList.contains('cheia') || !deitado) return cena(1280, 80, 1200, 40);
@@ -1753,8 +1768,12 @@ window.iniciarJogo = () => {
       cena(largura, esq, dir, margem);
     });
   }
-  addEventListener('resize', ajustarCena);
-  addEventListener('orientationchange', () => setTimeout(ajustarCena, 300));
+  addEventListener('resize', remedir);
+  window.visualViewport?.addEventListener('resize', remedir);
+  addEventListener('orientationchange', remedir);
+  // voltou pro app (trocou de app, desbloqueou a tela): mede de novo
+  addEventListener('pageshow', remedir);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) remedir(); });
 
   // sem zoom: toque duplo, pinça e clique duplo em cima do jogo
   const noJogo = e => e.target.closest?.('#jogo');
