@@ -2,12 +2,12 @@
     "pecas":  [
                   {
                       "corte":  [
-                                    286,
-                                    384,
-                                    1090,
-                                    384
+                                    0,
+                                    0,
+                                    1376,
+                                    387
                                 ],
-                      "arquivo":  "../sheets-originais/MEIA BARRA PARTE 1.jpg"
+                      "arquivo":  "../sheets-originais/VICTORY.jpg.jpeg"
                   }
               ],
     "saida":  "../../frames/vitoria/_sheet.png"

@@ -4,10 +4,10 @@
                       "corte":  [
                                     0,
                                     0,
-                                    412,
-                                    384
+                                    1082,
+                                    430
                                 ],
-                      "arquivo":  "../sheets-originais/K.O.jpg"
+                      "arquivo":  "../sheets-originais/DANO.jpg.jpeg"
                   }
               ],
     "saida":  "../../frames/dano/_sheet.png"

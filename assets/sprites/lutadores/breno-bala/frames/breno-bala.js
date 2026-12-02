@@ -198,16 +198,16 @@ window.LEGADO_SPRITES['breno-bala'] = {
                       },
     "super":  {
                   "frames":  18,
-                  "largura":  468,
+                  "largura":  446,
                   "altura":  404,
-                  "ancoraX":  151,
+                  "ancoraX":  152,
                   "ancoraY":  403
               },
     "super-saida":  {
                         "frames":  11,
-                        "largura":  363,
+                        "largura":  378,
                         "altura":  419,
-                        "ancoraX":  182,
+                        "ancoraX":  250,
                         "ancoraY":  418
                     },
     "uppercut":  {

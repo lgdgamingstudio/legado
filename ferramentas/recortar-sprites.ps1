@@ -85,6 +85,7 @@ public static class LegadoSlicer {
   public static int Esperado = 0;   // quantos quadros a sheet tem (0 = descobre sozinho)
   public static bool Grade = false;
   public static bool Tronco = false; // ancora pelo tronco (quadros no ar)
+  public static bool Quadril = false; // ancora pelo meio do corpo (quadros em pe)
   public static HashSet<int> Rebarba = null; // quadros (contando de 0) onde tira pontinhos claros soltos
   // pedacos claros (neutros ou azulados) pequenos que encostam no transparente: rebarba do fundo
   static void TirarRebarbas(int[] o, int W, int H) {
@@ -110,6 +111,49 @@ public static class LegadoSlicer {
       // abaixo da cabeca (30% de cima) qualquer pontinho claro pequeno sai; em cima, so se encostar no vazio (mascara fica)
       int ymin = H; foreach (int q in fila) ymin = Math.Min(ymin, q / W);
       if ((borda && fila.Count < 60) || (ymin > H * 0.3 && fila.Count < 200)) foreach (int q in fila) o[q] = 0;
+    }
+  }
+  // sheet de fundo branco: (1) contorno esbranquicado por fora da linha escura do boneco e
+  // (2) buraquinhos brancos entre os dreads (fundo aparecendo no meio do cabelo)
+  public static bool Limpar = false;
+  static void LimparFundoBranco(int[] o, int W, int H) {
+    Func<int, int> sat = p => Math.Max((p >> 16) & 255, Math.Max((p >> 8) & 255, p & 255)) - Math.Min((p >> 16) & 255, Math.Min((p >> 8) & 255, p & 255));
+    Func<int, int> lum = p => (((p >> 16) & 255) + ((p >> 8) & 255) + (p & 255)) / 3;
+    Func<int, bool> vazio = i => ((o[i] >> 24) & 255) < 20;
+    Func<int, bool> branco = i => !vazio(i) && sat(o[i]) <= 20 && lum(o[i]) >= 150;
+    // (1) borda: tira pixel cinza-claro/branco encostado no vazio (2 voltas)
+    for (int volta = 0; volta < 2; volta++) {
+      var tirar = new List<int>();
+      for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+        int i = y * W + x; if (!branco(i)) continue;
+        bool encosta = false;
+        for (int k = 0; k < 4 && !encosta; k++) {
+          int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || vazio(ny * W + nx)) encosta = true;
+        }
+        if (encosta) tirar.Add(i);
+      }
+      foreach (int i in tirar) o[i] = 0;
+    }
+    // (2) ilhas brancas pequenas cercadas de cabelo (marrom escuro)
+    var vis = new bool[W * H]; var fila = new List<int>();
+    for (int s = 0; s < o.Length; s++) {
+      if (vis[s] || !(branco(s) && lum(o[s]) >= 190)) continue;
+      fila.Clear(); fila.Add(s); vis[s] = true;
+      long nl = 0, ns = 0; int nv = 0; bool grande = false;
+      for (int k = 0; k < fila.Count; k++) {
+        int q = fila[k], x = q % W, y = q / W;
+        for (int d = 0; d < 4; d++) {
+          int nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = y + (d == 2 ? 1 : d == 3 ? -1 : 0);
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          int ni = ny * W + nx; if (vis[ni]) continue;
+          if (branco(ni) && lum(o[ni]) >= 150) { vis[ni] = true; fila.Add(ni); if (fila.Count > 120) grande = true; }
+          else if (!vazio(ni)) { nl += lum(o[ni]); ns += sat(o[ni]); nv++; }
+        }
+        if (grande) break;
+      }
+      if (grande || nv == 0) continue;
+      if (nl / nv < 105 && ns / nv > 22) foreach (int q in fila) o[q] = 0;
     }
   }
   public static bool Nevoa = false; // fumaca clara (quase cor do fundo) vira semi-transparente
@@ -325,6 +369,8 @@ public static class LegadoSlicer {
       // no ar (pulo, mortal, golpe aereo): ancora no meio do tronco/cabeca (40% de cima), senao
       // o quadro com a perna esticada fica com a ancora no pe e o corpo "pula" pro lado
       if (Tronco) { int topo = f.MinY + (int)((f.MaxY - f.MinY) * 0.4); foreach (int p in f.Pix) if (p / w <= topo) { sx += p % w; cnt++; } }
+      // quadril: meio do corpo (faixa de 40% a 70% da altura) — base que abre e fecha nao faz o corpo pular
+      else if (Quadril) { int a = f.MinY + (int)((f.MaxY - f.MinY) * 0.4), b2 = f.MinY + (int)((f.MaxY - f.MinY) * 0.7); foreach (int p in f.Pix) { int py = p / w; if (py >= a && py <= b2) { sx += p % w; cnt++; } } }
       else foreach (int p in f.Pix) if (p / w >= band) { sx += p % w; cnt++; }
       anchor[k] = cnt > 0 ? (int)(sx / cnt) : (f.MinX + f.MaxX) / 2;
       L = Math.Max(L, anchor[k] - f.MinX);
@@ -365,6 +411,7 @@ public static class LegadoSlicer {
         o[(y - f.MaxY + H - 1) * W + (x - anchor[k] + L)] = cor;
       }
       if (Rebarba != null && Rebarba.Contains(k)) TirarRebarbas(o, W, H);
+      if (Limpar) LimparFundoBranco(o, W, H);
       // sheet com bonecos pequenos (aumentar 2x ou mais): pixel duro, sem borrar
       using (var b = ToBitmap(o, W, H))
       using (var sbmp = scale >= 2 ? ResizeNearest(b, SW, SH) : Resize(b, SW, SH)) {
@@ -647,6 +694,11 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   [LegadoSlicer]::SemSoltos = $escalas.ContainsKey("soltos-$anim") -and $escalas["soltos-$anim"] -eq 0
   # "tronco-chute-forte-ar=1": ancora no tronco em vez do pe
   [LegadoSlicer]::Tronco = $escalas.ContainsKey("tronco-$anim") -and $escalas["tronco-$anim"] -gt 0
+  # "_limpar=1": limpa contorno branco e buraquinhos no cabelo (fundo branco); "limpar-super=0" desliga numa animacao
+  [LegadoSlicer]::Limpar = $escalas.ContainsKey('_limpar') -and $escalas['_limpar'] -gt 0 -and -not ($escalas.ContainsKey("limpar-$anim") -and $escalas["limpar-$anim"] -eq 0)
+  # "quadril-parado=1" (ou "_quadril=1" pra todas as que nao tem tronco): ancora no meio do corpo
+  [LegadoSlicer]::Quadril = ($escalas.ContainsKey("quadril-$anim") -and $escalas["quadril-$anim"] -gt 0) -or
+                            ($escalas.ContainsKey('_quadril') -and $escalas['_quadril'] -gt 0 -and -not ($escalas.ContainsKey("quadril-$anim") -and $escalas["quadril-$anim"] -eq 0))
   # "tol-super=16": tolerancia propria (brilho claro da aura perto do cinza do fundo)
   $tolAnim = $Tolerancia; if ($escalas.ContainsKey("tol-$anim")) { $tolAnim = [int]$escalas["tol-$anim"] }
   $log = [LegadoSlicer]::Process($sheet.FullName, $prefix, (Join-Path $dirPreview "$anim.png"), $tolAnim, $esc)

@@ -1,4 +1,5 @@
-﻿# Escala de cada animacao do Aime (fundo branco; super partes 2-3 com fundo xadrez -> cinza liso no preparo)
+﻿# Ajuste 2: regua = media entre altura da guarda e area da camiseta+bermuda (parado = referencia)
+# Escala de cada animacao do Aime (fundo branco; super partes 2-3 com fundo xadrez -> cinza liso no preparo)
 _tolerancia=12
 # quadros no ar: ordem so da esquerda pra direita e ancora pelo tronco
 linha-pular=1
@@ -13,7 +14,6 @@ linha-especial=1
 linha-especial-2=1
 linha-super-2=1
 linha-super-3=1
-linha-vitoria=1
 tronco-pular=1
 tronco-mortal-frente=1
 tronco-mortal-tras=1
@@ -21,21 +21,18 @@ tronco-chute-forte-ar=1
 tronco-chute-fraco-ar=1
 tronco-soco-fraco-ar=1
 tronco-soco-forte-ar=1
-# levantar = agachar de tras pra frente
-ordem-levantar=3,2,1,0
 # regua: quadro de guarda de cada sheet fica com ~400 px (parado quadro 1 = 474 -> 0.844)
 parado=0.844
 agachar=0.58
-levantar=0.58
-andar-frente=1.133
-andar-tras=1.114
-chute-forte=1.093
+andar-frente=1.178
+andar-tras=1.058
+chute-forte=1.06
 chute-fraco=0.899
-defesa=0.725
+defesa=0.71
 defesa-agachado=0.622
-derrota=1.187
-soco-forte=1.127
-soco-fraco=0.806
+derrota=1.128
+soco-forte=1.082
+soco-fraco=0.758
 soco-forte-ar=0.858
 soco-fraco-ar=0.811
 chute-fraco-ar=0.83
@@ -43,17 +40,15 @@ chute-forte-ar=0.998
 mortal-frente=1.13
 mortal-tras=1.146
 pular=0.881
-rasteira=1.356
-uppercut=1.044
+rasteira=1.315
+uppercut=0.992
 # sheets do K.O. e da queda: bonecos menores (recuo do 1o quadro ~300)
-dano=1.33
 ko=1.33
 queda=1.30
 # meia barra: guarda 291 / 223 / 324
-especial=1.375
-vitoria=1.375
+especial=1.292
 especial-2=1.794
-especial-3=1.235
+especial-3=1.186
 # barra cheia: guarda humano 255; destransformacao: guarda final 342
 super=1.569
 super-2=1.45
@@ -72,3 +67,16 @@ nevoa-super-saida=1
 # aura verde no fundo branco: corta o halo esbranquicado
 tol-super=22
 tol-super-saida=22
+# sheets novas: guarda 362 (dano) / 331 (levantar) / 325 (vitoria)
+dano=1.061
+levantar=1.16
+vitoria=1.181
+# ancora no meio do corpo (base abrindo e fechando nao faz o corpo pular pros lados)
+_quadril=1
+# limpa contorno branco e buraquinhos no cabelo (super tem aura clara: fica de fora)
+_limpar=1
+limpar-super=0
+limpar-super-2=0
+limpar-super-3=0
+limpar-super-saida=0
+linha-levantar=1

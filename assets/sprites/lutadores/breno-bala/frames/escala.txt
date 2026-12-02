@@ -97,3 +97,6 @@ nevoa-super=1
 # rebarbas brancas na aura do Ghostface
 rebarba-super=3-17
 rebarba-super-saida=0-2
+# saida do super: fumaca nos pes puxava a ancora (corpo ia pra frente): ancora no meio do corpo
+quadril-super=1
+quadril-super-saida=1

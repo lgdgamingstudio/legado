@@ -266,7 +266,10 @@ window.iniciarJogo = () => {
         // (explode em cima do oponente), depois as garras e o soco no chão
         'super':    { ms: [120, 120, 130, 130, 140, 200, 260, 160, 160, 200, 240, 380,
                            140, 140, 110, 110, 110, 140, 220, 160, 140, 120, 120, 160], custo: 100,
-                      multi: { frames: [10, 11, 14, 16, 17, 18], dano: 3, danoFinal: 8, forte: true, longe: true },
+                      // golpe de perto: enquanto o dragão sobe ele avança em cima do oponente (que está congelado)
+                      // e só acerta quem estiver até ~260 px na frente
+                      multi: { frames: [10, 11, 14, 16, 17, 18], dano: 3, danoFinal: 8, forte: true, alcance: 260 },
+                      avanco: { de: 5, ate: 9, vel: 700 },
                       emAlvo: [11], congela: 10 },
       },
     },
@@ -314,8 +317,8 @@ window.iniciarJogo = () => {
         'super':    { ms: [110, 110, 120, 120, 130, 130, 130, 130, 130, 130,  120, 120, 120, 140,  90, 90, 90, 160],
                       custo: 100, congela: 14, prox: 'super-saida',
                       aura: { de: 2, ate: 17, cor: '70,130,255', tam: 34 },   // brilho azul em volta do Ghostface
-                      multi: { frames: [14, 15, 16, 17], dano: 3, longe: true, tiroX: 186, tiroY: 249 },
-                      projetil: { img: 'rajada', explosao: 'explosao', x: 196, y: 249, vel: 1500, dano: 11,
+                      multi: { frames: [14, 15, 16, 17], dano: 3, longe: true, tiroX: 166, tiroY: 249 },
+                      projetil: { img: 'rajada', explosao: 'explosao', x: 176, y: 249, vel: 1500, dano: 11,
                                   escala: 1.9, escalaExplosao: 1.25 } },
         // a aura some e ele volta a ser o Breno
         'super-saida': { ms: [120, 120, 120, 120, 120, 110, 110, 100, 100, 100, 140],
@@ -329,7 +332,7 @@ window.iniciarJogo = () => {
     },
     'aime': {
       nome: 'AIMÊ', superNome: 'LASER ALIEN!', corSuper: '#5dff7a',
-      velocidade: 1.15,
+      velocidade: 0.9,     // um pouco mais devagar que o tempo padrão (os quadros dele já são bem soltos)
       animKo: 'ko',        // nocaute usa a sheet do K.O. (a "queda" é a do knockdown)
       // imagens soltas: mão de fogo do especial + explosão; explosão verde do fim do laser
       efeitos: {
@@ -342,17 +345,18 @@ window.iniciarJogo = () => {
         'andar-frente': { ms: 85, loop: true },
         'andar-tras':   { ms: 75, loop: true },
         'agachar':      { ms: 45, seguraEm: 3 },
-        'levantar':     { ms: 110 },                           // agachar de trás pra frente
+        'levantar':     { ms: [220, 160, 150, 130, 120, 120] },   // deitado → ajoelha → fica de pé em guarda
         'defesa':       { ms: 45, seguraEm: 2 },               // 3º frame: braços cruzados
         'defesa-agachado': { ms: 45, seguraEm: 3 },
         'soco-fraco':   { ms: [60, 80, 110, 90],                  golpe: { frame: 2, dano: 3 } },
         'soco-forte':   { ms: [70, 80, 90, 120, 170, 110, 100],   golpe: { frames: [3, 4], dano: 6, forte: true } },
         'chute-fraco':  { ms: [60, 80, 140, 90, 80],              golpe: { frame: 2, dano: 3 } },
         'chute-forte':  { ms: [80, 90, 110, 190, 110, 100],       golpe: { frame: 3, dano: 7, forte: true } },
-        'dano':         { ms: [90, 160] },
+        'dano':         { ms: [70, 100, 120, 110] },
         'queda':        { ms: [80, 90, 90, 90, 90, 100, 100, 100, 100, 120, 500], prox: 'levantar' },
         'ko':           { ms: [90, 90, 90, 100, 100, 110, 110, 120, 120, 130, 1000], segura: true },
-        'vitoria':      { ms: [160, 160, 160, 1000], segura: true },
+        // vitória: sai da guarda, pega os óculos escuros, coloca e fica de mão no bolso
+        'vitoria':      { ms: [200, 240, 180, 180, 200, 220, 220, 1000], segura: true },
         'derrota':      { ms: [150, 150, 150, 150, 150, 200, 150, 150, 150, 200, 1000], segura: true },
         'pular':        { ms: 100, salto: { ar: [1, 3] } },                 // 6 frames: 4-5 pouso
         'mortal-frente': { ms: 90, salto: { vx: 330, ar: [1, 4] } },
@@ -369,7 +373,7 @@ window.iniciarJogo = () => {
         'especial':   { ms: [80, 80, 80, 90, 90, 100, 100, 120], custo: 50, prox: 'especial-2' },
         'especial-2': { ms: [90, 110, 80, 80, 90, 140], prox: 'especial-3', semGanho: true },
         'especial-3': { ms: [140, 110, 100, 90, 90, 90, 90, 90, 100, 110], semGanho: true,
-                        projetil: { frame: 0, img: 'mao', explosao: 'explosao', x: 195, y: 215, vel: 1100, dano: 14,
+                        projetil: { frame: 0, img: 'mao', explosao: 'explosao', x: 133, y: 215, vel: 1100, dano: 14,
                                     escala: 0.38, centro: true, escalaExplosao: 2.3, msExplosao: 55 } },
         // barra cheia: vira o alien verde (parte 1) → concentra energia nos olhos (parte 2) →
         // laser contínuo pelos olhos queimando o oponente, carga final e explosão (parte 3) → volta ao normal
@@ -379,7 +383,7 @@ window.iniciarJogo = () => {
         'super-3': { ms: [70, 70, 300, 420], superParte: true, semGanho: true, prox: 'super-saida',
                      repetir: { de: 0, ate: 1, vezes: 16 },                 // olhos brilhando enquanto o laser sai (~2 s)
                      aura: { de: 0, ate: 2, cor: '90,255,110', tam: 26 },
-                     laser: { de: 0, ate: 2, x: 38, y: 341, cada: 0.13, dano: 1, grossura: 20, forteEm: 2,
+                     laser: { de: 0, ate: 2, x: 118, y: 341, cada: 0.13, dano: 1, grossura: 20, forteEm: 2,
                               final: { frame: 3, dano: 9, efeito: 'boom', ms: 110, escala: 1.5 } } },
         'super-saida': { ms: [150, 140, 140, 120, 120, 160] },
       },
@@ -410,6 +414,7 @@ window.iniciarJogo = () => {
   try { const s = localStorage.getItem('legado-ia'); if (s && (s === 'off' || IA_NIVEIS[s])) iaNivel = s; } catch (_) {}
   const LIVRES = ['parado', 'andar-frente', 'andar-tras', 'agachar', 'defesa', 'defesa-agachado'];
   const DEFESAS = ['defesa', 'defesa-agachado'];
+  let contadorGolpes = 0;
 
   const cv = document.getElementById('tela');
   const ctx = cv.getContext('2d');
@@ -508,14 +513,14 @@ window.iniciarJogo = () => {
   // piscar branco: desenha o sprite numa tela auxiliar e pinta só os pixels dele de branco
   const aux = document.createElement('canvas');
   const auxCtx = aux.getContext('2d');
-  function silhuetaBranca(img) {
+  function silhuetaBranca(img, cor = '#fff') {
     const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
     if (aux.width !== iw || aux.height !== ih) { aux.width = iw; aux.height = ih; }
     auxCtx.globalCompositeOperation = 'source-over';
     auxCtx.clearRect(0, 0, aux.width, aux.height);
     auxCtx.drawImage(img, 0, 0);
     auxCtx.globalCompositeOperation = 'source-atop';
-    auxCtx.fillStyle = '#fff';
+    auxCtx.fillStyle = cor;
     auxCtx.fillRect(0, 0, aux.width, aux.height);
     return aux;
   }
@@ -568,6 +573,7 @@ window.iniciarJogo = () => {
       // gasta o que o golpe custa: especial = meia barra, super = barra inteira
       if (!jogo.infinita) { this.barra = Math.max(0, this.barra - custo); this.gasto = { v: custo, t: 1.2 }; }
       this.set(anim, true);
+      this.golpeId = ++contadorGolpes;   // identifica este especial/super (todas as partes e o projétil)
       if (anim === 'super') {
         jogo.superDe = this; jogo.tremer = 0.25;
         jogo.mensagem(this.pers.superNome || 'SUPER!', this.pers.corSuper || '#ffd84a');
@@ -755,7 +761,8 @@ window.iniciarJogo = () => {
       // golpe de vários acertos: acerta uma vez em cada frame da lista (e em cada repetição)
       const mu = cfg.multi;
       const chave = `${this.rep}-${this.f}`;
-      const atinge = mu?.longe ? dist > 0 && altura : perto;   // longe = tiro: pega a tela toda
+      // longe = tiro: pega a tela toda · alcance = distância máxima própria do golpe
+      const atinge = mu?.longe ? dist > 0 && altura : mu?.alcance ? dist > 0 && dist <= mu.alcance && altura : perto;
       if (mu && mu.frames.includes(this.f) && !this.acertos.has(chave) && atinge) {
         this.acertos.add(chave);
         const ultRep = cfg.repetir ? cfg.repetir.vezes - 1 : 0;
@@ -780,14 +787,20 @@ window.iniciarJogo = () => {
 
     frameDeGolpe(g) { return g.frames ? g.frames.includes(this.f) : this.f === g.frame; }
 
+    // caído no chão (derrubado, levantando ou nocauteado): ninguém acerta
+    get caido() { return this.ko || ['queda', 'levantar', 'ko'].includes(this.anim); }
+
     receber(g, atacante) {
+      if (this.caido) return;
       // especial e super (meia barra / barra cheia): segurar a defesa não adianta,
       // só o bloqueio certo (apertar defesa no tempo do golpe)
       const especial = !!(atacante.cfg.custo || atacante.cfg.semGanho || g.projetil);
       const podeDefender = !this.ko && this.y === 0 && (this.livre || this.anim === 'dano');
       const n = this.nivelIA();
-      let certo = podeDefender && (jogo.t - this.tDefesa <= JANELA_BLOQUEIO || jogo.t < this.guardaAte);
-      if (!certo && n && podeDefender && especial) certo = Math.random() < n.perfeito;      // IA tenta o tempo certo
+      // levou o 1º golpe deste especial/super: fica preso nele — o resto da sequência não dá pra bloquear
+      const preso = especial && atacante.golpeId && this.presoEm === atacante.golpeId;
+      let certo = !preso && podeDefender && (jogo.t - this.tDefesa <= JANELA_BLOQUEIO || jogo.t < this.guardaAte);
+      if (!certo && !preso && n && podeDefender && especial) certo = Math.random() < n.perfeito;      // IA tenta o tempo certo
       if (certo) {
         // bloqueio certo: sem dano, ganha barra e fica uns instantes "na guarda" (pega a sequência
         // de golpes seguidos do especial sem precisar acertar o tempo de cada um)
@@ -815,6 +828,7 @@ window.iniciarJogo = () => {
       }
       this.hp = Math.max(0, this.hp - g.dano);
       this.flash = 0.22;
+      if (especial && atacante.golpeId) { this.presoEm = atacante.golpeId; this.guardaAte = 0; }
       // especial/super não devolvem barra pra quem soltou (senão a barra "volta" depois de gastar)
       if (!atacante.cfg.custo && !atacante.cfg.semGanho) atacante.ganhar(g.dano * GANHO.acertar);
       this.ganhar(g.dano * GANHO.apanhar);
@@ -854,9 +868,9 @@ window.iniciarJogo = () => {
       ctx.translate(Math.round(x), Math.round(CHAO + this.y + dy));
       ctx.scale(this.dir, 1);
       if (img) {
-        // levou dano: pisca branco (alterna a cada ~45ms)
-        const branco = this.flash > 0 && Math.floor(this.flash / 0.045) % 2 === 0;
-        const fonte = branco ? silhuetaBranca(img) : img;
+        // levou dano: pisca branco e vermelho bem rápido (troca a cada ~30ms)
+        const branco = this.flash > 0;
+        const fonte = branco ? silhuetaBranca(img, Math.floor(this.flash / 0.03) % 2 ? '#ff2a2a' : '#fff') : img;
         // aura: brilho que pulsa em volta do boneco (ex.: Ghostface no super)
         const au = this.cfg.aura;
         if (au && !branco && this.f >= au.de && this.f <= au.ate) {

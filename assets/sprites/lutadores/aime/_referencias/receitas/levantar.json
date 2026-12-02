@@ -1,0 +1,59 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    380,
+                                    375,
+                                    388
+                                ],
+                      "arquivo":  "../sheets-originais/LEVANTAR 1 E 2.jpg.jpeg"
+                  },
+                  {
+                      "corte":  [
+                                    375,
+                                    380,
+                                    210,
+                                    388
+                                ],
+                      "arquivo":  "../sheets-originais/LEVANTAR 1 E 2.jpg.jpeg"
+                  },
+                  {
+                      "corte":  [
+                                    585,
+                                    380,
+                                    215,
+                                    388
+                                ],
+                      "arquivo":  "../sheets-originais/LEVANTAR 1 E 2.jpg.jpeg"
+                  },
+                  {
+                      "corte":  [
+                                    800,
+                                    380,
+                                    163,
+                                    388
+                                ],
+                      "arquivo":  "../sheets-originais/LEVANTAR 1 E 2.jpg.jpeg"
+                  },
+                  {
+                      "corte":  [
+                                    963,
+                                    380,
+                                    170,
+                                    388
+                                ],
+                      "arquivo":  "../sheets-originais/LEVANTAR 1 E 2.jpg.jpeg"
+                  },
+                  {
+                      "corte":  [
+                                    1133,
+                                    380,
+                                    243,
+                                    388
+                                ],
+                      "arquivo":  "../sheets-originais/LEVANTAR 1 E 2.jpg.jpeg"
+                  }
+              ],
+    "saida":  "../../frames/levantar/_sheet.png"
+}
