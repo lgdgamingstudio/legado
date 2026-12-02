@@ -55,9 +55,7 @@ super-2=1.45
 super-3=2.3
 super-saida=1.17
 # bonecos encostados
-n-andar-frente=8
 n-super=12
-n-uppercut=7
 # fundo cinza (xadrez tirado): tolerancia normal
 tol-super-2=28
 tol-super-3=28
@@ -75,10 +73,18 @@ vitoria=1.181
 _quadril=1
 # limpa contorno branco e buraquinhos no cabelo (super tem aura clara: fica de fora)
 _limpar=1
-limpar-super=0
 limpar-super-2=0
 limpar-super-3=0
-limpar-super-saida=0
 linha-levantar=1
 # estampa e cruz brancas nao viram buraco
 _buraco=250
+# pedacos soltos (pe/punho do quadro vizinho) nao grudam
+soltos-chute-forte=0
+soltos-uppercut=0
+soltos-especial-2=0
+soltos-andar-frente=0
+linha-andar-frente=1
+soltos-levantar=0
+# contorno branco da aura verde
+clarao-super=4
+clarao-super-saida=4

@@ -415,6 +415,8 @@ window.iniciarJogo = () => {
   try { const s = localStorage.getItem('legado-ia'); if (s && (s === 'off' || IA_NIVEIS[s])) iaNivel = s; } catch (_) {}
   const LIVRES = ['parado', 'andar-frente', 'andar-tras', 'agachar', 'defesa', 'defesa-agachado'];
   const DEFESAS = ['defesa', 'defesa-agachado'];
+  // chance de golpe forte derrubar (ver Lutador.decideQueda)
+  const QUEDA = { forte: 0.25, rasteira: 0.65, uppercutVoa: 0.4, seguido: 0.25, vidaBaixa: 0.15 };
   let contadorGolpes = 0;
 
   const cv = document.getElementById('tela');
@@ -541,6 +543,7 @@ window.iniciarJogo = () => {
       this.hp = 100; this.ko = false; this.demo = false; this.empurrao = 0;
       this.barra = 0; this.flash = 0; this.anim = null;
       this.tDefesa = -9; this.guardaAte = 0;     // bloqueio certo: quando apertou defesa por último
+      this.lancado = null; this.fortesSeguidos = 0; this.tUltimoForte = -9;
       this.set('parado', true);
     }
     tem(a) { return !!this.meta[a]; }
@@ -605,6 +608,11 @@ window.iniciarJogo = () => {
       // empurrão de golpe
       if (this.empurrao) { this.x -= this.dir * this.empurrao * dt * 6; this.empurrao *= Math.max(0, 1 - dt * 6); if (this.empurrao < 1) this.empurrao = 0; }
 
+      // arremessado (uppercut): voa num arco pra trás até tocar o chão
+      if (this.lancado) {
+        this.x += this.lancado.vx * dt; this.y += this.vy * dt; this.vy += GRAVIDADE * dt;
+        if (this.y >= 0) { this.y = 0; this.vy = 0; this.lancado = null; jogo.tremer = Math.max(jogo.tremer, 0.12); }
+      }
       if (this.cfg.salto || this.cfg.ar) this.passoAr(dt);
       else {
         if (LIVRES.includes(this.anim) && this.anim.startsWith('andar') && !this.demo) {
@@ -834,14 +842,49 @@ window.iniciarJogo = () => {
       // especial/super não devolvem barra pra quem soltou (senão a barra "volta" depois de gastar)
       if (!atacante.cfg.custo && !atacante.cfg.semGanho) atacante.ganhar(g.dano * GANHO.acertar);
       this.ganhar(g.dano * GANHO.apanhar);
+      const noAr = this.y < -20;
       this.empurrao = g.forte ? 60 : g.multi ? 12 : 30;
-      this.demo = false; this.y = 0; this.fasePulo = null;
+      this.demo = false; this.y = 0; this.fasePulo = null; this.lancado = null;
       if (g.forte || g.multi) jogo.tremer = 0.15;
+      const queda = g.forte && this.decideQueda(g, atacante, especial, noAr);
       if (this.hp === 0) {
         this.ko = true; this.set(this.pers.animKo && this.tem(this.pers.animKo) ? this.pers.animKo : 'queda', true);
+        if (queda === 'voa') this.lancar(atacante);
         jogo.mensagem('K.O.!', '#ff5050');
         setTimeout(() => { if (!atacante.ko) { atacante.demo = true; atacante.set('vitoria', true); } }, 900);
-      } else this.set(g.forte ? 'queda' : 'dano', true);
+      } else if (queda) {
+        this.fortesSeguidos = 0;
+        this.set('queda', true);
+        if (queda === 'voa') this.lancar(atacante);
+      } else {
+        // golpe forte que não derrubou: cambaleia (empurra mais) e a próxima chance de cair sobe
+        if (g.forte) { this.fortesSeguidos = (jogo.t - (this.tUltimoForte || -9) < 3 ? this.fortesSeguidos || 0 : 0) + 1; this.tUltimoForte = jogo.t; this.empurrao = 45; }
+        this.set('dano', true);
+      }
+    }
+
+    // golpe forte derruba? false = cambaleia · true = cai · 'voa' = arremessado pra trás (uppercut)
+    // · final de especial/super, quem estava no ar e o nocaute: sempre cai
+    // · uppercut: QUEDA.uppercutVoa de chance de arremessar; rasteira derruba mais; resto QUEDA.forte
+    // · cada golpe forte seguido sem cair (até 3 s um do outro) soma QUEDA.seguido; vida baixa soma QUEDA.vidaBaixa
+    decideQueda(g, atacante, especial, noAr) {
+      if (especial || noAr || this.hp === 0) return atacante.anim === 'uppercut' ? 'voa' : true;
+      const golpe = atacante.anim;
+      const bonus = (jogo.t - (this.tUltimoForte || -9) < 3 ? (this.fortesSeguidos || 0) * QUEDA.seguido : 0)
+                  + (this.hp < 30 ? QUEDA.vidaBaixa : 0);
+      if (golpe === 'uppercut') {
+        if (Math.random() < QUEDA.uppercutVoa + bonus) return 'voa';
+        return false;
+      }
+      const base = g.derruba ?? (golpe === 'rasteira' ? QUEDA.rasteira : QUEDA.forte);
+      return Math.random() < base + bonus;
+    }
+
+    // arremessado pra trás num arco curto (cai a uns 100 px de onde estava)
+    lancar(atacante) {
+      this.lancado = { vx: atacante.dir * 220 };
+      this.vy = -700; this.y = -1; this.empurrao = 0;
+      jogo.tremer = 0.25;
     }
 
     desenhar() {

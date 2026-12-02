@@ -1,0 +1,84 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    0,
+                                    282,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/UPPERCUT.jpg",
+                      "apagar":  [
+                                     [
+                                         242,
+                                         640,
+                                         40,
+                                         128
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    242,
+                                    0,
+                                    230,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/UPPERCUT.jpg",
+                      "apagar":  [
+                                     [
+                                         242,
+                                         0,
+                                         40,
+                                         620
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    472,
+                                    0,
+                                    138,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/UPPERCUT.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    610,
+                                    0,
+                                    180,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/UPPERCUT.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    790,
+                                    0,
+                                    113,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/UPPERCUT.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    903,
+                                    0,
+                                    200,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/UPPERCUT.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    1103,
+                                    0,
+                                    273,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/UPPERCUT.jpg"
+                  }
+              ],
+    "saida":  "../../frames/uppercut/_sheet.png"
+}

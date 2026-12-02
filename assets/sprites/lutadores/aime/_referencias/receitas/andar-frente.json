@@ -1,0 +1,123 @@
+﻿{
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    0,
+                                    0,
+                                    262,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ANDAR PRA FRENTE.jpg",
+                      "apagar":  [
+                                     [
+                                         235,
+                                         180,
+                                         30,
+                                         330
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    235,
+                                    0,
+                                    165,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ANDAR PRA FRENTE.jpg",
+                      "apagar":  [
+                                     [
+                                         235,
+                                         510,
+                                         28,
+                                         258
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    400,
+                                    0,
+                                    135,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ANDAR PRA FRENTE.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    535,
+                                    0,
+                                    180,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ANDAR PRA FRENTE.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    715,
+                                    0,
+                                    155,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ANDAR PRA FRENTE.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    870,
+                                    0,
+                                    170,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ANDAR PRA FRENTE.jpg",
+                      "apagar":  [
+                                     [
+                                         990,
+                                         450,
+                                         50,
+                                         318
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    990,
+                                    0,
+                                    205,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ANDAR PRA FRENTE.jpg",
+                      "apagar":  [
+                                     [
+                                         990,
+                                         0,
+                                         50,
+                                         450
+                                     ],
+                                     [
+                                         1168,
+                                         450,
+                                         27,
+                                         318
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    1168,
+                                    0,
+                                    208,
+                                    768
+                                ],
+                      "arquivo":  "../sheets-originais/ANDAR PRA FRENTE.jpg",
+                      "apagar":  [
+                                     [
+                                         1168,
+                                         0,
+                                         27,
+                                         450
+                                     ]
+                                 ]
+                  }
+              ],
+    "saida":  "../../frames/andar-frente/_sheet.png"
+}

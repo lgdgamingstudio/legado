@@ -8,7 +8,7 @@
                 },
     "andar-frente":  {
                          "frames":  8,
-                         "largura":  267,
+                         "largura":  299,
                          "altura":  416,
                          "ancoraX":  131,
                          "ancoraY":  415
@@ -24,7 +24,7 @@
                         "frames":  6,
                         "largura":  339,
                         "altura":  423,
-                        "ancoraX":  154,
+                        "ancoraX":  155,
                         "ancoraY":  422
                     },
     "chute-forte-ar":  {
@@ -85,7 +85,7 @@
                  },
     "especial-2":  {
                        "frames":  6,
-                       "largura":  456,
+                       "largura":  450,
                        "altura":  448,
                        "ancoraX":  219,
                        "ancoraY":  447
@@ -211,9 +211,9 @@
                     },
     "uppercut":  {
                      "frames":  7,
-                     "largura":  286,
+                     "largura":  292,
                      "altura":  558,
-                     "ancoraX":  140,
+                     "ancoraX":  146,
                      "ancoraY":  557
                  },
     "vitoria":  {

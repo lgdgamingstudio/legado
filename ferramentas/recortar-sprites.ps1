@@ -116,6 +116,27 @@ public static class LegadoSlicer {
   // sheet de fundo branco: (1) contorno esbranquicado por fora da linha escura do boneco e
   // (2) buraquinhos brancos entre os dreads (fundo aparecendo no meio do cabelo)
   public static bool Limpar = false;
+  // aura clara no fundo branco: a borda de fora fica esbranquicada. Tira 'voltas' camadas de pixel
+  // bem claro (qualquer cor) encostado no vazio de fora
+  public static int Clarao = 0;
+  static void TirarClarao(int[] o, int W, int H, int voltas) {
+    for (int v = 0; v < voltas; v++) {
+      var tirar = new List<int>();
+      for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+        int i = y * W + x, p = o[i], a = (p >> 24) & 255; if (a < 110) continue;
+        int lum = (((p >> 16) & 255) + ((p >> 8) & 255) + (p & 255)) / 3;
+        if (lum < 200) continue;
+        bool enc = false;
+        for (int k = 0; k < 4 && !enc; k++) {
+          int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || ((o[ny * W + nx] >> 24) & 255) < 110) enc = true;
+        }
+        if (enc) tirar.Add(i);
+      }
+      foreach (int i in tirar) o[i] = 0;
+    }
+    for (int i = 0; i < o.Length; i++) { int p = o[i], a = (p >> 24) & 255; if (a > 0 && a < 110 && (((p >> 16) & 255) + ((p >> 8) & 255) + (p & 255)) / 3 >= 190) o[i] = 0; }
+  }
   // buraco fechado da cor exata do fundo vira transparente a partir deste tamanho (px da sheet).
   // Fundo branco: estampa branca da camiseta e a cruz do colar sao brancas tambem -> pede valor maior
   public static int BuracoMin = 30;
@@ -484,6 +505,7 @@ public static class LegadoSlicer {
       }
       if (Rebarba != null && Rebarba.Contains(k)) TirarRebarbas(o, W, H);
       if (Limpar) LimparFundoBranco(o, W, H);
+      if (Clarao > 0) TirarClarao(o, W, H, Clarao);
       // sheet com bonecos pequenos (aumentar 2x ou mais): pixel duro, sem borrar
       using (var b = ToBitmap(o, W, H))
       using (var sbmp = scale >= 2 ? ResizeNearest(b, SW, SH) : Resize(b, SW, SH)) {
@@ -766,6 +788,8 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   [LegadoSlicer]::SemSoltos = $escalas.ContainsKey("soltos-$anim") -and $escalas["soltos-$anim"] -eq 0
   # "tronco-chute-forte-ar=1": ancora no tronco em vez do pe
   [LegadoSlicer]::Tronco = $escalas.ContainsKey("tronco-$anim") -and $escalas["tronco-$anim"] -gt 0
+  # "clarao-super=4": tira 4 camadas de borda bem clara (aura no fundo branco)
+  [LegadoSlicer]::Clarao = 0; if ($escalas.ContainsKey("clarao-$anim")) { [LegadoSlicer]::Clarao = [int]$escalas["clarao-$anim"] }
   # "_buraco=200": buraco fechado branco menor que isso volta pro boneco (estampa, colar)
   [LegadoSlicer]::BuracoMin = 30; if ($escalas.ContainsKey('_buraco')) { [LegadoSlicer]::BuracoMin = [int]$escalas['_buraco'] }
   # "_limpar=1": limpa contorno branco e buraquinhos no cabelo (fundo branco); "limpar-super=0" desliga numa animacao
