@@ -333,6 +333,8 @@ window.iniciarJogo = () => {
         // barra cheia: vira o Ghostface (aura azul), rajada de AK e o tiro final que explode no oponente
         'super':    { ms: [110, 110, 120, 120, 130, 130, 130, 130, 130, 130,  120, 120, 120, 140,  90, 90, 90, 160],
                       custo: 150, congela: 14, prox: 'super-saida',
+                      // 3 primeiros quadros (Breno agachado virando Ghostface) vieram ~13% menores
+                      tamanho: [1.16, 1.13, 1.1, 1],
                       aura: { de: 2, ate: 17, cor: '70,130,255', tam: 34 },   // brilho azul em volta do Ghostface
                       multi: { frames: [14, 15, 16, 17], dano: 3, longe: true, tiroX: 166, tiroY: 249 },
                       projetil: { img: 'rajada', explosao: 'explosao', x: 176, y: 249, vel: 1500, dano: 11,
@@ -449,7 +451,9 @@ window.iniciarJogo = () => {
                         multi: { frames: [7, 9], dano: 2 } },
         'especial-2': { ms: [90, 60, 60, 110, 80, 60, 60, 60, 110, 160, 110], velocidade: 1.15, prox: 'especial-3', semGanho: true,
                         avanco: [{ de: 1, ate: 3, vel: 1400 }, { de: 5, ate: 8, vel: 1600 }], volta: { de: 4, ate: 4, vel: 700 },
-                        multi: { frames: [3, 8, 9], dano: 2, danoFinal: 6, forte: true } },
+                        multi: { frames: [3, 8, 9], dano: 2, danoFinal: 6, forte: true },
+                        // quadros das investidas vieram ~10% menores que o parado (medido pela camiseta)
+                        tamanho: [1.08, 1, 1.1, 1, 1.06, 1.1] },
         'especial-3': { ms: [70, 110, 100, 100, 100, 100, 100, 110, 130], velocidade: 1.15, semGanho: true,
                         volta: { de: 0, ate: 2, vel: 1500 } },
         // barra cheia (Punhos Mágicos): vira loiro com olhos azuis e aura (parte 1) → junta energia e
@@ -458,9 +462,11 @@ window.iniciarJogo = () => {
         'super':   { ms: [110, 110, 110, 130, 130, 130, 130, 120, 100, 100, 100, 100, 100, 110, 130], velocidade: 1.25,
                      custo: 150, congela: 99, prox: 'super-2', aura: { de: 3, ate: 14, cor: '70,180,255', tam: 26 } },
         'super-2': { ms: [100, 100, 110, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 100, 140], velocidade: 1.25,
-                     superParte: true, semGanho: true, congela: 99, prox: 'super-3', aura: { de: 0, ate: 14, cor: '70,180,255', tam: 26 } },
+                     superParte: true, semGanho: true, congela: 99, prox: 'super-3', aura: { de: 0, ate: 14, cor: '70,180,255', tam: 26 },
+                     tamanho: [1.15, 1.15, 1.12, 1.07, 1.07, 1.1] },   // veio ~10% menor que o parado
         'super-3': { ms: [100, 100, 100, 110, 110, 100, 100, 100, 110, 110, 120, 120, 130, 220, 500], velocidade: 1.1,
                      superParte: true, semGanho: true, prox: 'super-saida', aura: { de: 0, ate: 14, cor: '70,180,255', tam: 22 },
+                     tamanho: [1.05, 1.05, 1.05, 1.05, 1.05, 1.05, 1.05, 1.05, 1.05, 1.05, 1.05, 1.05, 1.18],   // fim (punhos explodindo) ~18% menor
                      // de = quantos px antes do oponente o punho aparece; y = altura (px do chão)
                      punhos: [
                        { frame: 1,  img: 'punho',  explosao: 'impacto', dano: 6, de: 330, y: 230, escala: 2.3, vel: 1100, escalaExplosao: 1.5 },
@@ -597,6 +603,7 @@ window.iniciarJogo = () => {
   // limites dos pixels visíveis de cada quadro (medidos uma vez), na unidade do SPRITES (largura/altura).
   // py0/py1 = altura do que aparece na ponta da frente (último quarto do desenho): o punho, o pé
   const FOLGA_ACERTO = 12;            // px de tela: encostou "quase" também vale
+  const CINTURA = 150;                // px acima do chão (lutador em pé tem ~300): agachado escapa do que vem acima disso
   const limitesCache = new Map(), auxLim = document.createElement('canvas');
   function limitesQuadro(ch, anim, f) {
     const chave = `${ch}|${anim}|${f}`;
@@ -612,10 +619,15 @@ window.iniciarJogo = () => {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++)
       if (cheio(i, j)) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
     if (x1 < 0) { limitesCache.set(chave, null); return null; }
-    const corte = x1 - Math.max(8, (x1 - x0) * 0.25);
-    let py0 = h, py1 = -1;
-    for (let j = y0; j <= y1; j++) for (let i = Math.ceil(corte); i <= x1; i++)
-      if (cheio(i, j)) { if (j < py0) py0 = j; if (j > py1) py1 = j; break; }
+    // ponta: o pedaço contínuo de linhas em volta da linha mais à frente (o punho ou o pé que
+    // está mais esticado), e não a faixa toda da frente (que pegava o punho e o pé juntos)
+    const frenteDaLinha = new Int32Array(h).fill(-1);
+    for (let j = y0; j <= y1; j++) for (let i = x1; i >= x0; i--) if (cheio(i, j)) { frenteDaLinha[j] = i; break; }
+    let jMax = y0; for (let j = y0; j <= y1; j++) if (frenteDaLinha[j] === x1) { jMax = j; break; }
+    const limite = x1 - Math.max(10, (x1 - x0) * 0.18);
+    let py0 = jMax, py1 = jMax;
+    while (py0 > y0 && frenteDaLinha[py0 - 1] >= limite) py0--;
+    while (py1 < y1 && frenteDaLinha[py1 + 1] >= limite) py1++;
     const sx = m.largura / w, sy = m.altura / h;
     const L = { x0: x0 * sx, x1: (x1 + 1) * sx, y0: y0 * sy, y1: (y1 + 1) * sy, py0: py0 * sy, py1: (py1 + 1) * sy };
     limitesCache.set(chave, L);
@@ -699,8 +711,6 @@ window.iniciarJogo = () => {
       this.golpeSuper = anim === 'super'; // os acertos deste golpe tiram dano de super (DANO_SUPER)
       if (anim === 'super') {
         jogo.superDe = this; jogo.tremer = 0.25;
-        jogo.mensagem(this.pers.superNome || 'SUPER!', this.pers.corSuper || '#ffd84a');
-        jogo.msgGotico = true;            // nome do super: pequeno, com a fonte gótica
       }
       return true;
     }
@@ -811,7 +821,8 @@ window.iniciarJogo = () => {
     passoLaser(dt, outro, cfg) {
       const lz = cfg.laser;
       if (!lz) return;
-      const naFrente = (outro.x - this.x) * this.dir > 0;
+      // na frente e na altura do laser (sai dos olhos: passa por cima de quem agachou)
+      const naFrente = (outro.x - this.x) * this.dir > 0 && outro.pegaNaAltura(lz.y * ESCALA);
       if (this.f >= lz.de && this.f <= lz.ate && !outro.ko && naFrente) {
         this.tLaser += dt;
         while (this.tLaser >= lz.cada) {
@@ -930,14 +941,24 @@ window.iniciarJogo = () => {
       const pertoDele = this.dir > 0 ? b.esq : b.dir;                     // lado do outro virado pra cá
       const encostou = (a.frente - pertoDele) * this.dir >= -FOLGA_ACERTO;
       const mesmaAltura = a.pTopo <= b.base + FOLGA_ACERTO && a.pBase >= b.topo - FOLGA_ACERTO;
-      const perto = dist > -40 && encostou && mesmaAltura;
+      // agachado: golpe na altura da cintura pra cima passa por cima
+      // (golpe aéreo vem de cima: pega mesmo agachado, se encostar)
+      const alturaPonta = cfg.ar ? 0 : CHAO - (a.pTopo + a.pBase) / 2;
+      const perto = dist > -40 && encostou && mesmaAltura && outro.pegaNaAltura(alturaPonta);
       const g = cfg.golpe;
       if (g && !this.acertou && this.frameDeGolpe(g) && perto) { this.acertou = true; outro.receber(g, this); }
       // golpe de vários acertos: acerta uma vez em cada frame da lista (e em cada repetição)
       const mu = cfg.multi;
       const chave = `${this.rep}-${this.f}`;
-      // longe = tiro: pega a tela toda · alcance = distância máxima própria do golpe
-      const atinge = mu?.longe ? dist > 0 && altura : mu?.alcance ? dist > 0 && dist <= mu.alcance && altura : perto;
+      // longe = tiro/faca: pega a qualquer distância, desde que a linha do tiro passe pelo corpo
+      // (por cima de quem agachou ou por baixo de quem pulou, erra) · alcance = distância máxima própria
+      let atinge = perto;
+      if (mu?.longe) {
+        const faca = mu.faca && mu.faca.frame === this.f;
+        const alturaTiro = (faca ? mu.faca.y : mu.tiroY ?? 250) * ESCALA;
+        const linha = CHAO + this.y - alturaTiro;
+        atinge = dist > -30 && linha >= b.topo + 8 && linha <= b.base && outro.pegaNaAltura(alturaTiro);
+      } else if (mu?.alcance) atinge = dist > 0 && dist <= mu.alcance && altura && outro.pegaNaAltura(alturaPonta);
       if (mu && mu.frames.includes(this.f) && !this.acertos.has(chave) && atinge) {
         this.acertos.add(chave);
         const ultRep = cfg.repetir ? cfg.repetir.vezes - 1 : 0;
@@ -994,7 +1015,7 @@ window.iniciarJogo = () => {
         this.set(this.tem('defesa-agachado') && this.controlado && this.ctrl?.tecla.baixo ? 'defesa-agachado' : 'defesa', true);
         this.empurrao = 18; this.ganhar(pts);
         jogo.faiscas.push({ x: this.x - this.dir * 40, y: CHAO + this.y - 230, t: 0 });
-        jogo.mensagem('BLOQUEIO CERTO!', '#6ff2ff'); return;
+        return;                           // sem texto de bloqueio na tela (só o anel azul e o +BARRA)
       }
       // golpe normal: segurando a defesa (ou a IA defendendo) segura o golpe
       const iaDefende = n && podeDefender && !especial && Math.random() < n.defesa * 0.6;
@@ -1002,7 +1023,7 @@ window.iniciarJogo = () => {
         if (iaDefende && !DEFESAS.includes(this.anim)) this.set('defesa', true);
         this.hp = Math.max(1, this.hp - 1); this.empurrao = 25;
         this.ganhar(GANHO.defender);
-        jogo.mensagem('DEFENDEU', '#7fd0ff'); return;
+        return;                           // sem texto de defesa na tela
       }
       // super: todas as partes e os projéteis dele batem mais forte
       const dano = especial && atacante.golpeSuper ? Math.round(g.dano * DANO_SUPER) : g.dano;
@@ -1020,7 +1041,7 @@ window.iniciarJogo = () => {
       if (this.hp === 0) {
         this.ko = true; this.set(this.pers.animKo && this.tem(this.pers.animKo) ? this.pers.animKo : 'queda', true);
         if (queda === 'voa') this.lancar(atacante);
-        jogo.mensagem('K.O.!', '#ff5050');
+        jogo.mensagem('K.O.', '#ff5050');
         contarKO(atacante);
         setTimeout(() => { if (!atacante.ko) { atacante.demo = true; atacante.set('vitoria', true); } }, 900);
       } else if (queda) {
@@ -1097,16 +1118,22 @@ window.iniciarJogo = () => {
         ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
       }
       if (jogo.caixas) {
-        ctx.strokeStyle = 'rgba(0,255,120,.8)'; ctx.lineWidth = 2;
-        ctx.strokeRect(-m.ancoraX * ESCALA, -m.ancoraY * ESCALA, m.largura * ESCALA, m.altura * ESCALA);
-        const g = this.cfg.golpe;
-        if (g && this.frameDeGolpe(g)) {
-          ctx.fillStyle = 'rgba(255,40,40,.35)';
-          ctx.fillRect(0, -m.altura * ESCALA, (m.largura - m.ancoraX) * ESCALA + 30, m.altura * ESCALA);
-        }
-        ctx.strokeStyle = '#00c8ff'; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.moveTo(0, -12); ctx.lineTo(0, 12); ctx.stroke();
+        ctx.strokeStyle = '#00c8ff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.moveTo(0, -12); ctx.lineTo(0, 12); ctx.stroke();
       }
       ctx.restore();
+      // caixas de acerto (tecla H): verde = corpo que leva golpe; vermelho = ponta do golpe no quadro que acerta
+      if (jogo.caixas) {
+        const c = this.caixa(), g = this.cfg.golpe, mu = this.cfg.multi;
+        ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,255,120,.9)';
+        ctx.strokeRect(c.esq, c.topo, c.dir - c.esq, c.base - c.topo);
+        if ((g && this.frameDeGolpe(g)) || mu?.frames.includes(this.f)) {
+          const larg = Math.max(10, (c.dir - c.esq) * 0.25);
+          ctx.fillStyle = 'rgba(255,40,40,.45)';
+          ctx.fillRect(this.dir > 0 ? c.frente - larg : c.frente, c.pTopo, larg, c.pBase - c.pTopo);
+        }
+        ctx.restore();
+      }
       this.desenharTiro(m);
       this.desenharLaser();
       // rótulo
@@ -1133,6 +1160,9 @@ window.iniciarJogo = () => {
     // acerta frames que vieram desenhados maiores que o boneco parado
     // ajuste do lugar do desenho por frame (cfg.desloca: px do sprite, + = pra frente): acerta quadro
     // que veio fora do eixo (corpo balançando pros lados no andar)
+    // agachado (ou defendendo agachado): só leva golpe que vem da cintura pra baixo
+    get agachado() { return !this.ko && this.y === 0 && /^(agachar|defesa-agachado)$/.test(this.anim); }
+    pegaNaAltura(acimaDoChao) { return !this.agachado || acimaDoChao <= CINTURA; }
     // arco: golpe que sobe um pouco (uppercut) sem virar pulo de verdade
     arcoDy() {
       const ac = this.cfg.arco;
@@ -1194,7 +1224,8 @@ window.iniciarJogo = () => {
     M = margem ?? 40;
     for (const p of [p1, p2]) p.x = Math.max(ARENA.esq, Math.min(ARENA.dir, p.x + (W - antes) / 2));
   };
-  window.LEGADO_DEBUG = { p1: () => p1, p2: () => p2, jogo: () => jogo };   // pra testes pelo console
+  window.LEGADO_DEBUG = { p1: () => p1, p2: () => p2, jogo: () => jogo,   // pra testes pelo console
+    img: (ch, a, f) => imgs[ch]?.[a]?.[f], meta: (ch, a) => SPRITES[ch]?.[a], pers: ch => PERSONAGENS[ch] };
   // os controles podem ter pedido um ajuste antes do jogo carregar
   if (window.cenaPendente) window.ajustarCena(...window.cenaPendente);
 
@@ -1203,7 +1234,7 @@ window.iniciarJogo = () => {
     lenta: false, pausa: false, caixas: false, defende: false, infinita: false, tremer: 0, superDe: null,
     projeteis: [], faiscas: [], textos: [], t: 0,   // t = tempo de jogo (pausa e câmera lenta contam)
     msg: '', msgCor: '#fff', msgT: 0,
-    mensagem(t, c, dur = 0.9) { this.msg = t; this.msgCor = c; this.msgT = dur; this.msgGotico = false; },
+    mensagem(t, c, dur = 0.9) { this.msg = t; this.msgCor = c; this.msgT = dur; },
     round: 1, vitorias: [0, 0], fimRound: null,   // melhor de 3: quem ganhar 2 rounds leva
   };
 
@@ -1495,18 +1526,38 @@ window.iniciarJogo = () => {
   const fonteGotica = () => fonteAlfa || (FONTE_IMG.naturalWidth ? fonteAlfa = semFundoPreto(FONTE_IMG) : null);
   const logoLGD = () => logoAlfa || (LOGO_IMG.naturalWidth ? logoAlfa = semFundoPreto(LOGO_IMG) : null);
   // escreve com a fonte gótica; alt = altura das letras na tela
-  function escreverGotico(txt, x, y, alt, alinhar = 'left') {
+  // cor: pinta as letras (a fonte é branca). Números e sinais (! . :) que a fonte não tem
+  // saem numa serifada grossa do mesmo tamanho, na mesma cor
+  const auxTexto = document.createElement('canvas');
+  function escreverGotico(txt, x, y, alt, alinhar = 'left', cor = null) {
     const f = fonteGotica(); if (!f) return 0;
     const s = alt / 170, junta = -10 * s, espaco = 55 * s;
     const letras = [...txt.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()];
-    const larg = letras.reduce((t, l) => t + (GLIFOS[l] ? GLIFOS[l][2] * s + junta : espaco), -junta);
+    const fonteExtra = `bold ${Math.round(alt * 0.95)}px Georgia, 'Times New Roman', serif`;
+    ctx.save(); ctx.font = fonteExtra;
+    const largDe = l => GLIFOS[l] ? GLIFOS[l][2] * s + junta : l === ' ' ? espaco : ctx.measureText(l).width + 2 * s;
+    const larg = letras.reduce((t, l) => t + largDe(l), -junta);
+    ctx.restore();
     let px = alinhar === 'right' ? x - larg : alinhar === 'center' ? x - larg / 2 : x;
+    // com cor: monta numa tela de apoio, pinta e cola (mantém a sombra/transparência do ctx)
+    const alvo = cor ? auxTexto.getContext('2d') : ctx, ox = cor ? px - 4 : 0, oy = cor ? y - 4 : 0;
+    if (cor) {
+      auxTexto.width = Math.ceil(larg + 8); auxTexto.height = Math.ceil(alt * 1.35 + 8);
+      alvo.clearRect(0, 0, auxTexto.width, auxTexto.height);
+    }
+    if (!cor) ctx.save();
+    alvo.font = fonteExtra; alvo.textBaseline = 'top';
     for (const l of letras) {
       const g = GLIFOS[l];
-      if (!g) { px += espaco; continue; }
-      ctx.drawImage(f, g[0], g[1], g[2], g[3], Math.round(px), Math.round(y), g[2] * s, g[3] * s);
-      px += g[2] * s + junta;
+      if (g) alvo.drawImage(f, g[0], g[1], g[2], g[3], Math.round(px - ox), Math.round(y - oy), g[2] * s, g[3] * s);
+      else if (l !== ' ') { if (!cor) alvo.fillStyle = '#fff'; alvo.fillText(l, px - ox, y - oy + alt * 0.05); }
+      px += largDe(l);
     }
+    if (cor) {
+      alvo.globalCompositeOperation = 'source-in'; alvo.fillStyle = cor;
+      alvo.fillRect(0, 0, auxTexto.width, auxTexto.height); alvo.globalCompositeOperation = 'source-over';
+      ctx.drawImage(auxTexto, ox, oy);
+    } else ctx.restore();
     return larg;
   }
   function desenharMascara(tipo, cx, cy, alt) {
@@ -1615,14 +1666,11 @@ window.iniciarJogo = () => {
         ctx.strokeStyle = `rgba(111,242,255,${Math.min(1, p.barraBrilho * 2)})`; ctx.lineWidth = 3;
         ctx.strokeRect(Math.min(xs, fimSwag) - 3, ySwag - 3, Math.abs(fimSwag - xs) + 6, altSeg + 6); ctx.restore();
       }
-      // avisos pequenos com a fonte gótica: gastou (especial/super) ou super pronto
+      // aviso pequeno com a fonte gótica quando a barra enche
       const xInfo = dir ? fimSwag + 12 : fimSwag - 12, alinha = dir ? 'left' : 'right';
       ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
-      if (p.gasto && p.gasto.t > 0) {
-        ctx.globalAlpha = Math.min(1, p.gasto.t / 0.5);
-        escreverGotico(p.gasto.v >= BARRA_MAX ? 'SUPER' : 'ESPECIAL', xInfo, ySwag - 2, 16, alinha);
-      } else if (cheia) {
-        ctx.globalAlpha = pisca; escreverGotico('SUPER PRONTO', xInfo, ySwag - 2, 16, alinha);
+      if (cheia && !(p.gasto && p.gasto.t > 0)) {   // barra cheia: MUITO SWAG piscando
+        ctx.globalAlpha = pisca; escreverGotico('MUITO SWAG', xInfo, ySwag - 3, 18, alinha, '#ffd84a');
       }
       ctx.restore();
       return ySwag + altSeg;
@@ -1660,20 +1708,15 @@ window.iniciarJogo = () => {
     ctx.textAlign = 'center';
     const st = [jogo.pausa && 'PAUSADO', jogo.lenta && 'CÂMERA LENTA'].filter(Boolean).join(' · ');
     if (st) { ctx.fillStyle = '#a46bff'; ctx.font = 'bold 20px system-ui'; ctx.fillText(st, W / 2, 210); }
-    if (jogo.msgT > 0 && jogo.msgGotico) {
-      // nome do super: pequeno, fonte gótica, com sombra preta pra ler no céu claro
+    if (jogo.msgT > 0) {
+      // avisos (K.O., ROUND, VENCEU...) com a fonte gótica, na cor de cada um,
+      // com contorno escuro pra ler em cima do céu claro do cenário
+      const alt = 58, y = 196;
       ctx.save(); ctx.globalAlpha = Math.min(1, jogo.msgT * 2);
-      ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
-      escreverGotico(jogo.msg.replace(/[^\p{L} ]/gu, ''), W / 2, 220, 30, 'center');
+      for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [2, 5]])
+        escreverGotico(jogo.msg, W / 2 + dx, y + dy, alt, 'center', '#0a0a1e');
+      escreverGotico(jogo.msg, W / 2, y, alt, 'center', jogo.msgCor);
       ctx.restore();
-    } else if (jogo.msgT > 0) {
-      ctx.globalAlpha = Math.min(1, jogo.msgT * 2);
-      ctx.fillStyle = jogo.msgCor; ctx.font = 'bold 64px system-ui';
-      // contorno escuro: dá pra ler em cima do céu claro do cenário
-      ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(10,10,30,.85)'; ctx.lineJoin = 'round';
-      ctx.strokeText(jogo.msg, W / 2, 250);
-      ctx.fillText(jogo.msg, W / 2, 250);
-      ctx.globalAlpha = 1;
     }
     if (faltando.length) {
       ctx.fillStyle = '#ff8080'; ctx.font = '16px system-ui';
@@ -1690,11 +1733,16 @@ window.iniciarJogo = () => {
         pr.x += pr.dir * pr.cfg.vel * dt;
         // chegou = a ponta da rajada encostou no desenho do alvo (antes: só no meio do corpo)
         let chegou;
-        if (!pr.alvo.ko && !pr.cfg.surge) {
+        if (pr.passou) chegou = false;      // passou por cima de quem agachou: segue voando até sair da tela
+        else if (!pr.alvo.ko && !pr.cfg.surge) {
           const b = pr.alvo.caixa(), im = pr.img;
           const ponta = pr.x + pr.dir * (im?.naturalWidth ? im.naturalWidth * pr.cfg.escala * (pr.cfg.centro ? 0.5 : 0.2) : 0);
           chegou = (pr.dir > 0 ? b.esq - ponta : ponta - b.dir) <= FOLGA_ACERTO || (pr.alvo.x - pr.x) * pr.dir <= 40;
         } else chegou = !pr.alvo.ko ? (pr.alvo.x - pr.x) * pr.dir <= 40 : pr.x < -200 || pr.x > W + 200;   // punhos do Dedos: como antes
+        // agachado: projétil da cintura pra cima passa por cima
+        if (chegou && !pr.alvo.ko && !pr.alvo.pegaNaAltura(CHAO - pr.y)) {
+          chegou = false; pr.passou = true; pr.dono.esperaProj = false;
+        }
         if (chegou) {
           pr.fase = 'explosao'; pr.t = 0; pr.ex = pr.alvo.x;
           if (!pr.alvo.ko) pr.alvo.receber({ dano: pr.cfg.dano, forte: pr.cfg.forte ?? true, multi: pr.cfg.multi, projetil: true }, pr.dono);
@@ -1703,7 +1751,7 @@ window.iniciarJogo = () => {
         }
       }
     }
-    jogo.projeteis = jogo.projeteis.filter(pr => pr.fase === 'voo' || pr.t < duracaoExplosao(pr));
+    jogo.projeteis = jogo.projeteis.filter(pr => pr.fase === 'voo' ? !(pr.passou && (pr.x < -300 || pr.x > W + 300)) : pr.t < duracaoExplosao(pr));
   }
   // explosão quadro a quadro (lista de imagens) dura o número de quadros; imagem única = EXPLOSAO_T
   const duracaoExplosao = pr => Array.isArray(pr.explosao) ? pr.explosao.length * (pr.cfg.msExplosao || 60) / 1000 : EXPLOSAO_T;
@@ -1778,10 +1826,9 @@ window.iniciarJogo = () => {
     // pontos que sobem do lutador (ex.: +20 BARRA no bloqueio certo)
     for (const tx of jogo.textos) {
       ctx.save(); ctx.globalAlpha = Math.min(1, (1 - tx.t) * 2.5);
-      ctx.font = `bold ${tx.grande ? 34 : 24}px system-ui`; ctx.textAlign = 'center';
-      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,20,40,.85)'; ctx.fillStyle = tx.cor;
-      const y = tx.y - 60 * tx.t;
-      ctx.strokeText(tx.txt, tx.x, y); ctx.fillText(tx.txt, tx.x, y);
+      const y = tx.y - 60 * tx.t, alt = tx.grande ? 30 : 22;
+      for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 3]]) escreverGotico(tx.txt, tx.x + dx, y - alt + dy, alt, 'center', '#00142a');
+      escreverGotico(tx.txt, tx.x, y - alt, alt, 'center', tx.cor);
       ctx.restore();
     }
     for (const fa of jogo.faiscas) {
