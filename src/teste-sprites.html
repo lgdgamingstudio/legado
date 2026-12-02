@@ -135,12 +135,15 @@
   <kbd>A</kbd><kbd>D</kbd> andar · <kbd>W</kbd> pular · <kbd>S</kbd> agachar · <kbd>L</kbd> defesa · <kbd>S</kbd>+<kbd>L</kbd> defesa agachada ·
   <kbd>J</kbd> soco fraco · <kbd>U</kbd> soco forte · <kbd>K</kbd> chute fraco · <kbd>I</kbd> chute forte<br>
   <kbd>W</kbd>+frente/trás mortal · golpe no meio do pulo = golpe aéreo · <kbd>S</kbd>+<kbd>U</kbd> uppercut · <kbd>S</kbd>+<kbd>I</kbd> rasteira<br>
-  <kbd>O</kbd> especial (meia barra) · <kbd>Espaço</kbd> super (barra cheia) — a barra enche batendo, apanhando e defendendo<br>
+  <kbd>O</kbd> especial (1 barra) · <kbd>Espaço</kbd> super (3 barras) — a barra enche batendo, apanhando e defendendo<br>
   <b>Bloqueio certo:</b> aperte <kbd>L</kbd> bem na hora que o golpe chega — é o único jeito de defender especial e super (segurar não adianta)<br>
   <kbd>P</kbd> pausar · <kbd>.</kbd> próximo frame (pausado) · <kbd>H</kbd> caixas/âncora · <kbd>R</kbd> reiniciar · <kbd>F</kbd> tela cheia (<kbd>Esc</kbd> sai)<br>
   <b>Controle (Xbox/PlayStation):</b> direcional ou analógico andam/pulam · <kbd>X</kbd>/<kbd>□</kbd> soco · <kbd>Y</kbd>/<kbd>△</kbd> soco forte ·
   <kbd>A</kbd>/<kbd>✕</kbd> chute · <kbd>B</kbd>/<kbd>○</kbd> chute forte · <kbd>RB</kbd>/<kbd>LT</kbd> defesa · <kbd>LB</kbd> especial · <kbd>RT</kbd> super ·
-  <kbd>Start</kbd> pausar · <kbd>Select</kbd> reiniciar — se não reconhecer, aperte qualquer botão do controle com a página aberta
+  <kbd>Start</kbd> pausar · <kbd>Select</kbd> reiniciar — se não reconhecer, aperte qualquer botão do controle com a página aberta<br>
+  <b>2 jogadores</b> (em "Quem joga com o P2"): o P1 fica no <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> e o P2 usa as setas +
+  teclado numérico: <kbd>4</kbd> soco · <kbd>5</kbd> soco forte · <kbd>1</kbd> chute · <kbd>2</kbd> chute forte · <kbd>0</kbd> defesa ·
+  <kbd>6</kbd> especial · <kbd>3</kbd> super — ou escolha "controle": com 1 controle ele é do P2, com 2 o 1º é do P1 e o 2º do P2
 </div>
 
 <h3>Lutadores</h3>
@@ -149,11 +152,13 @@
   <button id="bTrocar" title="P1 vira o personagem do P2 e vice-versa">⇄ Trocar</button>
   <label class="sel"><b>P2</b> <select id="selP2"></select></label>
   <label class="sel"><b>Cenário</b> <select id="selCenario"></select></label>
-  <label class="sel"><b>IA do P2</b> <select id="selIA">
-    <option value="off">Desligada</option>
-    <option value="lil-baby">LIL BABY (fácil)</option>
-    <option value="thugg">THUGG (médio)</option>
-    <option value="og-gangsta">OG GANGSTA (difícil)</option>
+  <label class="sel"><b>Quem joga com o P2</b> <select id="selIA">
+    <option value="off">Ninguém (boneco parado)</option>
+    <option value="lil-baby">IA: LIL BABY (fácil)</option>
+    <option value="thugg">IA: THUGG (médio)</option>
+    <option value="og-gangsta">IA: OG GANGSTA (difícil)</option>
+    <option value="p2-teclado">2º jogador: teclado (setas + numérico)</option>
+    <option value="p2-controle">2º jogador: controle</option>
   </select></label>
 </div>
 <h3>Tocar animação no P1</h3>
@@ -271,7 +276,7 @@ window.iniciarJogo = () => {
         // barra cheia: Purple Dragon — tela escurece, oponente congela, o dragão cospe a bola de fogo
         // (explode em cima do oponente), depois as garras e o soco no chão
         'super':    { ms: [120, 120, 130, 130, 140, 200, 260, 160, 160, 200, 240, 380,
-                           140, 140, 110, 110, 110, 140, 220, 160, 140, 120, 120, 160], custo: 100,
+                           140, 140, 110, 110, 110, 140, 220, 160, 140, 120, 120, 160], custo: 150,
                       // golpe de perto: enquanto o dragão sobe ele avança em cima do oponente (que está congelado)
                       // e só acerta quem estiver até ~260 px na frente
                       multi: { frames: [10, 11, 14, 16, 17, 18], dano: 3, danoFinal: 8, forte: true, alcance: 260 },
@@ -283,6 +288,7 @@ window.iniciarJogo = () => {
     },
     'breno-bala': {
       nome: 'BRENO BALA', superNome: 'GHOSTFACE!', corSuper: '#5b8cff',
+      koNoChao: 'ko',      // nocaute: cai (queda) e termina deitado na pose de K.O.
       // as sheets dele vieram frias e lavadas: puxa pro quente e satura (fica no tom do Natsu).
       // A aura azul do super não entra (pixel bem azul fica como está)
       cor: { mul: [1.08, 1.0, 0.88], soma: [0, 0, 0], sat: 1.35, contraste: 1.05, poupaAzul: true, medios: true },
@@ -323,7 +329,7 @@ window.iniciarJogo = () => {
                         multi: { frames: [2, 4, 6], dano: 3, danoFinal: 6, forte: true, longe: true, tiroX: 124, tiroY: 333 } },
         // barra cheia: vira o Ghostface (aura azul), rajada de AK e o tiro final que explode no oponente
         'super':    { ms: [110, 110, 120, 120, 130, 130, 130, 130, 130, 130,  120, 120, 120, 140,  90, 90, 90, 160],
-                      custo: 100, congela: 14, prox: 'super-saida',
+                      custo: 150, congela: 14, prox: 'super-saida',
                       aura: { de: 2, ate: 17, cor: '70,130,255', tam: 34 },   // brilho azul em volta do Ghostface
                       multi: { frames: [14, 15, 16, 17], dano: 3, longe: true, tiroX: 166, tiroY: 249 },
                       projetil: { img: 'rajada', explosao: 'explosao', x: 176, y: 249, vel: 1500, dano: 11,
@@ -386,7 +392,7 @@ window.iniciarJogo = () => {
                                     escala: 0.38, centro: true, escalaExplosao: 2.3, msExplosao: 55 } },
         // barra cheia: vira o alien verde (parte 1) → concentra energia nos olhos (parte 2) →
         // laser contínuo pelos olhos queimando o oponente, carga final e explosão (parte 3) → volta ao normal
-        'super':   { ms: [110, 110, 110, 120, 120, 120, 120, 130, 130, 140, 140, 170], velocidade: 1.4, custo: 100, congela: 99, prox: 'super-2' },
+        'super':   { ms: [110, 110, 110, 120, 120, 120, 120, 130, 130, 140, 140, 170], velocidade: 1.4, custo: 150, congela: 99, prox: 'super-2' },
         'super-2': { ms: [130, 110, 110, 110, 120, 130, 150, 180], velocidade: 1.4, superParte: true, semGanho: true, congela: 99, prox: 'super-3',
                      aura: { de: 4, ate: 7, cor: '90,255,110', tam: 22 } },
         'super-3': { ms: [70, 70, 300, 420], velocidade: 1.3, superParte: true, semGanho: true, prox: 'super-saida',
@@ -399,7 +405,8 @@ window.iniciarJogo = () => {
     },
     'dedos-magicos': {
       nome: 'DEDOS MÁGICOS', superNome: 'PUNHOS MÁGICOS!', corSuper: '#4fc8ff',
-      tamanho: 1.07,       // ele todo 7% maior (estava baixinho perto dos outros)
+      tamanho: 1.03,       // ele todo 3% maior (estava baixinho perto dos outros)
+      // tamanho por animação: medido pela camiseta e conferido lado a lado com o parado
       animKo: 'ko',        // nocaute usa a sheet do K.O. (a "queda" é a do knockdown)
       // punhos gigantes do super (voam até o oponente) e as explosões azuis
       efeitos: { punho: 'efeitos/punho.png', punhos: 'efeitos/punhos.png', impacto: 'efeitos/impacto.png', final: 'efeitos/explosao-final.png' },
@@ -415,22 +422,22 @@ window.iniciarJogo = () => {
         'soco-forte':   { ms: [70, 80, 90, 110, 120, 110, 100, 100],   golpe: { frames: [3, 4], dano: 6, forte: true } },
         'chute-fraco':  { ms: [60, 80, 140, 90, 80],                   golpe: { frame: 2, dano: 3 } },
         'chute-forte':  { ms: [70, 80, 90, 90, 190, 110],              golpe: { frame: 4, dano: 7, forte: true } },
-        'dano':         { ms: [70, 110, 120] },                        // 3 primeiros quadros do K.O.
+        'dano':         { ms: [70, 110, 120], tamanho: 1.12 },          // 3 primeiros quadros do K.O. (vieram ~12% menores)
         'queda':        { ms: [80, 90, 90, 90, 90, 100, 100, 100, 100, 120, 500], prox: 'levantar' },
-        'ko':           { ms: [90, 90, 100, 100, 100, 110, 110, 120, 120, 1000], segura: true },
+        'ko':           { ms: [90, 90, 100, 100, 100, 110, 110, 120, 120, 1000], segura: true, tamanho: 1.12 },
         'levantar':     { ms: [200, 150, 140, 130, 120, 120, 120] },
         'vitoria':      { ms: [150, 150, 150, 150, 160, 400, 150, 150, 150, 150, 150, 150, 150, 1000], segura: true },
         'derrota':      { ms: [150, 150, 150, 150, 150, 150, 150, 150, 150, 200, 1000], segura: true },
         'pular':        { ms: 100, salto: { ar: [1, 3] } },                 // 6 frames: 4-5 pouso
         'mortal-frente': { ms: 90, salto: { vx: 330, ar: [1, 4] } },
         'mortal-tras':   { ms: 90, salto: { vx: -300, ar: [1, 4] } },
-        'uppercut':     { ms: [60, 60, 80, 140, 110, 100], golpe: { frames: [2, 3], dano: 8, forte: true },
+        'uppercut':     { ms: [60, 60, 80, 140, 110, 100], tamanho: 0.9, golpe: { frames: [2, 3], dano: 8, forte: true },
                           arco: { de: 2, ate: 4, alt: 110 } },
         'rasteira':     { ms: [70, 90, 220, 120, 110],                 golpe: { frames: [2], dano: 6, forte: true } },
         'soco-fraco-ar':  { ms: [40, 60, 130, 120, 120],           ar: true, golpe: { frames: [2], dano: 3 } },
-        'soco-forte-ar':  { ms: [40, 50, 60, 150, 120, 120, 120],  ar: true, golpe: { frames: [3, 4], dano: 6 } },
-        'chute-fraco-ar': { ms: [40, 60, 150, 120, 120],           ar: true, golpe: { frames: [2], dano: 4 } },
-        'chute-forte-ar': { ms: [40, 50, 60, 170, 120, 120],       ar: true, golpe: { frames: [3], dano: 7 } },
+        'soco-forte-ar':  { ms: [40, 50, 60, 150, 120, 120, 120],  ar: true, tamanho: 1.1, golpe: { frames: [3, 4], dano: 6 } },
+        'chute-fraco-ar': { ms: [40, 60, 150, 120, 120],           ar: true, tamanho: 0.93, golpe: { frames: [2], dano: 4 } },
+        'chute-forte-ar': { ms: [40, 50, 60, 170, 120, 120],       ar: true, tamanho: 0.95, golpe: { frames: [3], dano: 7 } },
         // meia barra (3 partes): arrancada com os braços pra trás e fogo azul nos pés →
         // 3 investidas em cima do oponente (recua entre elas) → volta correndo pro lugar e fica em guarda.
         // avanco = corre até o oponente; volta = corre de volta pro ponto onde começou o especial
@@ -446,7 +453,7 @@ window.iniciarJogo = () => {
         // forma os dois punhos nas mãos (parte 2) → controla os punhos gigantes que voam e socam o
         // oponente: um, outro e os dois juntos com a explosão gigante (parte 3) → volta ao normal
         'super':   { ms: [110, 110, 110, 130, 130, 130, 130, 120, 100, 100, 100, 100, 100, 110, 130], velocidade: 1.25,
-                     custo: 100, congela: 99, prox: 'super-2', aura: { de: 3, ate: 14, cor: '70,180,255', tam: 26 } },
+                     custo: 150, congela: 99, prox: 'super-2', aura: { de: 3, ate: 14, cor: '70,180,255', tam: 26 } },
         'super-2': { ms: [100, 100, 110, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 100, 140], velocidade: 1.25,
                      superParte: true, semGanho: true, congela: 99, prox: 'super-3', aura: { de: 0, ate: 14, cor: '70,180,255', tam: 26 } },
         'super-3': { ms: [100, 100, 100, 110, 110, 100, 100, 100, 110, 110, 120, 120, 130, 220, 500], velocidade: 1.1,
@@ -463,7 +470,9 @@ window.iniciarJogo = () => {
   };
   const NOMES = Object.keys(PERSONAGENS).filter(c => SPRITES[c]);
 
-  const BARRA_MAX = 100;
+  const BARRA_MAX = 150;      // 3 barras de 50: especial gasta 1, super gasta as 3
+  const BARRA_UMA = 50;
+  const DANO_SUPER = 1.5;     // golpes do super tiram 50% a mais do que está escrito em cada parte
   // acertar/apanhar = x dano · bloqueioCerto = 1º golpe bloqueado no tempo · bloqueioSeguido = os seguintes
   const GANHO = { acertar: 2.5, apanhar: 1.5, defender: 4, bloqueioCerto: 20, bloqueioSeguido: 5 };
   // bloqueio certo: apertar defesa até 0,2 s antes do golpe chegar. Depois de um bloqueio certo,
@@ -483,7 +492,7 @@ window.iniciarJogo = () => {
                     especial: 0.9,  pulo: 0.1,  antiAereo: 0.8,  recua: 0.1,  emenda: 0.75 },
   };
   let iaNivel = 'thugg';
-  try { const s = localStorage.getItem('legado-ia'); if (s && (s === 'off' || IA_NIVEIS[s])) iaNivel = s; } catch (_) {}
+  try { const s = localStorage.getItem('legado-ia'); if (s && (['off', 'p2-teclado', 'p2-controle'].includes(s) || IA_NIVEIS[s])) iaNivel = s; } catch (_) {}
   const LIVRES = ['parado', 'andar-frente', 'andar-tras', 'agachar', 'defesa', 'defesa-agachado'];
   // emendar: golpe fraco que ACERTOU (ou foi defendido) pode ser cancelado num golpe forte
   // (especial e super nunca saem de emenda: só com o personagem livre)
@@ -652,11 +661,12 @@ window.iniciarJogo = () => {
       if (!this.tem(anim)) { jogo.mensagem(`${this.pers.nome}: SEM ${anim.toUpperCase()} AINDA`, '#888'); return false; }
       const custo = this.cfgDe(anim).custo;
       if (this.barra < custo && !jogo.infinita) { jogo.mensagem('SEM BARRA', '#888'); return false; }
-      // gasta o que o golpe custa: especial = meia barra, super = barra inteira
+      // gasta o que o golpe custa: especial = 1 barra, super = as 3 barras
       if (!jogo.infinita) { this.barra = Math.max(0, this.barra - custo); this.gasto = { v: custo, t: 1.2 }; }
       this.set(anim, true);
       this.xInicio = this.x;             // ponto de partida (especial que volta pro lugar)
       this.golpeId = ++contadorGolpes;   // identifica este especial/super (todas as partes e o projétil)
+      this.golpeSuper = anim === 'super'; // os acertos deste golpe tiram dano de super (DANO_SUPER)
       if (anim === 'super') {
         jogo.superDe = this; jogo.tremer = 0.25;
         jogo.mensagem(this.pers.superNome || 'SUPER!', this.pers.corSuper || '#ffd84a');
@@ -685,7 +695,12 @@ window.iniciarJogo = () => {
       this.demo = prox ? this.demo : false;
       // super em várias partes: a tela continua escura até a última parte do super
       if (jogo.superDe === this && !(prox && this.cfgDe(prox).superParte)) jogo.superDe = null;
-      if (this.anim === 'queda' && this.ko) { this.f = this.n - 1; return; }
+      if (this.anim === 'queda' && this.ko) {
+        // nocauteado: termina a queda na pose de K.O. do personagem (se tiver uma), senão fica no último quadro
+        const k = this.pers.koNoChao;
+        if (k && this.tem(k)) this.set(k, true); else this.f = this.n - 1;
+        return;
+      }
       this.set(prox || 'parado');
     }
 
@@ -725,7 +740,7 @@ window.iniciarJogo = () => {
           else if (cfg.seguraEm != null && this.f >= cfg.seguraEm) { this.f = cfg.seguraEm; this.t = 0; break; }
           else if (this.f < this.n - 1) this.f++;
           else if (cfg.loop) this.f = 0;
-          else if (cfg.segura || (this.anim === 'queda' && this.ko)) { this.t = 0; break; }
+          else if (cfg.segura || (this.anim === 'queda' && this.ko && !this.pers.koNoChao)) { this.t = 0; break; }
           // tiro final do super: solta o projétil e segura o último frame até ele explodir
           else if (cfg.projetil && cfg.projetil.frame == null && !this.disparou) { this.disparar(outro); this.t = 0; break; }
           else if (this.esperaProj) { this.t = 0; break; }
@@ -908,15 +923,18 @@ window.iniciarJogo = () => {
     }
 
     // nível da IA se este lutador é o P2 controlado pela IA (senão null)
-    nivelIA() { return !this.controlado && iaNivel !== 'off' ? IA_NIVEIS[iaNivel] : null; }
+    nivelIA() { return !this.controlado && IA_NIVEIS[iaNivel] || null; }
 
     frameDeGolpe(g) { return g.frames ? g.frames.includes(this.f) : this.f === g.frame; }
 
     // caído no chão (derrubado, levantando ou nocauteado): ninguém acerta
     get caido() { return this.ko || ['queda', 'levantar', 'ko'].includes(this.anim); }
 
+    // soltando especial ou super (todas as partes, até a volta ao normal): nada acerta, nada interrompe
+    get intocavel() { return /^(especial|super)/.test(this.anim) && !this.ko; }
+
     receber(g, atacante) {
-      if (this.caido) return;
+      if (this.caido || this.intocavel) return;
       // especial e super (meia barra / barra cheia): segurar a defesa não adianta,
       // só o bloqueio certo (apertar defesa no tempo do golpe)
       const especial = !!(atacante.cfg.custo || atacante.cfg.semGanho || g.projetil);
@@ -938,7 +956,7 @@ window.iniciarJogo = () => {
         if (tx) { tx.total += pts; tx.txt = `+${tx.total} BARRA`; tx.t = Math.min(tx.t, 0.2); }
         else jogo.textos.push({ dono: this, total: pts, x: this.x, y: CHAO + this.y - 340, txt: `+${pts} BARRA`, cor: '#6ff2ff', t: 0, grande: true });
         this.barraBrilho = 0.5;
-        this.set(this.tem('defesa-agachado') && this.controlado && tecla.baixo ? 'defesa-agachado' : 'defesa', true);
+        this.set(this.tem('defesa-agachado') && this.controlado && this.ctrl?.tecla.baixo ? 'defesa-agachado' : 'defesa', true);
         this.empurrao = 18; this.ganhar(pts);
         jogo.faiscas.push({ x: this.x - this.dir * 40, y: CHAO + this.y - 230, t: 0 });
         jogo.mensagem('BLOQUEIO CERTO!', '#6ff2ff'); return;
@@ -951,7 +969,9 @@ window.iniciarJogo = () => {
         this.ganhar(GANHO.defender);
         jogo.mensagem('DEFENDEU', '#7fd0ff'); return;
       }
-      this.hp = Math.max(0, this.hp - g.dano);
+      // super: todas as partes e os projéteis dele batem mais forte
+      const dano = especial && atacante.golpeSuper ? Math.round(g.dano * DANO_SUPER) : g.dano;
+      this.hp = Math.max(0, this.hp - dano);
       this.flash = 0.12;   // piscada curta (branco/vermelho)
       if (especial && atacante.golpeId) { this.presoEm = atacante.golpeId; this.guardaAte = 0; }
       // especial/super não devolvem barra pra quem soltou (senão a barra "volta" depois de gastar)
@@ -1139,48 +1159,77 @@ window.iniciarJogo = () => {
   };
 
   // ---------- entrada ----------
-  const tecla = {};
+  // P1: WASD (ou setas no modo 1 jogador) + J U K I L O Espaço
+  // P2 (modo 2 jogadores): setas + teclado numérico (as teclas são lidas pela posição: e.code)
   const MAPA = {
     a: 'esq', arrowleft: 'esq', d: 'dir', arrowright: 'dir', w: 'cima', arrowup: 'cima', s: 'baixo', arrowdown: 'baixo',
-    j: 'soco-fraco', u: 'soco-forte', k: 'chute-fraco', i: 'chute-forte', l: 'defesa',
+    j: 'soco-fraco', u: 'soco-forte', k: 'chute-fraco', i: 'chute-forte', l: 'defesa', o: 'especial', ' ': 'super',
   };
+  const MAPA_P2 = {
+    ArrowLeft: 'esq', ArrowRight: 'dir', ArrowUp: 'cima', ArrowDown: 'baixo',
+    Numpad4: 'soco-fraco', Numpad5: 'soco-forte', Numpad1: 'chute-fraco', Numpad2: 'chute-forte',
+    Numpad0: 'defesa', Numpad6: 'especial', Numpad3: 'super',
+  };
+  // P2 humano: 'p2-teclado' (setas + numérico) ou 'p2-controle' (um controle é dele)
+  const doisJogadores = () => iaNivel === 'p2-teclado' || iaNivel === 'p2-controle';
+  window.LEGADO_MODO_P2 = () => iaNivel;      // o leitor de controles usa pra dividir os controles
+  // cada jogador humano: teclas seguradas e o aperto guardado (buffer)
+  const ctrl1 = { p: p1, tecla: {}, entrada: null }, ctrl2 = { p: p2, tecla: {}, entrada: null };
+  p1.ctrl = ctrl1; p2.ctrl = ctrl2;
+  const tecla = ctrl1.tecla;
+  // de quem é esta tecla e que comando ela é
+  function comando(e) {
+    const dois = doisJogadores();
+    if (dois && MAPA_P2[e.code]) return [ctrl2, MAPA_P2[e.code]];
+    const k = (e.key || '').toLowerCase();
+    if (dois && k.startsWith('arrow')) return [null, null];   // setas são do P2
+    return MAPA[k] ? [ctrl1, MAPA[k]] : [null, null];
+  }
+  function soltarTeclas() { for (const c of [ctrl1, ctrl2]) { for (const t in c.tecla) c.tecla[t] = false; c.entrada = null; } }
+  addEventListener('blur', soltarTeclas);
   addEventListener('keydown', e => {
     if (e.target.tagName === 'SELECT') return;
-    const k = e.key.toLowerCase();
-    if (MAPA[k]) { tecla[MAPA[k]] = true; e.preventDefault(); if (p1.demo && LIVRES.includes(p1.anim)) p1.demo = false; }
-    if (e.repeat) return;
-    if (MAPA[k] === 'defesa') p1.tDefesa = jogo.t;   // hora do aperto (bloqueio certo)
-    const golpe = MAPA[k];
-    let acao = ['soco-fraco', 'soco-forte', 'chute-fraco', 'chute-forte'].includes(golpe) ? golpe : null;
-    if (k === 'o') { e.preventDefault(); acao = 'especial'; }
-    if (k === ' ') { e.preventDefault(); acao = 'super'; }
-    if (golpe === 'cima') acao = 'pulo';
-    // não deu agora (ainda no meio de outro golpe ou no ar): guarda o aperto por um instante
-    if (acao && !acaoP1(acao)) entrada = { acao, ate: jogo.t + BUFFER };
-    // pulo e logo depois frente/trás (até ~0,15 s no ar) também vira mortal
-    if ((MAPA[k] === 'dir' || MAPA[k] === 'esq') && p1.anim === 'pular' && !p1.demo &&
-        (p1.fasePulo === 'prep' || (p1.fasePulo === 'ar' && (p1.tAr || 0) < 0.15))) {
-      const mortal = (MAPA[k] === 'dir' ? 1 : -1) === p1.dir ? 'mortal-frente' : 'mortal-tras';
-      if (p1.tem(mortal)) {
-        const fase = p1.fasePulo, y = p1.y, vy = p1.vy, tAr = p1.tAr;
-        p1.set(mortal, true);
-        // já saiu do chão: continua o mesmo voo, só troca a animação e o impulso pro lado
-        if (fase === 'ar') { p1.fasePulo = 'ar'; p1.y = y; p1.vy = vy; p1.tAr = tAr; p1.vx = p1.dir * p1.cfg.salto.vx; }
-      }
+    const k = (e.key || '').toLowerCase();
+    const [c, cmd] = comando(e);
+    if (c) {
+      c.tecla[cmd] = true; e.preventDefault();
+      if (c.p.demo && LIVRES.includes(c.p.anim)) c.p.demo = false;
+      if (!e.repeat) apertou(c, cmd);
     }
+    if (e.repeat) return;
     if (k === 'p') alternar('pausa', bPausa);
     if (k === 'h') alternar('caixas', bCaixas);
     if (k === 'r') reiniciar();
     if (k === '.' && jogo.pausa) for (const p of [p1, p2]) { p.f = (p.f + 1) % p.n; p.t = 0; }
   });
-  addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (MAPA[k]) tecla[MAPA[k]] = false; });
+  addEventListener('keyup', e => { const [c, cmd] = comando(e); if (c) c.tecla[cmd] = false; });
 
-  // ação do P1 (golpe, especial, super ou pulo): faz se puder e diz se fez
+  // apertou um comando (sem contar a tecla segurando)
+  function apertou(c, cmd) {
+    const p = c.p;
+    if (cmd === 'defesa') p.tDefesa = jogo.t;   // hora do aperto (bloqueio certo)
+    const acao = cmd === 'cima' ? 'pulo'
+      : ['soco-fraco', 'soco-forte', 'chute-fraco', 'chute-forte', 'especial', 'super'].includes(cmd) ? cmd : null;
+    // não deu agora (ainda no meio de outro golpe ou no ar): guarda o aperto por um instante
+    if (acao && !acaoDe(c, acao)) c.entrada = { acao, ate: jogo.t + BUFFER };
+    // pulo e logo depois frente/trás (até ~0,15 s no ar) também vira mortal
+    if ((cmd === 'dir' || cmd === 'esq') && p.anim === 'pular' && !p.demo &&
+        (p.fasePulo === 'prep' || (p.fasePulo === 'ar' && (p.tAr || 0) < 0.15))) {
+      const mortal = (cmd === 'dir' ? 1 : -1) === p.dir ? 'mortal-frente' : 'mortal-tras';
+      if (p.tem(mortal)) {
+        const fase = p.fasePulo, y = p.y, vy = p.vy, tAr = p.tAr;
+        p.set(mortal, true);
+        // já saiu do chão: continua o mesmo voo, só troca a animação e o impulso pro lado
+        if (fase === 'ar') { p.fasePulo = 'ar'; p.y = y; p.vy = vy; p.tAr = tAr; p.vx = p.dir * p.cfg.salto.vx; }
+      }
+    }
+  }
+
+  // ação de um jogador (golpe, especial, super ou pulo): faz se puder e diz se fez
   // (true também quando o aperto foi "gasto", ex. sem barra: aí não fica guardado)
   const BUFFER = 0.15;     // quanto tempo um aperto adiantado fica guardado
-  let entrada = null;      // { acao, ate }
-  function acaoP1(acao) {
-    const p = p1;
+  function acaoDe(c, acao) {
+    const p = c.p, tecla = c.tecla;
     if (acao === 'pulo') {
       if (!p.podeAgir()) return false;
       // pulo + frente/trás = mortal (se o personagem tiver o sprite); senão pulo com impulso
@@ -1207,27 +1256,31 @@ window.iniciarJogo = () => {
     return true;
   }
   // aperto guardado: sai assim que o personagem puder
-  function entradaP1() {
-    if (!entrada) return;
-    if (jogo.t > entrada.ate || p1.ko) { entrada = null; return; }
-    if (acaoP1(entrada.acao)) entrada = null;
+  function entradaDe(c) {
+    if (!c.entrada) return;
+    if (jogo.t > c.entrada.ate || c.p.ko) { c.entrada = null; return; }
+    if (acaoDe(c, c.entrada.acao)) c.entrada = null;
   }
 
-  function controlarP1() {
-    entradaP1();
-    if (!p1.livre) {
-      // terminando golpe ou pouso: só corta o fim se o jogador quiser andar/agachar/defender
-      if (!p1.recuperando || !(tecla.defesa || tecla.baixo || tecla.dir || tecla.esq)) return;
+  // jogador humano: andar, agachar e defender pelas teclas seguradas
+  function controlar(c) {
+    const p = c.p, tecla = c.tecla;
+    entradaDe(c);
+    if (!p.livre) {
+      // pousando: só corta o fim se o jogador quiser andar/agachar/defender
+      if (!p.recuperando || !(tecla.defesa || tecla.baixo || tecla.dir || tecla.esq)) return;
     }
     // defesa + baixo = defesa agachada (se o personagem tiver o sprite)
-    if (tecla.defesa) return p1.set(tecla.baixo && p1.tem('defesa-agachado') ? 'defesa-agachado' : 'defesa');
-    if (tecla.baixo) return p1.set('agachar');
+    if (tecla.defesa) return p.set(tecla.baixo && p.tem('defesa-agachado') ? 'defesa-agachado' : 'defesa');
+    if (tecla.baixo) return p.set('agachar');
     const mov = (tecla.dir ? 1 : 0) - (tecla.esq ? 1 : 0);
-    if (mov === 0) return p1.set('parado');
-    p1.set(mov === p1.dir ? 'andar-frente' : 'andar-tras');
+    if (mov === 0) return p.set('parado');
+    p.set(mov === p.dir ? 'andar-frente' : 'andar-tras');
   }
+  const controlarP1 = () => controlar(ctrl1);
 
   function controlarP2() {
+    if (doisJogadores()) return controlar(ctrl2);
     if (iaNivel !== 'off') return controlarIA();
     if (!p2.livre || p2.ko) return;
     p2.set(jogo.defende ? 'defesa' : 'parado');
@@ -1263,7 +1316,7 @@ window.iniciarJogo = () => {
     if (ele.y < -60 && dist < 260 && eu.tem('uppercut') && Math.random() < n.antiAereo) { eu.set('uppercut', true); return; }
     // barra: super de qualquer distância, especial de longe (os dois pegam a tela toda)
     if (eu.barra >= BARRA_MAX && Math.random() < n.especial * 0.6 && eu.usar('super')) return;
-    if (eu.barra >= BARRA_MAX / 2 && dist > 200 && Math.random() < n.especial * 0.5 && eu.usar('especial')) return;
+    if (eu.barra >= BARRA_UMA && dist > 200 && Math.random() < n.especial * 0.5 && eu.usar('especial')) return;
     // oponente soltando golpe perto: defende
     if (ele.cfg.golpe && !ele.cfg.custo && dist < 320 && Math.random() < n.defesa) { segura('defesa', 0.4); return; }
     if (dist > 240) {
@@ -1350,15 +1403,16 @@ window.iniciarJogo = () => {
       g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, 150);
     }
-    // barra de especial: metade = especial, cheia = super
+    // barra de especial: 3 barras — 1 = especial, as 3 cheias = super
     const especial = (x, p, inverter) => {
       const L = 300, y = 66, v = jogo.infinita ? BARRA_MAX : p.barra, w = L * v / BARRA_MAX;
       ctx.fillStyle = '#1b1030'; ctx.fillRect(x, y, L, 14);
-      const cheia = v >= BARRA_MAX, meia = v >= BARRA_MAX / 2;
+      const cheia = v >= BARRA_MAX, meia = v >= BARRA_UMA, nBarras = Math.floor(v / BARRA_UMA);
       const pisca = 0.65 + 0.35 * Math.sin(performance.now() / 90);
       ctx.fillStyle = cheia ? `rgba(220,160,255,${pisca})` : meia ? '#a24bff' : '#5b2a99';
       ctx.fillRect(inverter ? x + L - w : x, y, w, 14);
-      ctx.fillStyle = '#fff'; ctx.fillRect(x + L / 2 - 1, y - 2, 2, 18);      // marca da metade
+      ctx.fillStyle = '#fff';                                                   // divisões entre as barras
+      for (let i = 1; i < BARRA_MAX / BARRA_UMA; i++) ctx.fillRect(x + L * i * BARRA_UMA / BARRA_MAX - 1, y - 2, 2, 18);
       ctx.strokeStyle = '#cfa8ff'; ctx.lineWidth = 2; ctx.strokeRect(x, y, L, 14);
       // ganhou barra no bloqueio certo: contorno azul-claro brilhando
       if (p.barraBrilho > 0) {
@@ -1368,7 +1422,7 @@ window.iniciarJogo = () => {
       }
       ctx.font = 'bold 14px system-ui'; ctx.textAlign = inverter ? 'right' : 'left';
       ctx.fillStyle = cheia ? '#f0d8ff' : meia ? '#c99bff' : '#7a6a90';
-      ctx.fillText(cheia ? 'SUPER PRONTO!' : meia ? 'ESPECIAL' : 'BARRA', inverter ? x + L : x, y + 32);
+      ctx.fillText(cheia ? 'SUPER PRONTO!' : meia ? `ESPECIAL · ${nBarras}/3` : 'BARRA', inverter ? x + L : x, y + 32);
       // acabou de gastar: o pedaço gasto pisca em branco e some, com o aviso de quanto saiu
       if (p.gasto && p.gasto.t > 0) {
         const a = Math.min(1, p.gasto.t / 0.5), wg = L * Math.min(p.gasto.v, BARRA_MAX - v) / BARRA_MAX;
@@ -1376,7 +1430,7 @@ window.iniciarJogo = () => {
         ctx.fillRect(inverter ? x + L - w - wg : x + w, y, wg, 14);
         ctx.fillStyle = `rgba(255,230,140,${a})`; ctx.font = 'bold 16px system-ui';
         ctx.textAlign = inverter ? 'left' : 'right';
-        ctx.fillText(p.gasto.v >= BARRA_MAX ? '−BARRA CHEIA' : '−MEIA BARRA', inverter ? x : x + L, y + 32);
+        ctx.fillText(p.gasto.v >= BARRA_MAX ? '−3 BARRAS' : '−1 BARRA', inverter ? x : x + L, y + 32);
       }
     };
     especial(M, p1, false); especial(W - 300 - M, p2, true);
@@ -1393,7 +1447,8 @@ window.iniciarJogo = () => {
     ctx.textAlign = 'right'; ctx.fillText(`${p2.pers.nome} (P2)`, W - M - 320, 82);
     if (iaNivel !== 'off') {
       ctx.font = 'bold 15px system-ui'; ctx.fillStyle = '#ffb347';
-      ctx.fillText(`IA: ${IA_NIVEIS[iaNivel].nome}`, W - M - 320, 104);
+      ctx.fillText(IA_NIVEIS[iaNivel] ? `IA: ${IA_NIVEIS[iaNivel].nome}`
+        : iaNivel === 'p2-controle' ? '2º JOGADOR (controle)' : '2º JOGADOR (setas + numérico)', W - M - 320, 104);
     }
     ctx.font = '16px ui-monospace, monospace'; ctx.fillStyle = '#bbb';
     ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, M, 128);
@@ -1576,10 +1631,12 @@ window.iniciarJogo = () => {
   // IA do P2: liga/desliga e dificuldade (fica guardada no aparelho)
   const selIA = document.getElementById('selIA');
   selIA.value = iaNivel;
+  p2.controlado = doisJogadores();
   selIA.onchange = () => {
     iaNivel = selIA.value; ia.acao = null; ia.prox = 0;
     try { localStorage.setItem('legado-ia', iaNivel); } catch (_) {}
-    if (iaNivel === 'off' && p2.livre) p2.set('parado');
+    p2.controlado = doisJogadores(); soltarTeclas();
+    if (!IA_NIVEIS[iaNivel] && p2.livre) p2.set('parado');
     selIA.blur();
   };
 
@@ -1749,30 +1806,53 @@ window.iniciarJogo = () => {
   // layout padrão do navegador (Xbox / PlayStation / genéricos em modo X-input):
   // 0 A/✕ chute · 1 B/○ chute forte · 2 X/□ soco · 3 Y/△ soco forte · 4 LB especial · 5 RB defesa
   // 6 LT defesa · 7 RT super · 8 Select reiniciar · 9 Start pausar · 12-15 direcional
-  const BOTOES = { 2: 'j', 3: 'u', 0: 'k', 1: 'i', 4: 'o', 5: 'l', 6: 'l', 7: ' ', 8: 'r', 9: 'p' };
+  const BOTOES = { 2: 'soco-fraco', 3: 'soco-forte', 0: 'chute-fraco', 1: 'chute-forte', 4: 'especial',
+                   5: 'defesa', 6: 'defesa', 7: 'super', 8: 'reiniciar', 9: 'pausa' };
+  // comando → tecla de cada jogador ('k:' = tecla pelo nome, 'c:' = tecla pela posição, como o numérico do P2)
+  const TECLA_P1 = { esq: 'k:a', dir: 'k:d', baixo: 'k:s', cima: 'k:w', 'soco-fraco': 'k:j', 'soco-forte': 'k:u',
+    'chute-fraco': 'k:k', 'chute-forte': 'k:i', defesa: 'k:l', especial: 'k:o', super: 'k: ', reiniciar: 'k:r', pausa: 'k:p' };
+  const TECLA_P2 = { esq: 'c:ArrowLeft', dir: 'c:ArrowRight', baixo: 'c:ArrowDown', cima: 'c:ArrowUp',
+    'soco-fraco': 'c:Numpad4', 'soco-forte': 'c:Numpad5', 'chute-fraco': 'c:Numpad1', 'chute-forte': 'c:Numpad2',
+    defesa: 'c:Numpad0', especial: 'c:Numpad6', super: 'c:Numpad3', reiniciar: 'k:r', pausa: 'k:p' };
+  const evento = (t, desce) => dispatchEvent(new KeyboardEvent(desce ? 'keydown' : 'keyup',
+    t.startsWith('c:') ? { code: t.slice(2), key: '' } : { key: t.slice(2) }));
   let doControle = new Set();
-  function soltarControle() { for (const k of doControle) tecla(k, false); doControle = new Set(); }
-  function lerControles() {
-    requestAnimationFrame(lerControles);
-    const lista = [...(navigator.getGamepads?.() || [])].filter(g => g && g.connected);
-    if (!lista.length) { if (doControle.size) soltarControle(); return; }
-    const aperta = (g, i) => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5);
-    // direções primeiro e o pulo depois: cima + frente juntos já saem como mortal
-    const novas = new Set();
+  function soltarControle() { for (const t of doControle) evento(t, false); doControle = new Set(); }
+  const ligados = () => [...(navigator.getGamepads?.() || [])].filter(g => g && g.connected);
+  // de quem é cada controle: normalmente todos do P1. No modo "2º jogador: controle":
+  // com 1 controle ele é do P2 (o P1 fica no teclado); com 2 ou mais, o 1º é do P1 e o 2º do P2
+  function dividir(lista) {
+    if (window.LEGADO_MODO_P2?.() !== 'p2-controle') return [lista, []];
+    return lista.length >= 2 ? [[lista[0]], [lista[1]]] : [[], lista];
+  }
+  const aperta = (g, i) => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5);
+  // direções primeiro e o pulo depois: cima + frente juntos já saem como mortal
+  function comandos(lista, mapa, novas) {
     for (const g of lista) {
       const ax = g.axes[0] || 0, ay = g.axes[1] || 0;
-      if (aperta(g, 14) || ax < -0.5) novas.add('a');
-      if (aperta(g, 15) || ax > 0.5) novas.add('d');
-      if (aperta(g, 13) || ay > 0.6) novas.add('s');
+      if (aperta(g, 14) || ax < -0.5) novas.add(mapa.esq);
+      if (aperta(g, 15) || ax > 0.5) novas.add(mapa.dir);
+      if (aperta(g, 13) || ay > 0.6) novas.add(mapa.baixo);
     }
-    for (const g of lista) if (aperta(g, 12) || (g.axes[1] || 0) < -0.6) novas.add('w');
-    for (const g of lista) for (const i in BOTOES) if (aperta(g, +i)) novas.add(BOTOES[i]);
-    for (const k of doControle) if (!novas.has(k)) tecla(k, false);
-    for (const k of novas) if (!doControle.has(k)) tecla(k, true);
+    for (const g of lista) if (aperta(g, 12) || (g.axes[1] || 0) < -0.6) novas.add(mapa.cima);
+    for (const g of lista) for (const i in BOTOES) if (aperta(g, +i)) novas.add(mapa[BOTOES[i]]);
+  }
+  function lerControles() {
+    requestAnimationFrame(lerControles);
+    const lista = ligados();
+    if (!lista.length) { if (doControle.size) soltarControle(); return; }
+    const [doP1, doP2] = dividir(lista), novas = new Set();
+    comandos(doP1, TECLA_P1, novas); comandos(doP2, TECLA_P2, novas);
+    for (const t of doControle) if (!novas.has(t)) evento(t, false);
+    for (const t of novas) if (!doControle.has(t)) evento(t, true);
     doControle = novas;
   }
   requestAnimationFrame(lerControles);
-  addEventListener('gamepadconnected', e => mostrarDica('🎮 Controle conectado: ' + (e.gamepad.id.replace(/\s*\(.*$/, '') || 'controle')));
+  addEventListener('gamepadconnected', e => {
+    const [, doP2] = dividir(ligados());
+    const dono = doP2.some(g => g.index === e.gamepad.index) ? 'P2' : 'P1';
+    mostrarDica(`🎮 Controle conectado (${dono}): ` + (e.gamepad.id.replace(/\s*\(.*$/, '') || 'controle'));
+  });
   addEventListener('gamepaddisconnected', () => { soltarControle(); mostrarDica('🎮 Controle desconectado'); });
 })();
 </script>

@@ -116,7 +116,7 @@ window.LEGADO_SPRITES['breno-bala'] = {
                "frames":  1,
                "largura":  464,
                "altura":  143,
-               "ancoraX":  217,
+               "ancoraX":  218,
                "ancoraY":  142
            },
     "levantar":  {
