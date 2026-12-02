@@ -399,6 +399,7 @@ window.iniciarJogo = () => {
     },
     'dedos-magicos': {
       nome: 'DEDOS MÁGICOS', superNome: 'PUNHOS MÁGICOS!', corSuper: '#4fc8ff',
+      tamanho: 1.07,       // ele todo 7% maior (estava baixinho perto dos outros)
       animKo: 'ko',        // nocaute usa a sheet do K.O. (a "queda" é a do knockdown)
       // punhos gigantes do super (voam até o oponente) e as explosões azuis
       efeitos: { punho: 'efeitos/punho.png', punhos: 'efeitos/punhos.png', impacto: 'efeitos/impacto.png', final: 'efeitos/explosao-final.png' },
@@ -1084,8 +1085,9 @@ window.iniciarJogo = () => {
     // que veio fora do eixo (corpo balançando pros lados no andar)
     desloca(f) { const d = this.cfg.desloca; return d ? (d[f] || 0) * ESCALA : 0; }
     tamanho(f) {
-      const t = this.cfg.tamanho;
-      return t == null ? 1 : Array.isArray(t) ? (t[f] ?? t[t.length - 1]) : t;
+      // pers.tamanho: o personagem inteiro um pouco maior/menor (vale pra todas as animações)
+      const t = this.cfg.tamanho, todo = this.pers.tamanho || 1;
+      return todo * (t == null ? 1 : Array.isArray(t) ? (t[f] ?? t[t.length - 1]) : t);
     }
 
     // rastro da bala nos frames de tiro
@@ -1278,7 +1280,8 @@ window.iniciarJogo = () => {
 
   function virar() {
     for (const [a, b] of [[p1, p2], [p2, p1]]) {
-      if (a.livre && a.y === 0) a.dir = b.x >= a.x ? 1 : -1;
+      // vira pro oponente quando está livre ou assim que pousa de um pulo (sem esperar o pouso acabar)
+      if ((a.livre || (a.fasePulo === 'pouso' && !a.demo)) && a.y === 0 && Math.abs(b.x - a.x) > 1) a.dir = b.x >= a.x ? 1 : -1;
     }
     // não deixar um atravessar o outro no chão
     const min = 110;
