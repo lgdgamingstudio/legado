@@ -16,10 +16,10 @@ window.LEGADO_SPRITES['aime'] = {
                      },
     "andar-tras":  {
                        "frames":  10,
-                       "largura":  318,
-                       "altura":  393,
-                       "ancoraX":  147,
-                       "ancoraY":  392
+                       "largura":  337,
+                       "altura":  416,
+                       "ancoraX":  156,
+                       "ancoraY":  415
                    },
     "chute-forte":  {
                         "frames":  6,
