@@ -116,44 +116,116 @@ public static class LegadoSlicer {
   // sheet de fundo branco: (1) contorno esbranquicado por fora da linha escura do boneco e
   // (2) buraquinhos brancos entre os dreads (fundo aparecendo no meio do cabelo)
   public static bool Limpar = false;
+  // buraco fechado da cor exata do fundo vira transparente a partir deste tamanho (px da sheet).
+  // Fundo branco: estampa branca da camiseta e a cruz do colar sao brancas tambem -> pede valor maior
+  public static int BuracoMin = 30;
   static void LimparFundoBranco(int[] o, int W, int H) {
     Func<int, int> sat = p => Math.Max((p >> 16) & 255, Math.Max((p >> 8) & 255, p & 255)) - Math.Min((p >> 16) & 255, Math.Min((p >> 8) & 255, p & 255));
     Func<int, int> lum = p => (((p >> 16) & 255) + ((p >> 8) & 255) + (p & 255)) / 3;
-    Func<int, bool> vazio = i => ((o[i] >> 24) & 255) < 20;
+    Func<int, bool> vazio = i => ((o[i] >> 24) & 255) < 110;   // meio transparente da borda conta como vazio
     Func<int, bool> branco = i => !vazio(i) && sat(o[i]) <= 20 && lum(o[i]) >= 150;
+    // pixel meio transparente quase branco (mistura com o fundo) sai de vez
+    for (int i = 0; i < o.Length; i++) {
+      int a = (o[i] >> 24) & 255;
+      if (a > 0 && a < 110 && lum(o[i]) >= 140 && sat(o[i]) <= 40) o[i] = 0;
+    }
+    // "fora": transparente ligado a borda da imagem (buraco pequeno dentro da roupa nao conta)
+    var fora = new bool[W * H];
+    Action marcarFora = () => {
+      Array.Clear(fora, 0, fora.Length); var q = new List<int>();
+      for (int x = 0; x < W; x++) foreach (int y in new[] { 0, H - 1 }) { int i = y * W + x; if (vazio(i) && !fora[i]) { fora[i] = true; q.Add(i); } }
+      for (int y = 0; y < H; y++) foreach (int x in new[] { 0, W - 1 }) { int i = y * W + x; if (vazio(i) && !fora[i]) { fora[i] = true; q.Add(i); } }
+      for (int k = 0; k < q.Count; k++) {
+        int c = q[k], cx = c % W, cy = c / W;
+        for (int d = 0; d < 4; d++) {
+          int nx = cx + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = cy + (d == 2 ? 1 : d == 3 ? -1 : 0);
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          int j = ny * W + nx; if (!fora[j] && vazio(j)) { fora[j] = true; q.Add(j); }
+        }
+      }
+    };
     // (1) borda: tira pixel cinza-claro/branco encostado no vazio (2 voltas)
     for (int volta = 0; volta < 2; volta++) {
-      var tirar = new List<int>();
+      var tirar = new List<int>(); marcarFora();
       for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
         int i = y * W + x; if (!branco(i)) continue;
         bool encosta = false;
         for (int k = 0; k < 4 && !encosta; k++) {
           int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
-          if (nx < 0 || ny < 0 || nx >= W || ny >= H || vazio(ny * W + nx)) encosta = true;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || fora[ny * W + nx]) encosta = true;
         }
         if (encosta) tirar.Add(i);
+      }
+      foreach (int i in tirar) o[i] = 0;
+    }
+    // cabelo: marrom escuro (vermelho > azul, nao muito claro)
+    Func<int, bool> cabelo = i => {
+      if (vazio(i)) return false; int p = o[i], r = (p >> 16) & 255, b = p & 255;
+      // contorno dos dreads e quase preto: escuro conta sempre; meio-tom so se puxar pro marrom
+      return lum(p) < 70 || (lum(p) < 120 && r - b > 8);
+    };
+    // (1b) pontas do cabelo: pixel claro na borda, encostado em cabelo e sem roupa/pele clara em volta
+    // (mistura do marrom com o branco do fundo) — 3 voltas pra entrar nas frestas entre os dreads
+    for (int volta = 0; volta < 3; volta++) {
+      var tirar = new List<int>(); marcarFora();
+      for (int y = 1; y < H - 1; y++) for (int x = 1; x < W - 1; x++) {
+        int i = y * W + x; if (vazio(i) || lum(o[i]) < 135 || sat(o[i]) > 55) continue;
+        int nVazio = 0, nDentro = 0, nCab = 0, nOpaco = 0;
+        for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) {
+          if (ox == 0 && oy == 0) continue; int j = (y + oy) * W + x + ox;
+          if (vazio(j)) { if (fora[j]) nVazio++; else nDentro++; } else { nOpaco++; if (cabelo(j)) nCab++; }
+        }
+        // fresta de fora: metade cabelo basta; buraco de dentro: quase so cabelo em volta (roupa e colar ficam)
+        if (nOpaco > 0 && ((nVazio > 0 && nCab * 2 >= nOpaco) || (nDentro > 0 && nCab * 4 >= nOpaco * 3))) tirar.Add(i);
+      }
+      foreach (int i in tirar) o[i] = 0;
+    }
+    // perto da camiseta creme (5x5): estampa e colar — nao mexe
+    Func<int, bool> pertoCamiseta = i => {
+      int cx = i % W, cy = i / W;
+      for (int oy = -2; oy <= 2; oy++) for (int ox = -2; ox <= 2; ox++) {
+        int nx = cx + ox, ny = cy + oy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        int p = o[ny * W + nx]; if (((p >> 24) & 255) < 110) continue;
+        int r = (p >> 16) & 255, g = (p >> 8) & 255, bl = p & 255;
+        if (r > 190 && g > 170 && bl > 120 && r - bl > 15 && r - bl < 80) return true;
+      }
+      return false;
+    };
+    // (1c) fresta clara no meio dos dreads (mesmo sem encostar no vazio): pixel claro e neutro
+    // com 5 ou mais dos 8 vizinhos de cabelo vira transparente (3 voltas)
+    for (int volta = 0; volta < 3; volta++) {
+      var tirar = new List<int>();
+      for (int y = 1; y < H - 1; y++) for (int x = 1; x < W - 1; x++) {
+        int i = y * W + x; if (vazio(i) || lum(o[i]) < 140 || sat(o[i]) > 40) continue;
+        int nCab = 0, nVaz = 0;
+        for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) {
+          if (ox == 0 && oy == 0) continue; int j = (y + oy) * W + x + ox;
+          if (vazio(j)) nVaz++; else if (cabelo(j)) nCab++;
+        }
+        if ((nCab >= 5 || (nCab >= 3 && nCab + nVaz >= 6)) && !pertoCamiseta(i)) tirar.Add(i);
       }
       foreach (int i in tirar) o[i] = 0;
     }
     // (2) ilhas brancas pequenas cercadas de cabelo (marrom escuro)
     var vis = new bool[W * H]; var fila = new List<int>();
     for (int s = 0; s < o.Length; s++) {
-      if (vis[s] || !(branco(s) && lum(o[s]) >= 190)) continue;
+      if (vis[s] || vazio(s) || lum(o[s]) < 150 || sat(o[s]) > 40) continue;
       fila.Clear(); fila.Add(s); vis[s] = true;
-      long nl = 0, ns = 0; int nv = 0; bool grande = false;
+      long nl = 0, ns = 0; int nv = 0, nc = 0; bool grande = false;
       for (int k = 0; k < fila.Count; k++) {
         int q = fila[k], x = q % W, y = q / W;
         for (int d = 0; d < 4; d++) {
           int nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = y + (d == 2 ? 1 : d == 3 ? -1 : 0);
           if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
           int ni = ny * W + nx; if (vis[ni]) continue;
-          if (branco(ni) && lum(o[ni]) >= 150) { vis[ni] = true; fila.Add(ni); if (fila.Count > 120) grande = true; }
-          else if (!vazio(ni)) { nl += lum(o[ni]); ns += sat(o[ni]); nv++; }
+          if (!vazio(ni) && lum(o[ni]) >= 150 && sat(o[ni]) <= 40) { vis[ni] = true; fila.Add(ni); if (fila.Count > 120) grande = true; }
+          else if (!vazio(ni)) { nl += lum(o[ni]); ns += sat(o[ni]); nv++; if (cabelo(ni)) nc++; }
         }
         if (grande) break;
       }
       if (grande || nv == 0) continue;
-      if (nl / nv < 105 && ns / nv > 22) foreach (int q in fila) o[q] = 0;
+      // so se quase toda a volta for cabelo (logo preto da camiseta e cruz do colar ficam)
+      if (nc * 10 >= nv * 8 && !pertoCamiseta(s)) foreach (int q in fila) o[q] = 0;
     }
   }
   public static bool Nevoa = false; // fumaca clara (quase cor do fundo) vira semi-transparente
@@ -230,7 +302,7 @@ public static class LegadoSlicer {
           foreach (int ni in new[] { x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1 })
             if (ni >= 0 && !fg[ni] && !reach[ni] && !vb[ni]) { vb[ni] = true; qq[t0++] = ni; }
         }
-        bool fundoDeVerdade = lista.Count >= 400 || (lista.Count >= 30 && soma / lista.Count < 15);
+        bool fundoDeVerdade = lista.Count >= 400 || (lista.Count >= BuracoMin && soma / lista.Count < 15);
         if (!fundoDeVerdade) foreach (int q in lista) fg[q] = true;
       }
     }
@@ -694,6 +766,8 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   [LegadoSlicer]::SemSoltos = $escalas.ContainsKey("soltos-$anim") -and $escalas["soltos-$anim"] -eq 0
   # "tronco-chute-forte-ar=1": ancora no tronco em vez do pe
   [LegadoSlicer]::Tronco = $escalas.ContainsKey("tronco-$anim") -and $escalas["tronco-$anim"] -gt 0
+  # "_buraco=200": buraco fechado branco menor que isso volta pro boneco (estampa, colar)
+  [LegadoSlicer]::BuracoMin = 30; if ($escalas.ContainsKey('_buraco')) { [LegadoSlicer]::BuracoMin = [int]$escalas['_buraco'] }
   # "_limpar=1": limpa contorno branco e buraquinhos no cabelo (fundo branco); "limpar-super=0" desliga numa animacao
   [LegadoSlicer]::Limpar = $escalas.ContainsKey('_limpar') -and $escalas['_limpar'] -gt 0 -and -not ($escalas.ContainsKey("limpar-$anim") -and $escalas["limpar-$anim"] -eq 0)
   # "quadril-parado=1" (ou "_quadril=1" pra todas as que nao tem tronco): ancora no meio do corpo

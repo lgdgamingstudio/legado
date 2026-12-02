@@ -80,3 +80,5 @@ limpar-super-2=0
 limpar-super-3=0
 limpar-super-saida=0
 linha-levantar=1
+# estampa e cruz brancas nao viram buraco
+_buraco=250
