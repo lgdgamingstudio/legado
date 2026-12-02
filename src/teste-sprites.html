@@ -594,6 +594,33 @@ window.iniciarJogo = () => {
     return c;
   }
   // frame pronto pra desenhar (cor do personagem + luz do cenário atual)
+  // limites dos pixels visíveis de cada quadro (medidos uma vez), na unidade do SPRITES (largura/altura).
+  // py0/py1 = altura do que aparece na ponta da frente (último quarto do desenho): o punho, o pé
+  const FOLGA_ACERTO = 12;            // px de tela: encostou "quase" também vale
+  const limitesCache = new Map(), auxLim = document.createElement('canvas');
+  function limitesQuadro(ch, anim, f) {
+    const chave = `${ch}|${anim}|${f}`;
+    if (limitesCache.has(chave)) return limitesCache.get(chave);
+    const img = imgs[ch]?.[anim]?.[f], m = SPRITES[ch]?.[anim];
+    if (!img?.naturalWidth || !m) return null;
+    const w = img.naturalWidth, h = img.naturalHeight;
+    auxLim.width = w; auxLim.height = h;
+    const x = auxLim.getContext('2d', { willReadFrequently: true });
+    x.clearRect(0, 0, w, h); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, w, h).data, cheio = (i, j) => d[(j * w + i) * 4 + 3] > 60;
+    let x0 = w, x1 = -1, y0 = h, y1 = -1;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++)
+      if (cheio(i, j)) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+    if (x1 < 0) { limitesCache.set(chave, null); return null; }
+    const corte = x1 - Math.max(8, (x1 - x0) * 0.25);
+    let py0 = h, py1 = -1;
+    for (let j = y0; j <= y1; j++) for (let i = Math.ceil(corte); i <= x1; i++)
+      if (cheio(i, j)) { if (j < py0) py0 = j; if (j > py1) py1 = j; break; }
+    const sx = m.largura / w, sy = m.altura / h;
+    const L = { x0: x0 * sx, x1: (x1 + 1) * sx, y0: y0 * sy, y1: (y1 + 1) * sy, py0: py0 * sy, py1: (py1 + 1) * sy };
+    limitesCache.set(chave, L);
+    return L;
+  }
   function frameImg(ch, anim, f) {
     const img = imgs[ch][anim]?.[f];
     if (!img || !img.complete || !img.naturalWidth) return null;
@@ -673,6 +700,7 @@ window.iniciarJogo = () => {
       if (anim === 'super') {
         jogo.superDe = this; jogo.tremer = 0.25;
         jogo.mensagem(this.pers.superNome || 'SUPER!', this.pers.corSuper || '#ffd84a');
+        jogo.msgGotico = true;            // nome do super: pequeno, com a fonte gótica
       }
       return true;
     }
@@ -894,11 +922,15 @@ window.iniciarJogo = () => {
     checarGolpe(outro) {
       if (outro.ko) return;
       const cfg = this.cfg;
-      const m = this.meta[this.anim];
-      const alcance = (m.largura - m.ancoraX) * ESCALA;
       const dist = (outro.x - this.x) * this.dir;
       const altura = Math.abs(outro.y - this.y) < (cfg.ar ? 320 : 150);   // golpe aéreo pega quem está no chão
-      const perto = dist > 0 && dist <= alcance + 30 && altura;
+      // acerto pelo desenho: a ponta do golpe (punho, pé) encostou no corpo do outro.
+      // antes era centro com centro, e o soco que encostava no peito não contava
+      const a = this.caixa(), b = outro.caixa();
+      const pertoDele = this.dir > 0 ? b.esq : b.dir;                     // lado do outro virado pra cá
+      const encostou = (a.frente - pertoDele) * this.dir >= -FOLGA_ACERTO;
+      const mesmaAltura = a.pTopo <= b.base + FOLGA_ACERTO && a.pBase >= b.topo - FOLGA_ACERTO;
+      const perto = dist > -40 && encostou && mesmaAltura;
       const g = cfg.golpe;
       if (g && !this.acertou && this.frameDeGolpe(g) && perto) { this.acertou = true; outro.receber(g, this); }
       // golpe de vários acertos: acerta uma vez em cada frame da lista (e em cada repetição)
@@ -989,6 +1021,7 @@ window.iniciarJogo = () => {
         this.ko = true; this.set(this.pers.animKo && this.tem(this.pers.animKo) ? this.pers.animKo : 'queda', true);
         if (queda === 'voa') this.lancar(atacante);
         jogo.mensagem('K.O.!', '#ff5050');
+        contarKO(atacante);
         setTimeout(() => { if (!atacante.ko) { atacante.demo = true; atacante.set('vitoria', true); } }, 900);
       } else if (queda) {
         this.fortesSeguidos = 0;
@@ -1033,13 +1066,7 @@ window.iniciarJogo = () => {
       const emAlvo = this.cfg.emAlvo?.includes(this.f) && this.alvo;
       if (emAlvo && this.f > 0) this.desenharFrame(this.f - 1, this.x, 0);
       const x = emAlvo ? this.alvo.x : this.x;
-      // arco: golpe que sobe um pouco (uppercut) sem virar pulo de verdade
-      let dy = 0;
-      const ac = this.cfg.arco;
-      if (ac && this.f >= ac.de && this.f <= ac.ate) {
-        const p = (this.f - ac.de + Math.min(1, this.t / this.dur(this.f))) / (ac.ate - ac.de + 1);
-        dy = -ac.alt * Math.sin(Math.PI * p);
-      }
+      const dy = this.arcoDy();
       // sombra no chão (diminui quando ele sobe)
       const sombra = CENARIOS[cenarioAtual].sombra;
       if (sombra && !emAlvo) {
@@ -1106,6 +1133,24 @@ window.iniciarJogo = () => {
     // acerta frames que vieram desenhados maiores que o boneco parado
     // ajuste do lugar do desenho por frame (cfg.desloca: px do sprite, + = pra frente): acerta quadro
     // que veio fora do eixo (corpo balançando pros lados no andar)
+    // arco: golpe que sobe um pouco (uppercut) sem virar pulo de verdade
+    arcoDy() {
+      const ac = this.cfg.arco;
+      if (!ac || this.f < ac.de || this.f > ac.ate) return 0;
+      const p = (this.f - ac.de + Math.min(1, this.t / this.dur(this.f))) / (ac.ate - ac.de + 1);
+      return -ac.alt * Math.sin(Math.PI * p);
+    }
+    // caixa do desenho de verdade (só os pixels visíveis do quadro atual), em coordenadas da tela.
+    // frente = ponta do lado pra onde ele olha; pTopo/pBase = altura do que está nessa ponta (soco, pé)
+    caixa() {
+      const m = this.meta[this.anim], L = limitesQuadro(this.ch, this.anim, this.f);
+      const k = this.tamanho(this.f), base = CHAO + this.y + this.arcoDy();
+      if (!m || !L) return { esq: this.x - 60, dir: this.x + 60, topo: base - 280, base, frente: this.x + this.dir * 60, pTopo: base - 280, pBase: base };
+      const X = u => this.x + this.dir * k * (this.desloca(this.f) + (u - m.ancoraX) * ESCALA);
+      const Y = v => base + k * (v - m.ancoraY) * ESCALA;
+      const xa = X(L.x0), xb = X(L.x1);
+      return { esq: Math.min(xa, xb), dir: Math.max(xa, xb), topo: Y(L.y0), base: Y(L.y1), frente: xb, pTopo: Y(L.py0), pBase: Y(L.py1) };
+    }
     desloca(f) { const d = this.cfg.desloca; return d ? (d[f] || 0) * ESCALA : 0; }
     tamanho(f) {
       // pers.tamanho: o personagem inteiro um pouco maior/menor (vale pra todas as animações)
@@ -1158,8 +1203,30 @@ window.iniciarJogo = () => {
     lenta: false, pausa: false, caixas: false, defende: false, infinita: false, tremer: 0, superDe: null,
     projeteis: [], faiscas: [], textos: [], t: 0,   // t = tempo de jogo (pausa e câmera lenta contam)
     msg: '', msgCor: '#fff', msgT: 0,
-    mensagem(t, c) { this.msg = t; this.msgCor = c; this.msgT = 0.9; },
+    mensagem(t, c, dur = 0.9) { this.msg = t; this.msgCor = c; this.msgT = dur; this.msgGotico = false; },
+    round: 1, vitorias: [0, 0], fimRound: null,   // melhor de 3: quem ganhar 2 rounds leva
   };
+
+  // ---------- rounds (as máscaras do HUD) ----------
+  const ROUNDS_VENCER = 2;
+  function contarKO(vencedor) {
+    if (jogo.fimRound) return;
+    const i = vencedor === p1 ? 0 : 1;
+    jogo.vitorias[i]++;
+    jogo.fimRound = { t: 3, campeao: jogo.vitorias[i] >= ROUNDS_VENCER ? vencedor : null };
+  }
+  function passoRound(dt) {
+    const fr = jogo.fimRound; if (!fr) return;
+    fr.t -= dt;
+    if (fr.campeao && !fr.avisou && fr.t < 1.8) { fr.avisou = true; jogo.mensagem(`${fr.campeao.pers.nome} VENCEU!`, '#ffd84a', 1.8); }
+    if (fr.t > 0) return;
+    if (fr.campeao) { reiniciar(); return; }
+    // próximo round: a barra de SWAG continua de um round pro outro
+    const barras = [p1.barra, p2.barra];
+    p1.reset(); p2.reset(); [p1.barra, p2.barra] = barras;
+    jogo.superDe = null; jogo.projeteis = []; jogo.textos = []; jogo.fimRound = null;
+    jogo.round++; jogo.mensagem(`ROUND ${jogo.round}`, '#f3e6c8', 1.2);
+  }
 
   // ---------- entrada ----------
   // P1: WASD (ou setas no modo 1 jogador) + J U K I L O Espaço
@@ -1399,67 +1466,207 @@ window.iniciarJogo = () => {
     for (let x = 0; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CHAO); ctx.stroke(); }
   }
 
+  // ---------- HUD: fonte gótica, máscaras dos rounds, retratos ----------
+  // fonte: letras brancas no fundo preto → vira transparente pelo brilho
+  const FONTE_IMG = carregar('../assets/hud/fonte-gotica.webp');
+  const MASCARAS_IMG = carregar('../assets/hud/mascaras.webp');
+  // letra: [x, y, largura, altura] na imagem da fonte (topo das letras alinhado)
+  const GLIFOS = {
+    A:[44,195,152,170], B:[217,195,143,174], C:[395,195,130,170], D:[542,195,140,173], E:[705,194,126,170],
+    F:[870,194,126,174], G:[1024,194,140,171], H:[1202,195,162,171], I:[1393,195,92,172],
+    J:[45,426,106,170], K:[179,425,164,167], L:[368,425,130,171], M:[516,425,185,167], N:[726,425,137,167],
+    O:[877,425,147,167], P:[1039,425,142,200], Q:[1209,425,143,180], R:[1368,425,143,167],
+    S:[39,656,140,180], T:[203,656,159,179], U:[382,656,150,179], V:[560,658,132,173], W:[726,657,191,175],
+    X:[947,662,164,171], Y:[1142,657,139,209], Z:[1325,657,148,177],
+  };
+  const MASCARA = { tragedia: [45, 292, 549, 710], comedia: [685, 302, 531, 700] };
+  const LOGO_IMG = carregar('../assets/hud/logo-lgd.png');
+  const LOGO_RECORTE = [151, 351, 963, 522];          // onde o símbolo está dentro da imagem
+  // imagem branca em fundo preto → fundo transparente (o brilho vira a opacidade)
+  function semFundoPreto(img) {
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+    for (let i = 0; i < d.length; i += 4) d[i + 3] = Math.min(255, Math.max(d[i], d[i + 1], d[i + 2]) * 2);
+    x.putImageData(im, 0, 0);
+    return c;
+  }
+  let fonteAlfa = null, logoAlfa = null;
+  const fonteGotica = () => fonteAlfa || (FONTE_IMG.naturalWidth ? fonteAlfa = semFundoPreto(FONTE_IMG) : null);
+  const logoLGD = () => logoAlfa || (LOGO_IMG.naturalWidth ? logoAlfa = semFundoPreto(LOGO_IMG) : null);
+  // escreve com a fonte gótica; alt = altura das letras na tela
+  function escreverGotico(txt, x, y, alt, alinhar = 'left') {
+    const f = fonteGotica(); if (!f) return 0;
+    const s = alt / 170, junta = -10 * s, espaco = 55 * s;
+    const letras = [...txt.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()];
+    const larg = letras.reduce((t, l) => t + (GLIFOS[l] ? GLIFOS[l][2] * s + junta : espaco), -junta);
+    let px = alinhar === 'right' ? x - larg : alinhar === 'center' ? x - larg / 2 : x;
+    for (const l of letras) {
+      const g = GLIFOS[l];
+      if (!g) { px += espaco; continue; }
+      ctx.drawImage(f, g[0], g[1], g[2], g[3], Math.round(px), Math.round(y), g[2] * s, g[3] * s);
+      px += g[2] * s + junta;
+    }
+    return larg;
+  }
+  function desenharMascara(tipo, cx, cy, alt) {
+    if (!MASCARAS_IMG.naturalWidth) return;
+    const [sx, sy, sw, sh] = MASCARA[tipo], s = alt / sh;
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';   // reduz sem borrar
+    ctx.drawImage(MASCARAS_IMG, sx, sy, sw, sh, Math.round(cx - sw * s / 2), Math.round(cy - alt / 2), sw * s, alt);
+    ctx.restore();
+  }
+  // retrato: cabeça do lutador (1º quadro parado), recortada uma vez e guardada
+  const retratos = {};
+  function retrato(ch) {
+    if (retratos[ch]) return retratos[ch];
+    const img = imgs[ch]?.parado?.[0]; if (!img?.naturalWidth) return null;
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const a = document.createElement('canvas'); a.width = w; a.height = h;
+    const ax = a.getContext('2d'); ax.drawImage(img, 0, 0);
+    const d = ax.getImageData(0, 0, w, h).data, cheio = (i, j) => d[(j * w + i) * 4 + 3] > 100;
+    let topo = 0, base = h - 1;
+    const linha = j => { for (let i = 0; i < w; i++) if (cheio(i, j)) return true; return false; };
+    while (topo < h - 1 && !linha(topo)) topo++;
+    while (base > topo && !linha(base)) base--;
+    const lado = Math.max(8, Math.round((base - topo) * 0.3));
+    let x0 = w, x1 = 0;
+    for (let j = topo; j < Math.min(h, topo + lado * 0.8); j++)
+      for (let i = 0; i < w; i++) if (cheio(i, j)) { x0 = Math.min(x0, i); x1 = Math.max(x1, i); }
+    const c = document.createElement('canvas'); c.width = c.height = 96;
+    const cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
+    cx.drawImage(img, (x0 + x1) / 2 - lado / 2, topo - lado * 0.06, lado, lado, 0, 0, 96, 96);
+    return retratos[ch] = c;
+  }
+
   function hud() {
     // cenário claro (céu de dia): faixa escura atrás das barras pra ler o HUD
     if (CENARIOS[cenarioAtual].imagem) {
-      const g = ctx.createLinearGradient(0, 0, 0, 150);
-      g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, 150);
+      const g = ctx.createLinearGradient(0, 0, 0, 180);
+      g.addColorStop(0, 'rgba(0,0,0,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, 180);
     }
-    // barra de especial: 3 barras — 1 = especial, as 3 cheias = super
-    const especial = (x, p, inverter) => {
-      const L = 300, y = 66, v = jogo.infinita ? BARRA_MAX : p.barra, w = L * v / BARRA_MAX;
-      ctx.fillStyle = '#1b1030'; ctx.fillRect(x, y, L, 14);
-      const cheia = v >= BARRA_MAX, meia = v >= BARRA_UMA, nBarras = Math.floor(v / BARRA_UMA);
-      const pisca = 0.65 + 0.35 * Math.sin(performance.now() / 90);
-      ctx.fillStyle = cheia ? `rgba(220,160,255,${pisca})` : meia ? '#a24bff' : '#5b2a99';
-      ctx.fillRect(inverter ? x + L - w : x, y, w, 14);
-      ctx.fillStyle = '#fff';                                                   // divisões entre as barras
-      for (let i = 1; i < BARRA_MAX / BARRA_UMA; i++) ctx.fillRect(x + L * i * BARRA_UMA / BARRA_MAX - 1, y - 2, 2, 18);
-      ctx.strokeStyle = '#cfa8ff'; ctx.lineWidth = 2; ctx.strokeRect(x, y, L, 14);
-      // ganhou barra no bloqueio certo: contorno azul-claro brilhando
+    const TOPO = 18, RET = 84;                         // retrato 84×84 nos cantos
+    const yBarra = TOPO + RET + 10, altBarra = 30;
+    const meio = W / 2, folga = 118;                    // espaço do brasão no meio
+    const CORES = [
+      { vida: ['#b44cf0', '#7d2fc6'], perdida: '#3c1450', swag: '#ffd84a', fundoRet: '#16384a' },
+      { vida: ['#b44cf0', '#7d2fc6'], perdida: '#3c1450', swag: '#ffd84a', fundoRet: '#3e1a3e' },
+    ];
+    const lado = (p, i) => {
+      const dir = i === 0, cor = CORES[i];
+      const xRet = dir ? M : W - M - RET;
+      // retrato
+      ctx.fillStyle = cor.fundoRet; ctx.fillRect(xRet, TOPO, RET, RET);
+      const r = retrato(p.ch);
+      if (r) {
+        ctx.save(); ctx.imageSmoothingEnabled = false;
+        if (dir) ctx.drawImage(r, xRet, TOPO, RET, RET);
+        else { ctx.translate(xRet + RET, TOPO); ctx.scale(-1, 1); ctx.drawImage(r, 0, 0, RET, RET); }
+        ctx.restore();
+      }
+      ctx.strokeStyle = '#f3e6c8'; ctx.lineWidth = 3; ctx.strokeRect(xRet, TOPO, RET, RET);
+      // nome com a fonte gótica, ao lado do retrato
+      const xNome = dir ? M + RET + 14 : W - M - RET - 14;
+      escreverGotico(p.pers.nome, xNome, TOPO + RET - 40, 38, dir ? 'left' : 'right');
+      // barra de vida: vai do canto até o brasão; a parte de dentro é cortada na diagonal
+      const x0 = M, x1 = meio - folga, L = x1 - x0;
+      const xa = dir ? x0 : W - x1;
+      const forma = (larg) => {
+        ctx.beginPath();
+        if (dir) { ctx.moveTo(xa, yBarra); ctx.lineTo(xa + larg, yBarra); ctx.lineTo(xa + larg - altBarra * 0.6, yBarra + altBarra); ctx.lineTo(xa, yBarra + altBarra); }
+        else { const xb = xa + L; ctx.moveTo(xb, yBarra); ctx.lineTo(xb - larg, yBarra); ctx.lineTo(xb - larg + altBarra * 0.6, yBarra + altBarra); ctx.lineTo(xb, yBarra + altBarra); }
+        ctx.closePath();
+      };
+      ctx.fillStyle = cor.perdida; forma(L); ctx.fill();
+      // vida que acabou de sair: fica clara um instante e escorre até a vida atual
+      p.hpVisto = p.hpVisto == null || p.hpVisto < p.hp ? p.hp : Math.max(p.hp, p.hpVisto - 40 * (1 / 60));
+      if (p.hpVisto > p.hp) { ctx.fillStyle = 'rgba(255,240,250,.55)'; forma(L * p.hpVisto / 100); ctx.fill(); }
+      if (p.hp > 0) {
+        const g = ctx.createLinearGradient(0, yBarra, 0, yBarra + altBarra);
+        g.addColorStop(0, cor.vida[0]); g.addColorStop(0.55, cor.vida[0]); g.addColorStop(0.56, cor.vida[1]); g.addColorStop(1, cor.vida[1]);
+        ctx.fillStyle = g; forma(L * p.hp / 100); ctx.fill();
+        if (p.hp <= 25) { ctx.fillStyle = `rgba(255,255,255,${0.18 + 0.18 * Math.sin(performance.now() / 110)})`; forma(L * p.hp / 100); ctx.fill(); }
+      }
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.lineJoin = 'miter'; forma(L); ctx.stroke();   // contorno preto
+      // SWAG (barra de especial): 3 barras — 1 = especial, as 3 cheias = super
+      const v = jogo.infinita ? BARRA_MAX : p.barra, n = BARRA_MAX / BARRA_UMA;
+      const ySwag = yBarra + altBarra + 10, altSeg = 13, wSeg = 46, gap = 6;
+      const wTexto = escreverGotico('SWAG', dir ? M : W - M, ySwag - 4, 22, dir ? 'left' : 'right') || 64;
+      const xs = dir ? M + wTexto + 12 : W - M - wTexto - 12;
+      const cheia = v >= BARRA_MAX, pisca = 0.65 + 0.35 * Math.sin(performance.now() / 90);
+      for (let k = 0; k < n; k++) {
+        const sx = dir ? xs + k * (wSeg + gap) : xs - (k + 1) * wSeg - k * gap;
+        const enche = Math.max(0, Math.min(1, (v - k * BARRA_UMA) / BARRA_UMA));
+        ctx.fillStyle = '#252433'; ctx.fillRect(sx, ySwag, wSeg, altSeg);
+        if (enche > 0) {
+          ctx.fillStyle = enche < 1 ? cor.swag + '88' : cor.swag;
+          if (cheia) ctx.globalAlpha = pisca;
+          const we = wSeg * enche;
+          ctx.fillRect(dir ? sx : sx + wSeg - we, ySwag, we, altSeg);
+          ctx.globalAlpha = 1;
+        }
+        ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(sx, ySwag, wSeg, altSeg);   // contorno preto
+      }
+      const fimSwag = dir ? xs + n * (wSeg + gap) - gap : xs - n * (wSeg + gap) + gap;
+      // ganhou barra no bloqueio certo: brilho azul-claro em volta
       if (p.barraBrilho > 0) {
-        ctx.save(); ctx.shadowColor = '#6ff2ff'; ctx.shadowBlur = 18;
-        ctx.strokeStyle = `rgba(111,242,255,${Math.min(1, p.barraBrilho * 2)})`; ctx.lineWidth = 4;
-        ctx.strokeRect(x - 2, y - 2, L + 4, 18); ctx.restore();
+        ctx.save(); ctx.shadowColor = '#6ff2ff'; ctx.shadowBlur = 16;
+        ctx.strokeStyle = `rgba(111,242,255,${Math.min(1, p.barraBrilho * 2)})`; ctx.lineWidth = 3;
+        ctx.strokeRect(Math.min(xs, fimSwag) - 3, ySwag - 3, Math.abs(fimSwag - xs) + 6, altSeg + 6); ctx.restore();
       }
-      ctx.font = 'bold 14px system-ui'; ctx.textAlign = inverter ? 'right' : 'left';
-      ctx.fillStyle = cheia ? '#f0d8ff' : meia ? '#c99bff' : '#7a6a90';
-      ctx.fillText(cheia ? 'SUPER PRONTO!' : meia ? `ESPECIAL · ${nBarras}/3` : 'BARRA', inverter ? x + L : x, y + 32);
-      // acabou de gastar: o pedaço gasto pisca em branco e some, com o aviso de quanto saiu
+      // avisos pequenos com a fonte gótica: gastou (especial/super) ou super pronto
+      const xInfo = dir ? fimSwag + 12 : fimSwag - 12, alinha = dir ? 'left' : 'right';
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
       if (p.gasto && p.gasto.t > 0) {
-        const a = Math.min(1, p.gasto.t / 0.5), wg = L * Math.min(p.gasto.v, BARRA_MAX - v) / BARRA_MAX;
-        ctx.fillStyle = `rgba(255,255,255,${0.75 * a})`;
-        ctx.fillRect(inverter ? x + L - w - wg : x + w, y, wg, 14);
-        ctx.fillStyle = `rgba(255,230,140,${a})`; ctx.font = 'bold 16px system-ui';
-        ctx.textAlign = inverter ? 'left' : 'right';
-        ctx.fillText(p.gasto.v >= BARRA_MAX ? '−3 BARRAS' : '−1 BARRA', inverter ? x : x + L, y + 32);
+        ctx.globalAlpha = Math.min(1, p.gasto.t / 0.5);
+        escreverGotico(p.gasto.v >= BARRA_MAX ? 'SUPER' : 'ESPECIAL', xInfo, ySwag - 2, 16, alinha);
+      } else if (cheia) {
+        ctx.globalAlpha = pisca; escreverGotico('SUPER PRONTO', xInfo, ySwag - 2, 16, alinha);
       }
+      ctx.restore();
+      return ySwag + altSeg;
     };
-    especial(M, p1, false); especial(W - 300 - M, p2, true);
-    const barra = (x, hp, inverter) => {
-      ctx.fillStyle = '#400'; ctx.fillRect(x, 30, 500, 28);
-      ctx.fillStyle = hp > 30 ? '#ffd84a' : '#ff5050';
-      const w = 500 * hp / 100;
-      ctx.fillRect(inverter ? x + 500 - w : x, 30, w, 28);
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(x, 30, 500, 28);
-    };
-    barra(M, p1.hp, false); barra(W - 500 - M, p2.hp, true);
-    ctx.font = 'bold 22px system-ui'; ctx.fillStyle = '#fff';
-    ctx.textAlign = 'left';  ctx.fillText(`${p1.pers.nome} (P1)`, M + 320, 82);
-    ctx.textAlign = 'right'; ctx.fillText(`${p2.pers.nome} (P2)`, W - M - 320, 82);
-    if (iaNivel !== 'off') {
-      ctx.font = 'bold 15px system-ui'; ctx.fillStyle = '#ffb347';
-      ctx.fillText(IA_NIVEIS[iaNivel] ? `IA: ${IA_NIVEIS[iaNivel].nome}`
-        : iaNivel === 'p2-controle' ? '2º JOGADOR (controle)' : '2º JOGADOR (setas + numérico)', W - M - 320, 104);
+    lado(p1, 0); const yFim = lado(p2, 1);
+    // brasão do meio: ROUND, LGD e as máscaras (comédia = round ganho, tragédia apagada = falta ganhar)
+    // meio sem placa: ROUND, logo LGD e as máscaras direto sobre o cenário
+    ctx.font = 'bold 14px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#f3e6c8';
+    ctx.fillText(`ROUND ${jogo.round}`, meio, yBarra - 66);
+    // símbolo LGD (imagem): a base encosta na placa
+    const logo = logoLGD();
+    if (logo) {
+      const [lx, ly, lw, lh] = LOGO_RECORTE, altL = 74, larL = lw * altL / lh;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowOffsetY = 3; ctx.shadowBlur = 4;
+      ctx.drawImage(logo, lx, ly, lw, lh, meio - larL / 2, yBarra + 16 - altL, larL, altL);
+      ctx.restore();
     }
-    ctx.font = '16px ui-monospace, monospace'; ctx.fillStyle = '#bbb';
-    ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, M, 128);
-    ctx.textAlign = 'right'; ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - M, 128);
+    // rounds: tragédia = round que falta ganhar, comédia = round ganho (o 1º fica colado no VS)
+    const yM = yBarra + altBarra + 19, altM = 32;
+    for (let i = 0; i < ROUNDS_VENCER; i++) {
+      const dx = 34 + i * 30;
+      desenharMascara(jogo.vitorias[0] > i ? 'comedia' : 'tragedia', meio - dx, yM, altM);
+      desenharMascara(jogo.vitorias[1] > i ? 'comedia' : 'tragedia', meio + dx, yM, altM);
+    }
+    ctx.font = 'bold 12px ui-monospace, monospace'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)';
+    ctx.strokeText('VS', meio, yM + 4); ctx.fillStyle = '#f3e6c8'; ctx.fillText('VS', meio, yM + 4);
+    if (iaNivel !== 'off') {
+      ctx.font = 'bold 13px system-ui'; ctx.fillStyle = '#ffb347'; ctx.textAlign = 'right';
+      ctx.fillText(IA_NIVEIS[iaNivel] ? `IA: ${IA_NIVEIS[iaNivel].nome}`
+        : iaNivel === 'p2-controle' ? '2º JOGADOR (controle)' : '2º JOGADOR (setas + numérico)', W - M, yFim + 22);
+    }
+    ctx.font = '14px ui-monospace, monospace'; ctx.fillStyle = '#bbb';
+    ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, M, yFim + 22);
+    ctx.textAlign = 'right'; if (iaNivel === 'off') ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - M, yFim + 22);
     ctx.textAlign = 'center';
     const st = [jogo.pausa && 'PAUSADO', jogo.lenta && 'CÂMERA LENTA'].filter(Boolean).join(' · ');
-    if (st) { ctx.fillStyle = '#a46bff'; ctx.font = 'bold 20px system-ui'; ctx.fillText(st, W / 2, 50); }
-    if (jogo.msgT > 0) {
+    if (st) { ctx.fillStyle = '#a46bff'; ctx.font = 'bold 20px system-ui'; ctx.fillText(st, W / 2, 210); }
+    if (jogo.msgT > 0 && jogo.msgGotico) {
+      // nome do super: pequeno, fonte gótica, com sombra preta pra ler no céu claro
+      ctx.save(); ctx.globalAlpha = Math.min(1, jogo.msgT * 2);
+      ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+      escreverGotico(jogo.msg.replace(/[^\p{L} ]/gu, ''), W / 2, 220, 30, 'center');
+      ctx.restore();
+    } else if (jogo.msgT > 0) {
       ctx.globalAlpha = Math.min(1, jogo.msgT * 2);
       ctx.fillStyle = jogo.msgCor; ctx.font = 'bold 64px system-ui';
       // contorno escuro: dá pra ler em cima do céu claro do cenário
@@ -1481,7 +1688,13 @@ window.iniciarJogo = () => {
       pr.t += dt;
       if (pr.fase === 'voo') {
         pr.x += pr.dir * pr.cfg.vel * dt;
-        const chegou = !pr.alvo.ko ? (pr.alvo.x - pr.x) * pr.dir <= 40 : pr.x < -200 || pr.x > W + 200;
+        // chegou = a ponta da rajada encostou no desenho do alvo (antes: só no meio do corpo)
+        let chegou;
+        if (!pr.alvo.ko && !pr.cfg.surge) {
+          const b = pr.alvo.caixa(), im = pr.img;
+          const ponta = pr.x + pr.dir * (im?.naturalWidth ? im.naturalWidth * pr.cfg.escala * (pr.cfg.centro ? 0.5 : 0.2) : 0);
+          chegou = (pr.dir > 0 ? b.esq - ponta : ponta - b.dir) <= FOLGA_ACERTO || (pr.alvo.x - pr.x) * pr.dir <= 40;
+        } else chegou = !pr.alvo.ko ? (pr.alvo.x - pr.x) * pr.dir <= 40 : pr.x < -200 || pr.x > W + 200;   // punhos do Dedos: como antes
         if (chegou) {
           pr.fase = 'explosao'; pr.t = 0; pr.ex = pr.alvo.x;
           if (!pr.alvo.ko) pr.alvo.receber({ dano: pr.cfg.dano, forte: pr.cfg.forte ?? true, multi: pr.cfg.multi, projetil: true }, pr.dono);
@@ -1542,6 +1755,7 @@ window.iniciarJogo = () => {
       virar();
       moverProjeteis(dt);
       for (const p of [p1, p2]) if (p.gasto) p.gasto.t -= dt;
+      passoRound(dt);
       jogo.msgT -= dt; jogo.tremer = Math.max(0, jogo.tremer - dt);
       jogo.t += dt;
       for (const fa of jogo.faiscas) fa.t += dt;
@@ -1622,7 +1836,10 @@ window.iniciarJogo = () => {
   const bLenta = document.getElementById('bLenta'), bPausa = document.getElementById('bPausa');
   const bCaixas = document.getElementById('bCaixas'), bDefende = document.getElementById('bDefende');
   function alternar(chave, botao) { jogo[chave] = !jogo[chave]; botao.classList.toggle('on', jogo[chave]); }
-  function reiniciar() { p1.reset(); p2.reset(); jogo.msgT = 0; jogo.superDe = null; jogo.projeteis = []; jogo.textos = []; }
+  function reiniciar() {
+    p1.reset(); p2.reset(); jogo.msgT = 0; jogo.superDe = null; jogo.projeteis = []; jogo.textos = [];
+    jogo.round = 1; jogo.vitorias = [0, 0]; jogo.fimRound = null;
+  }
   const bInfinita = document.getElementById('bInfinita');
   bInfinita.onclick = () => alternar('infinita', bInfinita);
   bLenta.onclick = () => alternar('lenta', bLenta);
@@ -1659,6 +1876,11 @@ window.iniciarJogo = () => {
     if (faltando.length) console.warn('Imagens que não carregaram:', faltando);
     prepararLuz();
     requestAnimationFrame(quadro);
+    // mede o contorno de todos os quadros aos poucos (sem travar a luta)
+    const fila = [];
+    for (const ch of NOMES) for (const anim of Object.keys(imgs[ch])) imgs[ch][anim].forEach((_, f) => fila.push([ch, anim, f]));
+    const medir = () => { const ate = performance.now() + 6; while (fila.length && performance.now() < ate) limitesQuadro(...fila.shift()); if (fila.length) setTimeout(medir, 16); };
+    setTimeout(medir, 300);
   });
 };
 </script>
