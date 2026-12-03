@@ -138,6 +138,7 @@
   <kbd>A</kbd><kbd>D</kbd> andar · <kbd>W</kbd> pular · <kbd>S</kbd> agachar · <kbd>L</kbd> defesa · <kbd>S</kbd>+<kbd>L</kbd> defesa agachada ·
   <kbd>J</kbd> soco fraco · <kbd>U</kbd> soco forte · <kbd>K</kbd> chute fraco · <kbd>I</kbd> chute forte<br>
   <kbd>W</kbd>+frente/trás mortal · golpe no meio do pulo = golpe aéreo · <kbd>S</kbd>+<kbd>U</kbd> uppercut · <kbd>S</kbd>+<kbd>I</kbd> rasteira<br>
+  2× frente arrancada · 2× trás pulinho pra trás · golpe que acerta emenda no forte, no especial ou no super<br>
   <kbd>O</kbd> especial (1 barra) · <kbd>Espaço</kbd> super (3 barras) — a barra enche batendo, apanhando e defendendo<br>
   <b>Bloqueio certo:</b> aperte <kbd>L</kbd> bem na hora que o golpe chega — é o único jeito de defender especial e super (segurar não adianta)<br>
   <kbd>P</kbd> pausar · <kbd>.</kbd> próximo frame (pausado) · <kbd>H</kbd> caixas/âncora · <kbd>R</kbd> reiniciar · <kbd>F</kbd> tela cheia (<kbd>Esc</kbd> sai)<br>
@@ -217,7 +218,10 @@ window.iniciarJogo = () => {
   let ARENA = { esq: 80, dir: W - 80 };   // até onde os lutadores podem ir
   let M = 40;                             // margem do HUD (desvia do entalhe da câmera)
   const ESCALA = 0.75;              // sprites têm ~400px de altura → ~300px na tela
-  const GRAVIDADE = 2600, PULO_VY = -1150;
+  // pulo mais alto e mais curto (~0,7 s no ar, ~260 px de altura): menos "flutuante"
+  const GRAVIDADE = 4300, PULO_VY = -1500;
+  const GRAVIDADE_LANCADO = 2600;   // arremesso do uppercut continua no arco antigo
+  const MORTAL_VX = 1.25;           // mortal mais rápido pro lado (o voo ficou mais curto, a distância continua parecida)
   const VEL_FRENTE = 260, VEL_TRAS = 200;
 
   // tempo de cada frame (ms). número = igual para todos; lista = por frame
@@ -532,7 +536,7 @@ window.iniciarJogo = () => {
                      repetir: { de: 1, ate: 3, vezes: 9 },
                      aura: { de: 0, ate: 4, cor: '255,120,30', tam: 24 },
                      laser: { de: 0, ate: 3, x: 165, y: 285, cada: 0.12, dano: 1, grossura: 26, forteEm: 1, fogo: true,
-                              final: { frame: 4, dano: 9, efeito: 'boom', ms: 110, escala: 1.6, noChao: true, solido: true } } },
+                              final: { frame: 4, dano: 9, efeito: 'boom', ms: 150, escala: 1.9, noChao: true, solido: true } } },
         'super-saida': { ms: [160, 150, 150, 220, 150, 130, 160] },
       },
     },
@@ -569,7 +573,13 @@ window.iniciarJogo = () => {
     'soco-fraco':  ['soco-forte', 'chute-forte', 'uppercut', 'rasteira'],
     'chute-fraco': ['soco-forte', 'chute-forte', 'uppercut', 'rasteira'],
   };
+  // golpes normais no chão: se acertaram (ou foram defendidos) emendam no especial/super,
+  // e o último quadro (braço/perna voltando) já libera pra andar, defender ou golpear
+  const GOLPES_CHAO = ['soco-fraco', 'soco-forte', 'chute-fraco', 'chute-forte', 'uppercut', 'rasteira'];
   const POUSO_MIN = 0.07;   // o pouso aparece pelo menos esse tempo antes de poder agir
+  const POUSO_RAPIDO = 0.6; // quadros do pouso tocam mais rápido (prendia 0,1 a 0,2 s)
+  // corrida rápida: 2 toques pra frente = arrancada, 2 pra trás = pulinho pra trás
+  const DASH = { janela: 0.22, frente: { vel: 1300, t: 0.22 }, tras: { vel: 1000, t: 0.22, alt: 45 } };
   const DEFESAS = ['defesa', 'defesa-agachado'];
   // chance de golpe forte derrubar (ver Lutador.decideQueda)
   const QUEDA = { forte: 0.25, rasteira: 0.65, uppercutVoa: 0.4, seguido: 0.25, vidaBaixa: 0.15 };
@@ -738,7 +748,7 @@ window.iniciarJogo = () => {
       this.hp = 100; this.ko = false; this.demo = false; this.empurrao = 0;
       this.barra = 0; this.flash = 0; this.anim = null;
       this.tDefesa = -9; this.guardaAte = 0;     // bloqueio certo: quando apertou defesa por último
-      this.lancado = null; this.fortesSeguidos = 0; this.tUltimoForte = -9;
+      this.lancado = null; this.fortesSeguidos = 0; this.tUltimoForte = -9; this.dash = null;
       this.set('parado', true);
     }
     tem(a) { return !!this.meta[a]; }
@@ -747,6 +757,8 @@ window.iniciarJogo = () => {
     set(anim, forcar = false) {
       if (!this.tem(anim)) anim = anim === 'ko' ? 'queda' : 'parado';
       if (!forcar && this.anim === anim) return;
+      // corrida cortada por outra ação: volta pro chão do pulinho pra trás
+      if (this.dash && !anim.startsWith('andar')) { if (this.y < 0 && !this.lancado) this.y = 0; this.dash = null; }
       this.anim = anim; this.f = 0; this.t = 0; this.rep = 0;
       this.acertou = false; this.acertos = new Set();
       this.disparou = false; this.esperaProj = false;
@@ -761,6 +773,21 @@ window.iniciarJogo = () => {
       const vy = this.vy;
       this.set(a, true); this.fasePulo = 'ar'; this.vy = vy; this.usouAr = true;
       return true;
+    }
+    // corrida rápida: arrancada pra frente ou pulinho pra trás (usa o andar como animação)
+    correr(lado) {
+      const d = DASH[lado];
+      this.dash = { lado, v: d.vel, t: 0, dur: d.t, alt: d.alt || 0 };
+      this.set(lado === 'frente' ? 'andar-frente' : 'andar-tras', true);
+    }
+    passoDash(dt) {
+      const d = this.dash; if (!d) return;
+      // só continua enquanto está livre (golpe, defesa, dano ou pulo cortam a corrida)
+      if (!this.livre || !this.anim.startsWith('andar') || this.ko) { this.dash = null; if (this.y < 0 && !this.cfg.salto && !this.lancado) this.y = 0; return; }
+      d.t += dt; const p = Math.min(1, d.t / d.dur);
+      this.x += this.dir * (d.lado === 'frente' ? 1 : -1) * d.v * (1 - p * 0.6) * dt;
+      if (d.alt) this.y = -Math.sin(p * Math.PI) * d.alt;     // pulinho pra trás
+      if (p >= 1) { this.dash = null; this.y = 0; }
     }
     ganhar(v) { this.barra = Math.min(BARRA_MAX, this.barra + v); }
     // tenta soltar especial/super gastando barra
@@ -791,11 +818,19 @@ window.iniciarJogo = () => {
     // pousando do pulo (depois do 1º instante do pouso): pode agir, mas se o jogador não
     // fizer nada a animação termina normalmente. Golpes no chão terminam sempre inteiros.
     get recuperando() {
-      return !this.demo && !this.ko && this.fasePulo === 'pouso' && (this.tPouso || 0) >= POUSO_MIN;
+      if (this.demo || this.ko) return false;
+      if (this.fasePulo === 'pouso') return (this.tPouso || 0) >= POUSO_MIN;
+      // fim do golpe no chão: o último quadro já é livre
+      return GOLPES_CHAO.includes(this.anim) && this.y === 0 && !this.lancado && this.f >= this.n - 1;
     }
     podeAgir() { return this.livre || this.recuperando; }
-    // emendar: o golpe fraco atual já acertou e o próximo é um golpe forte
-    podeEmendar(prox) { return !this.demo && this.acertou && !!EMENDA[this.anim]?.includes(prox); }
+    // emendar: o golpe atual já acertou (ou foi defendido) e o próximo pode sair dele
+    // (fraco → forte; qualquer golpe normal no chão → especial ou super)
+    podeEmendar(prox) {
+      if (this.demo || !this.acertou) return false;
+      if (prox === 'especial' || prox === 'super') return GOLPES_CHAO.includes(this.anim);
+      return !!EMENDA[this.anim]?.includes(prox);
+    }
 
     fim() {
       const prox = this.cfg.prox;
@@ -819,12 +854,13 @@ window.iniciarJogo = () => {
 
       // arremessado (uppercut): voa num arco pra trás até tocar o chão
       if (this.lancado) {
-        this.x += this.lancado.vx * dt; this.y += this.vy * dt; this.vy += GRAVIDADE * dt;
+        this.x += this.lancado.vx * dt; this.y += this.vy * dt; this.vy += GRAVIDADE_LANCADO * dt;
         if (this.y >= 0) { this.y = 0; this.vy = 0; this.lancado = null; jogo.tremer = Math.max(jogo.tremer, 0.12); }
       }
       if (this.cfg.salto || this.cfg.ar) this.passoAr(dt);
       else {
-        if (LIVRES.includes(this.anim) && this.anim.startsWith('andar') && !this.demo) {
+        if (this.dash) this.passoDash(dt);
+        else if (LIVRES.includes(this.anim) && this.anim.startsWith('andar') && !this.demo) {
           const v = this.anim === 'andar-frente' ? VEL_FRENTE : -VEL_TRAS;
           this.x += this.dir * v * dt;
         }
@@ -985,10 +1021,8 @@ window.iniciarJogo = () => {
         this.explodiu = true;
         const ex = outro.ko || !naFrente ? (this.dir > 0 ? Math.min(W - 60, this.x + 600) : Math.max(60, this.x - 600)) : outro.x;
         // noChao: explosão de chão (base reta) apoiada no chão, não no ar; solido: cores normais (sem somar luz)
-        const imB = [].concat(efeitos[this.ch][fi.efeito])[0];
-        const ey = fi.noChao && imB?.naturalHeight ? CHAO - imB.naturalHeight * fi.escala / 2 : undefined;
-        jogo.projeteis.push({ dono: this, alvo: outro, dir: this.dir, fase: 'explosao', t: 0, ex, ey,
-                              explosao: efeitos[this.ch][fi.efeito], cfg: { escalaExplosao: fi.escala, msExplosao: fi.ms, solido: fi.solido } });
+        jogo.projeteis.push({ dono: this, alvo: outro, dir: this.dir, fase: 'explosao', t: 0, ex,
+                              explosao: efeitos[this.ch][fi.efeito], cfg: { escalaExplosao: fi.escala, msExplosao: fi.ms, solido: fi.solido, noChao: fi.noChao } });
         if (!outro.ko && naFrente) outro.receber({ dano: fi.dano, forte: true, projetil: true }, this);
         jogo.tremer = 0.5;
       }
@@ -1092,7 +1126,7 @@ window.iniciarJogo = () => {
         this.f = 0; this.t += dt * 1000;
         if (this.t >= 70) {
           this.fasePulo = 'ar'; this.vy = PULO_VY; this.t = 0; this.tAr = 0;
-          if (s.vx != null) this.vx = this.dir * s.vx;      // mortal: o impulso vem da animação
+          if (s.vx != null) this.vx = this.dir * s.vx * MORTAL_VX;      // mortal: o impulso vem da animação
         }
         return;
       }
@@ -1117,7 +1151,7 @@ window.iniciarJogo = () => {
       // pouso: toca o resto dos frames e volta pra base
       this.tPouso = (this.tPouso || 0) + dt;
       this.t += dt * 1000;
-      if (this.t >= this.dur(this.f)) {
+      if (this.t >= this.dur(this.f) * POUSO_RAPIDO) {
         this.t = 0;
         if (this.f < n - 1) this.f++;
         else { this.demo = false; this.set('parado'); }
@@ -1508,6 +1542,14 @@ window.iniciarJogo = () => {
   function apertou(c, cmd) {
     const p = c.p;
     if (cmd === 'defesa') p.tDefesa = jogo.t;   // hora do aperto (bloqueio certo)
+    // dois toques rápidos pro mesmo lado: arrancada (frente) ou pulinho pra trás
+    if (cmd === 'dir' || cmd === 'esq') {
+      const lado = cmd === 'dir' ? 1 : -1, ult = c.ultimoToque;
+      c.ultimoToque = { lado, t: jogo.t };
+      if (ult && ult.lado === lado && jogo.t - ult.t <= DASH.janela && p.podeAgir() && p.y === 0 && !p.dash && !c.tecla.baixo) {
+        p.correr(lado === p.dir ? 'frente' : 'tras'); c.ultimoToque = null;
+      }
+    }
     const acao = cmd === 'cima' ? 'pulo'
       : ['soco-fraco', 'soco-forte', 'chute-fraco', 'chute-forte', 'especial', 'super'].includes(cmd) ? cmd : null;
     // não deu agora (ainda no meio de outro golpe ou no ar): guarda o aperto por um instante
@@ -1520,7 +1562,7 @@ window.iniciarJogo = () => {
         const fase = p.fasePulo, y = p.y, vy = p.vy, tAr = p.tAr;
         p.set(mortal, true);
         // já saiu do chão: continua o mesmo voo, só troca a animação e o impulso pro lado
-        if (fase === 'ar') { p.fasePulo = 'ar'; p.y = y; p.vy = vy; p.tAr = tAr; p.vx = p.dir * p.cfg.salto.vx; }
+        if (fase === 'ar') { p.fasePulo = 'ar'; p.y = y; p.vy = vy; p.tAr = tAr; p.vx = p.dir * p.cfg.salto.vx * MORTAL_VX; }
       }
     }
   }
@@ -1536,7 +1578,7 @@ window.iniciarJogo = () => {
       const mov = (tecla.dir ? 1 : 0) - (tecla.esq ? 1 : 0);
       const mortal = mov === 0 ? null : mov === p.dir ? 'mortal-frente' : 'mortal-tras';
       if (mortal && p.tem(mortal)) p.set(mortal, true);
-      else { p.vx = mov * VEL_FRENTE; p.set('pular', true); }
+      else { p.vx = mov * VEL_FRENTE * MORTAL_VX; p.set('pular', true); }
       return true;
     }
     if (acao === 'especial' || acao === 'super') {
@@ -1566,6 +1608,7 @@ window.iniciarJogo = () => {
   function controlar(c) {
     const p = c.p, tecla = c.tecla;
     entradaDe(c);
+    if (p.dash && p.livre && !tecla.defesa) return;     // correndo: segue a arrancada até o fim (golpe e defesa cortam)
     if (!p.livre) {
       // pousando: só corta o fim se o jogador quiser andar/agachar/defender
       if (!p.recuperando || !(tecla.defesa || tecla.baixo || tecla.dir || tecla.esq)) return;
@@ -1972,7 +2015,9 @@ window.iniciarJogo = () => {
         const s = pr.cfg.escalaExplosao, p = pr.t / (n * ms);
         ctx.save(); ctx.globalAlpha = p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25;
         if (!pr.cfg.solido) ctx.globalCompositeOperation = 'lighter';
-        ctx.translate(pr.ex, pr.ey ?? CHAO - 170); ctx.scale(pr.dir * s, s);
+        // noChao: cada quadro apoiado no chão pela própria altura (a base reta da explosão fica no chão)
+        const yc = pr.cfg.noChao ? CHAO - im.naturalHeight * s / 2 : pr.ey ?? CHAO - 170;
+        ctx.translate(pr.ex, yc); ctx.scale(pr.dir * s, s);
         ctx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2);
         ctx.restore();
       } else {

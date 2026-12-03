@@ -1,0 +1,66 @@
+﻿{
+    "empilhar":  false,
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    25,
+                                    130,
+                                    290,
+                                    470
+                                ],
+                      "arquivo":  "../sheets-originais/agachar.jpg",
+                      "escala":  1
+                  },
+                  {
+                      "corte":  [
+                                    312,
+                                    130,
+                                    200,
+                                    470
+                                ],
+                      "arquivo":  "../sheets-originais/agachar.jpg",
+                      "escala":  1
+                  },
+                  {
+                      "corte":  [
+                                    515,
+                                    130,
+                                    203,
+                                    470
+                                ],
+                      "arquivo":  "../sheets-originais/agachar.jpg",
+                      "escala":  1.04
+                  },
+                  {
+                      "corte":  [
+                                    718,
+                                    130,
+                                    200,
+                                    470
+                                ],
+                      "arquivo":  "../sheets-originais/agachar.jpg",
+                      "escala":  1.1
+                  },
+                  {
+                      "corte":  [
+                                    918,
+                                    130,
+                                    205,
+                                    470
+                                ],
+                      "arquivo":  "../sheets-originais/agachar.jpg",
+                      "escala":  1.13
+                  },
+                  {
+                      "corte":  [
+                                    1125,
+                                    130,
+                                    225,
+                                    470
+                                ],
+                      "arquivo":  "../sheets-originais/agachar.jpg",
+                      "escala":  1.14
+                  }
+              ],
+    "saida":  "../../frames/agachar/_sheet.png"
+}

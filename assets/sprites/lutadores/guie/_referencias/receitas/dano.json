@@ -1,0 +1,112 @@
+﻿{
+    "empilhar":  false,
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    15,
+                                    135,
+                                    283,
+                                    485
+                                ],
+                      "arquivo":  "../sheets-originais/hit react.jpg",
+                      "apagar":  [
+                                     [
+                                         274,
+                                         150,
+                                         30,
+                                         260
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    272,
+                                    135,
+                                    250,
+                                    485
+                                ],
+                      "arquivo":  "../sheets-originais/hit react.jpg",
+                      "apagar":  [
+                                     [
+                                         272,
+                                         540,
+                                         26,
+                                         75
+                                     ],
+                                     [
+                                         516,
+                                         150,
+                                         8,
+                                         70
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    516,
+                                    135,
+                                    245,
+                                    485
+                                ],
+                      "arquivo":  "../sheets-originais/hit react.jpg",
+                      "apagar":  [
+                                     [
+                                         516,
+                                         295,
+                                         8,
+                                         45
+                                     ],
+                                     [
+                                         709,
+                                         500,
+                                         52,
+                                         115
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    709,
+                                    135,
+                                    224,
+                                    485
+                                ],
+                      "arquivo":  "../sheets-originais/hit react.jpg",
+                      "apagar":  [
+                                     [
+                                         709,
+                                         255,
+                                         50,
+                                         60
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    933,
+                                    135,
+                                    209,
+                                    485
+                                ],
+                      "arquivo":  "../sheets-originais/hit react.jpg",
+                      "apagar":  [
+                                     [
+                                         1139,
+                                         540,
+                                         4,
+                                         75
+                                     ]
+                                 ]
+                  },
+                  {
+                      "corte":  [
+                                    1143,
+                                    135,
+                                    217,
+                                    485
+                                ],
+                      "arquivo":  "../sheets-originais/hit react.jpg"
+                  }
+              ],
+    "saida":  "../../frames/dano/_sheet.png"
+}

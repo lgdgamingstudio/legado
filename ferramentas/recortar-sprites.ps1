@@ -89,6 +89,7 @@ public static class LegadoSlicer {
   public static int BuracoTol = 15; // "_buracotol=40": buraco fechado mais longe da cor do fundo ainda conta como fundo (JPG serrilhado)
   public static bool BuracoCabelo = true; // "semcabelo-X=1": nao devolve buraco cercado de cabelo nessa animacao (bolsao de fundo entre cabelo e braco)
   public static int CabeloDens = 25; // "_cabelodens=25": % de cabelo em volta pra contar como bolo de cabelo
+  public static int CabeloBorda = 0; // "_cabeloborda=4": vao entre cachos ate N px do fundo de fora nao e enchido (contorno cacheado)
   public static int CabeloTol = 0; // "_cabelotol=12": cabelo preto cresce na cabeca por pixels um pouco mais claros que o fundo
   public static int Fechar = 0; // "_fechar=3": fecha furinhos de fundo dentro do contorno
   public static bool SemModoPreto = false; // "_preto=0": fundo preto sem efeitos vai pelo corte normal (por pedaco)
@@ -454,13 +455,14 @@ public static class LegadoSlicer {
         if (L0 > 0 && lR[i] == L0 && U0 == L0 && lD[i] == L0 && dL[i] + dR[i] <= r && dU[i] + dD[i] <= r && cimaBaixo && lados) { fg[i] = true; continue; }
         // cabeca: vao entre fios soltos com cabelo nos 4 lados (perto) vira cabelo
         { int Dq = lD[i];
-          if (Dq > 0 && lL[i] != 0 && lR[i] != 0 && U0 != 0 && dL[i] + dR[i] <= 30 && dU[i] + dD[i] <= 30
+          // (pontinho solto em cima = ruido do JPG no fundo preto: so fecha vao curto, senao vira bloco reto)
+          if (Dq > 0 && lL[i] != 0 && lR[i] != 0 && U0 != 0 && dL[i] + dR[i] <= 30 && dU[i] + dD[i] <= (U0 == -1 ? 8 : 30)
               && cabelo(i - dL[i]) && cabelo(i + dR[i]) && cabelo(i - dU[i] * w) && cabelo(i + dD[i] * w)
               && i / w <= topo[Dq] + (base0[Dq] - topo[Dq]) * 0.22) { fg[i] = true; continue; } }
         // (a faixa preta pode separar o topo do cabelo do resto: o de cima pode ser outro pedaco)
         int D0 = lD[i];
         // na cabeca: vao na vertical com cabelo em cima e embaixo (faixa preta atravessando o cabelo)
-        if (U0 != 0 && D0 > 0 && dU[i] + dD[i] <= r && lL[i] != 0 && lR[i] != 0 && dL[i] + dR[i] <= r && cabelo(i - dU[i] * w) && cabelo(i + dD[i] * w) && (U0 == -1 || U0 == D0 || tam[U0] * 4 < tam[D0])) {
+        if (U0 != 0 && D0 > 0 && dU[i] + dD[i] <= r && lL[i] != 0 && lR[i] != 0 && dL[i] + dR[i] <= r && cabelo(i - dU[i] * w) && cabelo(i + dD[i] * w) && ((U0 == -1 && dU[i] + dD[i] <= 8) || U0 == D0 || (U0 > 0 && tam[U0] * 4 < tam[D0]))) {
           int y = i / w; if (y > topo[D0] + (base0[D0] - topo[D0]) * 0.22) continue;
           fg[i] = true;
         }
@@ -497,9 +499,26 @@ public static class LegadoSlicer {
         hm = core;
         var s1 = integral(hm); var nd = new int[w * h];
         for (int i = 0; i < w * h; i++) nd[i] = caixa(s1, i % w, i / w) > 0 ? 0 : 1;   // fora da dilatacao
-        var s2 = integral(nd);
+        var s2 = integral(nd); var add = new bool[w * h];
         for (int i = 0; i < w * h; i++) { int x = i % w, y = i / w;   // perto da borda da imagem nao fecha (vazava ate a borda)
-          if (band[i] && !fg[i] && x >= RC && y >= RC && x < w - RC && y < h - RC && caixa(s2, x, y) == 0) fg[i] = true; }
+          if (band[i] && !fg[i] && x >= RC && y >= RC && x < w - RC && y < h - RC && caixa(s2, x, y) == 0) { fg[i] = true; add[i] = true; } }
+        // borda de fora do cabelo: o fechamento tambem enchia o vao entre os cachos do contorno (cabelo
+        // ficava liso/aparado). O que foi enchido a ate CabeloBorda px do fundo de fora volta a ser fundo;
+        // so o miolo (buraco de dentro) continua cabelo
+        if (CabeloBorda > 0) {
+          var dist = new int[w * h]; var fq2 = new int[w * h]; int qh = 0, qt = 0;
+          for (int i = 0; i < w * h; i++) dist[i] = -1;
+          for (int x = 0; x < w; x++) foreach (int i in new[] { x, (h - 1) * w + x }) if (!fg[i] && dist[i] < 0) { dist[i] = 0; fq2[qt++] = i; }
+          for (int y = 0; y < h; y++) foreach (int i in new[] { y * w, y * w + w - 1 }) if (!fg[i] && dist[i] < 0) { dist[i] = 0; fq2[qt++] = i; }
+          while (qh < qt) { int q = fq2[qh++]; int x = q % w, y = q / w;   // fundo de fora (ligado a borda da imagem)
+            foreach (int ni in new[] { x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1 })
+              if (ni >= 0 && !fg[ni] && dist[ni] < 0) { dist[ni] = 0; fq2[qt++] = ni; } }
+          qh = 0;
+          while (qh < qt) { int q = fq2[qh++]; if (dist[q] >= CabeloBorda) continue; int x = q % w, y = q / w;
+            foreach (int ni in new[] { x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1 })
+              if (ni >= 0 && add[ni] && dist[ni] < 0) { dist[ni] = dist[q] + 1; fq2[qt++] = ni; } }
+          for (int i = 0; i < w * h; i++) if (add[i] && dist[i] > 0) { fg[i] = false; cabecaMask[i] = false; }
+        }
       }    }
     // sombra do chao (cinza neutro, mais escuro que o fundo). So e tirada na faixa de baixo de
     // cada boneco (depois dos componentes): assim o cinza da roupa nao e comido junto
@@ -1020,6 +1039,8 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   if ($escalas.ContainsKey("cabelodens-$anim")) { [LegadoSlicer]::CabeloDens = [int]$escalas["cabelodens-$anim"] }
   [LegadoSlicer]::CabeloTol = 0; if ($escalas.ContainsKey('_cabelotol')) { [LegadoSlicer]::CabeloTol = [int]$escalas['_cabelotol'] }
   if ($escalas.ContainsKey("cabelotol-$anim")) { [LegadoSlicer]::CabeloTol = [int]$escalas["cabelotol-$anim"] }
+  [LegadoSlicer]::CabeloBorda = 0; if ($escalas.ContainsKey('_cabeloborda')) { [LegadoSlicer]::CabeloBorda = [int]$escalas['_cabeloborda'] }
+  if ($escalas.ContainsKey("cabeloborda-$anim")) { [LegadoSlicer]::CabeloBorda = [int]$escalas["cabeloborda-$anim"] }
   [LegadoSlicer]::Fechar = 0; if ($escalas.ContainsKey('_fechar')) { [LegadoSlicer]::Fechar = [int]$escalas['_fechar'] }
   if ($escalas.ContainsKey("fechar-$anim")) { [LegadoSlicer]::Fechar = [int]$escalas["fechar-$anim"] }
   [LegadoSlicer]::Grade = $escalas.ContainsKey("grade-$anim") -and $escalas["grade-$anim"] -gt 0

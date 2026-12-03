@@ -23,7 +23,7 @@ window.LEGADO_SPRITES['guie'] = {
                    },
     "chute-forte":  {
                         "frames":  5,
-                        "largura":  263,
+                        "largura":  350,
                         "altura":  444,
                         "ancoraX":  131,
                         "ancoraY":  443
@@ -72,14 +72,14 @@ window.LEGADO_SPRITES['guie'] = {
                         },
     "derrota":  {
                     "frames":  6,
-                    "largura":  477,
+                    "largura":  430,
                     "altura":  384,
-                    "ancoraX":  250,
+                    "ancoraX":  231,
                     "ancoraY":  383
                 },
     "especial":  {
                      "frames":  4,
-                     "largura":  450,
+                     "largura":  478,
                      "altura":  406,
                      "ancoraX":  211,
                      "ancoraY":  405
@@ -100,9 +100,9 @@ window.LEGADO_SPRITES['guie'] = {
                    },
     "ko":  {
                "frames":  1,
-               "largura":  528,
+               "largura":  489,
                "altura":  152,
-               "ancoraX":  239,
+               "ancoraX":  217,
                "ancoraY":  151
            },
     "levantar":  {
@@ -114,16 +114,16 @@ window.LEGADO_SPRITES['guie'] = {
                  },
     "mortal-frente":  {
                           "frames":  7,
-                          "largura":  272,
+                          "largura":  271,
                           "altura":  502,
-                          "ancoraX":  147,
+                          "ancoraX":  145,
                           "ancoraY":  501
                       },
     "mortal-tras":  {
                         "frames":  7,
-                        "largura":  272,
+                        "largura":  271,
                         "altura":  502,
-                        "ancoraX":  147,
+                        "ancoraX":  145,
                         "ancoraY":  501
                     },
     "parado":  {
@@ -137,12 +137,12 @@ window.LEGADO_SPRITES['guie'] = {
                   "frames":  6,
                   "largura":  232,
                   "altura":  522,
-                  "ancoraX":  126,
+                  "ancoraX":  125,
                   "ancoraY":  521
               },
     "queda":  {
                   "frames":  8,
-                  "largura":  383,
+                  "largura":  377,
                   "altura":  411,
                   "ancoraX":  186,
                   "ancoraY":  410

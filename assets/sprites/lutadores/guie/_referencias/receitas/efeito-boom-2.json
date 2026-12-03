@@ -3,13 +3,14 @@
     "pecas":  [
                   {
                       "corte":  [
-                                    940,
-                                    450,
-                                    175,
-                                    140
+                                    938,
+                                    438,
+                                    184,
+                                    146
                                 ],
                       "arquivo":  "../sheets-originais/super especial parte 3 raios e particulas de fogo.jpg"
                   }
               ],
-    "saida":  "../../efeitos/boom-2.png"
+    "saida":  "../../efeitos/boom-2.png",
+    "borda":  0
 }

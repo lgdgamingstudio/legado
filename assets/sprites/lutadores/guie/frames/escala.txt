@@ -72,3 +72,6 @@ cabelodens-especial=10
 cabelodens-especial-3=10
 
 _cabelodens=10
+
+# contorno cacheado: vao entre cachos perto do fundo de fora nao vira cabelo
+_cabeloborda=4
