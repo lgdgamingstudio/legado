@@ -10,7 +10,7 @@ param([int]$Porta = 8080, [switch]$Abrir)
 $raiz = Split-Path $PSScriptRoot -Parent
 $tipos = @{
   '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.json' = 'application/json'
-  '.css' = 'text/css'; '.png' = 'image/png'; '.jpg' = 'image/jpeg'; '.svg' = 'image/svg+xml'
+  '.css' = 'text/css'; '.png' = 'image/png'; '.jpg' = 'image/jpeg'; '.svg' = 'image/svg+xml'; '.webp' = 'image/webp'
   '.mp3' = 'audio/mpeg'; '.ogg' = 'audio/ogg'; '.wav' = 'audio/wav'; '.txt' = 'text/plain; charset=utf-8'
 }
 
@@ -35,8 +35,17 @@ try {
     $res = $c.Response
     try {
       $rel = [Uri]::UnescapeDataString($c.Request.Url.AbsolutePath).TrimStart('/')
-      if ($rel -eq '' -or $rel.EndsWith('/')) { $rel += 'index.html' }
       if ($rel -match '\.\.') { $res.StatusCode = 403; continue }
+      # conversor de sprites (ferramentas/converter-webp.html): grava o .webp feito pelo navegador.
+      # So aceita .webp dentro de assets/ e so de quem esta nesta maquina
+      if ($c.Request.HttpMethod -eq 'POST' -and $rel.StartsWith('__salvar/')) {
+        $alvo = $rel.Substring(9)
+        if (-not $c.Request.IsLocal -or -not $alvo.StartsWith('assets/') -or -not $alvo.EndsWith('.webp')) { $res.StatusCode = 403; continue }
+        $dest = '\\?\' + $raiz + '\' + ($alvo -replace '/', '\')
+        $ms = New-Object IO.MemoryStream; $c.Request.InputStream.CopyTo($ms)
+        [IO.File]::WriteAllBytes($dest, $ms.ToArray()); $res.StatusCode = 204; continue
+      }
+      if ($rel -eq '' -or $rel.EndsWith('/')) { $rel += 'index.html' }
       # prefixo \\?\ permite caminhos com mais de 260 caracteres
       $arq = '\\?\' + $raiz + '\' + ($rel -replace '/', '\')
       if ([IO.File]::Exists($arq)) {

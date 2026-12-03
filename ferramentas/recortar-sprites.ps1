@@ -1034,6 +1034,8 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   $sheet = Get-ChildItem $_.FullName -File | Where-Object { $_.BaseName -eq "_sheet" } | Select-Object -First 1
   if (-not $sheet) { return }
   Get-ChildItem $_.FullName -Filter "$Personagem`_$anim`_*.png" | Remove-Item -Confirm:$false
+  # .webp velho (ferramentas/converter-webp.html) sai junto: o jogo usa o .png ate converter de novo
+  Get-ChildItem $_.FullName -Filter "$Personagem`_$anim`_*.webp" | Remove-Item -Confirm:$false
   $esc = 1.0; if ($escalas.ContainsKey($anim)) { $esc = $escalas[$anim] }
   $prefix = Join-Path $_.FullName "$Personagem`_$anim"
   [LegadoSlicer]::Esperado = 0; if ($escalas.ContainsKey("n-$anim")) { [LegadoSlicer]::Esperado = [int]$escalas["n-$anim"] }

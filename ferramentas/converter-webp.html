@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>LEGADO - converter sprites pra WebP</title>
+<style>
+  body { margin: 0; padding: 20px 28px; background: #111; color: #eee; font: 16px system-ui, sans-serif; }
+  h1 { color: #c79bff; font-size: 24px; margin: 0 0 8px; }
+  button { font: inherit; padding: 8px 18px; margin-right: 8px; background: #3b2463; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  #log { margin-top: 14px; font: 14px ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+  .ok { color: #7f7; } .erro { color: #f77; }
+</style>
+</head>
+<body>
+<h1>Converter sprites pra WebP</h1>
+<p>Faz um .webp (bem menor) ao lado de cada quadro .png dos lutadores. O jogo usa o .webp e,
+  se ele não existir, cai no .png. Rode de novo depois de recortar um personagem
+  (o recortador apaga os .webp velhos da animação refeita).<br>
+  Precisa abrir pelo servidor local (<code>ferramentas\servidor.ps1</code>):
+  <code>http://localhost:8080/ferramentas/converter-webp.html</code>.
+  <code>?ch=guie</code> converte só um personagem.</p>
+<button id="bFaltando">Converter os que faltam</button>
+<button id="bTodos">Converter todos de novo</button>
+<div id="log"></div>
+<script>
+const QUALIDADE = 0.9;
+const PERSONAGENS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie'];
+const log = document.getElementById('log');
+const escrever = (t, cls) => { const s = document.createElement('div'); s.textContent = t; if (cls) s.className = cls; log.prepend(s); };
+const carregarJs = ch => new Promise(ok => {
+  const s = document.createElement('script');
+  s.src = `../assets/sprites/lutadores/${ch}/frames/${ch}.js?t=${Date.now()}`;
+  s.onload = s.onerror = ok; document.head.appendChild(s);
+});
+async function existe(url) { try { return (await fetch(url, { method: 'HEAD', cache: 'no-store' })).ok; } catch (_) { return false; } }
+async function converter(todos) {
+  log.textContent = '';
+  const so = new URLSearchParams(location.search).get('ch');
+  const lista = so ? [so] : PERSONAGENS;
+  let feitos = 0, pulados = 0, erros = 0, antes = 0, depois = 0;
+  for (const ch of lista) {
+    await carregarJs(ch);
+    const meta = (window.LEGADO_SPRITES || {})[ch];
+    if (!meta) { escrever(`${ch}: sem sprites`, 'erro'); continue; }
+    for (const anim of Object.keys(meta)) {
+      for (let i = 1; i <= meta[anim].frames; i++) {
+        const rel = `assets/sprites/lutadores/${ch}/frames/${anim}/${ch}_${anim}_${String(i).padStart(2, '0')}`;
+        if (!todos && await existe(`../${rel}.webp`)) { pulados++; continue; }
+        try {
+          const png = await (await fetch(`../${rel}.png`, { cache: 'no-store' })).blob();
+          const bmp = await createImageBitmap(png);
+          const c = new OffscreenCanvas(bmp.width, bmp.height);
+          c.getContext('2d').drawImage(bmp, 0, 0);
+          const webp = await c.convertToBlob({ type: 'image/webp', quality: QUALIDADE });
+          if (webp.type !== 'image/webp') throw new Error('este navegador não gera WebP (use o Chrome/Edge)');
+          const r = await fetch(`/__salvar/${rel}.webp`, { method: 'POST', body: webp });
+          if (!r.ok) throw new Error('servidor recusou (' + r.status + ')');
+          feitos++; antes += png.size; depois += webp.size;
+          if (feitos % 20 === 0) escrever(`${feitos} convertidos… (${ch} ${anim})`);
+        } catch (e) { erros++; escrever(`erro em ${rel}: ${e.message}`, 'erro'); }
+      }
+    }
+    escrever(`${ch}: pronto`, 'ok');
+  }
+  const mb = b => (b / 1048576).toFixed(1) + ' MB';
+  escrever(`FIM: ${feitos} convertidos (${mb(antes)} em PNG → ${mb(depois)} em WebP), ${pulados} já existiam, ${erros} erros`, erros ? 'erro' : 'ok');
+}
+document.getElementById('bFaltando').onclick = () => converter(false);
+document.getElementById('bTodos').onclick = () => converter(true);
+</script>
+</body>
+</html>

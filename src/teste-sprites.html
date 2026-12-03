@@ -616,36 +616,48 @@ window.iniciarJogo = () => {
   };
   let cenarioAtual = 'caponga';
 
-  // ---------- carregar imagens de todos os personagens ----------
+  // ---------- carregar imagens (sob demanda: só os lutadores escolhidos) ----------
+  // antes baixava os ~1000 quadros de todos os personagens (~120 MB) antes de começar.
+  // Agora: os dois da luta + o cenário primeiro; os outros vêm depois, em segundo plano.
+  // Quadros em WebP (~6x menores); se o .webp não existir ainda, usa o .png.
   const imgs = {};          // imagem original de cada frame
   const imgsLuz = {};       // frame já com a luz do cenário (tela auxiliar), por cenário
   const efeitos = {};       // imagens soltas dos especiais (rajada, explosão)
   const faltando = [];
-  const cargas = [];
-  function carregar(nome) {
+  const progresso = { total: 0, prontas: 0 };   // pra tela de carregando
+  function carregar(nome, cargas, webp = false) {
     const img = new Image();
+    progresso.total++;
     cargas.push(new Promise(ok => {
-      img.onload = ok;
-      img.onerror = () => { faltando.push(nome); ok(); };
+      img.onload = () => { progresso.prontas++; ok(); };
+      img.onerror = () => {
+        // sem o .webp (sprite recortado de novo e ainda não convertido): tenta o .png
+        if (webp && img.src.includes('.webp')) { img.src = window.comVersao(nome); return; }
+        faltando.push(nome); progresso.prontas++; ok();
+      };
     }));
-    img.src = window.comVersao(nome);
+    img.src = window.comVersao(webp ? nome.replace(/\.png$/, '.webp') : nome);
     return img;
   }
-  for (const ch of NOMES) {
-    imgs[ch] = {};
+  const cargaPersonagem = {};   // promessa de cada personagem (baixa uma vez só)
+  function carregarPersonagem(ch) {
+    if (cargaPersonagem[ch]) return cargaPersonagem[ch];
+    const cargas = [], quadros = {}, efs = {};
     const base = `../assets/sprites/lutadores/${ch}/frames/`;
-    for (const anim of Object.keys(SPRITES[ch])) {
-      imgs[ch][anim] = [];
+    for (const anim of Object.keys(SPRITES[ch] || {})) {
+      quadros[anim] = [];
       for (let i = 1; i <= SPRITES[ch][anim].frames; i++)
-        imgs[ch][anim].push(carregar(`${base}${anim}/${ch}_${anim}_${String(i).padStart(2, '0')}.png`));
+        quadros[anim].push(carregar(`${base}${anim}/${ch}_${anim}_${String(i).padStart(2, '0')}.png`, cargas, true));
     }
-    efeitos[ch] = {};
     // efeito = uma imagem, ou uma lista (animação quadro a quadro, ex.: explosão)
     for (const [k, arq] of Object.entries(PERSONAGENS[ch].efeitos || {}))
-      efeitos[ch][k] = Array.isArray(arq) ? arq.map(a => carregar(`../assets/sprites/lutadores/${ch}/${a}`))
-                                          : carregar(`../assets/sprites/lutadores/${ch}/${arq}`);
+      efs[k] = Array.isArray(arq) ? arq.map(a => carregar(`../assets/sprites/lutadores/${ch}/${a}`, cargas))
+                                  : carregar(`../assets/sprites/lutadores/${ch}/${arq}`, cargas);
+    imgs[ch] = quadros; efeitos[ch] = efs;
+    return (cargaPersonagem[ch] = Promise.all(cargas).then(() => { medirContornos(ch); return ch; }));
   }
-  for (const c of Object.values(CENARIOS)) if (c.img) c.imagem = carregar(c.img);
+  const cargaCenarios = [];
+  for (const c of Object.values(CENARIOS)) if (c.img) c.imagem = carregar(c.img, cargaCenarios);
 
   // aplica a luz do cenário nos pixels do sprite (uma vez por frame; fica guardado)
   // ajustes em ordem: primeiro a cor do personagem, depois a luz do cenário
@@ -710,7 +722,7 @@ window.iniciarJogo = () => {
     return L;
   }
   function frameImg(ch, anim, f) {
-    const img = imgs[ch][anim]?.[f];
+    const img = imgs[ch]?.[anim]?.[f];
     if (!img || !img.complete || !img.naturalWidth) return null;
     const ajustes = [PERSONAGENS[ch].cor, CENARIOS[cenarioAtual].luz].filter(Boolean);
     if (!ajustes.length) return img;
@@ -1467,7 +1479,7 @@ window.iniciarJogo = () => {
     lenta: false, pausa: false, caixas: false, defende: false, infinita: false, tremer: 0, superDe: null,
     projeteis: [], faiscas: [], textos: [], t: 0,   // t = tempo de jogo (pausa e câmera lenta contam)
     msg: '', msgCor: '#fff', msgT: 0,
-    mensagem(t, c, dur = 0.9) { this.msg = t; this.msgCor = c; this.msgT = dur; },
+    mensagem(t, c, dur = 0.9, grande = false) { this.msg = t; this.msgCor = c; this.msgT = dur; this.msgGrande = grande; },
     round: 1, vitorias: [0, 0], fimRound: null,   // melhor de 3: quem ganhar 2 rounds leva
   };
 
@@ -1477,12 +1489,15 @@ window.iniciarJogo = () => {
     if (jogo.fimRound) return;
     const i = vencedor === p1 ? 0 : 1;
     jogo.vitorias[i]++;
-    jogo.fimRound = { t: 3, campeao: jogo.vitorias[i] >= ROUNDS_VENCER ? vencedor : null };
+    // perfect: venceu o round sem perder nada de vida → GOAT
+    jogo.fimRound = { t: 3, campeao: jogo.vitorias[i] >= ROUNDS_VENCER ? vencedor : null, goat: vencedor.hp >= 100 };
   }
   function passoRound(dt) {
     const fr = jogo.fimRound; if (!fr) return;
     fr.t -= dt;
-    if (fr.campeao && !fr.avisou && fr.t < 1.8) { fr.avisou = true; jogo.mensagem(`${fr.campeao.pers.nome} VENCEU!`, '#ffd84a', 1.8); }
+    if (fr.goat && !fr.avisouGoat && fr.t < 2.4) { fr.avisouGoat = true; jogo.mensagem('GOAT', '#ffd84a', fr.campeao ? 1.2 : 1.9, true); }
+    const tVenceu = fr.goat ? 1.15 : 1.8;   // no GOAT, o VENCEU! vem depois
+    if (fr.campeao && !fr.avisou && fr.t < tVenceu) { fr.avisou = true; jogo.mensagem(`${fr.campeao.pers.nome} VENCEU!`, '#ffd84a', tVenceu); }
     if (fr.t > 0) return;
     if (fr.campeao) { reiniciar(); return; }
     // próximo round: a barra de SWAG continua de um round pro outro
@@ -1743,8 +1758,8 @@ window.iniciarJogo = () => {
 
   // ---------- HUD: fonte gótica, máscaras dos rounds, retratos ----------
   // fonte: letras brancas no fundo preto → vira transparente pelo brilho
-  const FONTE_IMG = carregar('../assets/hud/fonte-gotica.webp');
-  const MASCARAS_IMG = carregar('../assets/hud/mascaras.webp');
+  const FONTE_IMG = carregar('../assets/hud/fonte-gotica.webp', cargaCenarios);
+  const MASCARAS_IMG = carregar('../assets/hud/mascaras.webp', cargaCenarios);
   // letra: [x, y, largura, altura] na imagem da fonte (topo das letras alinhado)
   const GLIFOS = {
     A:[44,195,152,170], B:[217,195,143,174], C:[395,195,130,170], D:[542,195,140,173], E:[705,194,126,170],
@@ -1755,7 +1770,7 @@ window.iniciarJogo = () => {
     X:[947,662,164,171], Y:[1142,657,139,209], Z:[1325,657,148,177],
   };
   const MASCARA = { tragedia: [45, 292, 549, 710], comedia: [685, 302, 531, 700] };
-  const LOGO_IMG = carregar('../assets/hud/logo-lgd.png');
+  const LOGO_IMG = carregar('../assets/hud/logo-lgd.png', cargaCenarios);
   const LOGO_RECORTE = [151, 351, 963, 522];          // onde o símbolo está dentro da imagem
   // imagem branca em fundo preto → fundo transparente (o brilho vira a opacidade)
   function semFundoPreto(img) {
@@ -1946,19 +1961,31 @@ window.iniciarJogo = () => {
       ctx.fillText(IA_NIVEIS[iaNivel] ? `IA: ${IA_NIVEIS[iaNivel].nome}`
         : iaNivel === 'p2-controle' ? '2º JOGADOR (controle)' : '2º JOGADOR (setas + numérico)', W - M, yFim + 22);
     }
-    ctx.font = '14px ui-monospace, monospace'; ctx.fillStyle = '#bbb';
-    ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, M, yFim + 22);
-    ctx.textAlign = 'right'; if (iaNivel === 'off') ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - M, yFim + 22);
+    // nome do golpe/quadro de cada um: só no modo de caixas (H), pra ajustar sprites
+    if (jogo.caixas) {
+      ctx.font = '14px ui-monospace, monospace'; ctx.fillStyle = '#bbb';
+      ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, M, yFim + 22);
+      ctx.textAlign = 'right'; if (iaNivel === 'off') ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - M, yFim + 22);
+    }
     ctx.textAlign = 'center';
+    if (jogo.carregando) {
+      ctx.save(); ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 150);
+      ctx.font = 'bold 22px system-ui'; ctx.fillStyle = '#c79bff'; ctx.fillText('CARREGANDO LUTADOR…', W / 2, H - 40);
+      ctx.restore();
+    }
     const st = [jogo.pausa && 'PAUSADO', jogo.lenta && 'CÂMERA LENTA'].filter(Boolean).join(' · ');
     if (st) { ctx.fillStyle = '#a46bff'; ctx.font = 'bold 20px system-ui'; ctx.fillText(st, W / 2, 210); }
     if (jogo.msgT > 0) {
       // avisos (K.O., ROUND, VENCEU...) com a fonte gótica, na cor de cada um,
       // com contorno escuro pra ler em cima do céu claro do cenário
-      const alt = 58, y = 196;
+      // GOAT (venceu o round sem levar dano): bem maior, pulsando, com brilho dourado
+      const goat = jogo.msgGrande, pulso = goat ? 1 + 0.06 * Math.sin(performance.now() / 70) : 1;
+      const alt = goat ? Math.round(130 * pulso) : 58, y = goat ? 300 : 196;
       ctx.save(); ctx.globalAlpha = Math.min(1, jogo.msgT * 2);
-      for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [2, 5]])
-        escreverGotico(jogo.msg, W / 2 + dx, y + dy, alt, 'center', '#0a0a1e');
+      const ct = goat ? 2.4 : 1;   // contorno mais grosso no texto grande
+      for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [2, 5], ...(goat ? [[-2, -2], [2, -2], [-2, 2], [2, 2]] : [])])
+        escreverGotico(jogo.msg, W / 2 + dx * ct, y + dy * ct, alt, 'center', '#0a0a1e');
+      if (goat) { ctx.shadowColor = '#ffb000'; ctx.shadowBlur = 30; }
       escreverGotico(jogo.msg, W / 2, y, alt, 'center', jogo.msgCor);
       ctx.restore();
     }
@@ -2115,10 +2142,22 @@ window.iniciarJogo = () => {
   for (const sel of [selP1, selP2])
     for (const ch of NOMES) sel.add(new Option(PERSONAGENS[ch].nome, ch));
   selP2.value = NOMES[1] || NOMES[0];
+  // troca de lutador: baixa o personagem novo (se ainda não veio) e só então troca;
+  // enquanto isso a luta continua com os de antes e aparece CARREGANDO
+  let pedidoEscolha = 0;
   function aplicarEscolha() {
-    p1.trocar(selP1.value); p2.trocar(selP2.value);
-    reiniciar(); montarPainel();
+    const a = selP1.value, b = selP2.value, pedido = ++pedidoEscolha;
     selP1.blur(); selP2.blur();
+    const trocar = () => {
+      if (pedido !== pedidoEscolha) return;      // escolheu outro no meio do caminho
+      jogo.carregando = false;
+      p1.trocar(a); p2.trocar(b);
+      reiniciar(); montarPainel(); prepararLuz();
+    };
+    const prontos = cargaPersonagem[a] && cargaPersonagem[b];
+    const carga = Promise.all([carregarPersonagem(a), carregarPersonagem(b)]);
+    if (!prontos) jogo.carregando = true;
+    return carga.then(trocar);
   }
   selP1.onchange = aplicarEscolha; selP2.onchange = aplicarEscolha;
   document.getElementById('bTrocar').onclick = () => {
@@ -2157,23 +2196,48 @@ window.iniciarJogo = () => {
   const selCenario = document.getElementById('selCenario');
   for (const [k, c] of Object.entries(CENARIOS)) selCenario.add(new Option(c.nome, k));
   selCenario.value = cenarioAtual;
-  // prepara antes os frames com a luz do cenário (senão engasga na 1ª vez de cada golpe)
+  // prepara antes os frames com a luz do cenário (senão engasga na 1ª vez de cada golpe).
+  // Só dos dois lutadores da luta, e aos poucos (antes fazia os ~1000 quadros de uma vez)
+  let filaLuz = [];
   function prepararLuz() {
-    for (const ch of NOMES) for (const anim of Object.keys(imgs[ch]))
-      for (let f = 0; f < imgs[ch][anim].length; f++) frameImg(ch, anim, f);
+    filaLuz = [];
+    for (const ch of new Set([p1.ch, p2.ch])) for (const anim of Object.keys(imgs[ch] || {}))
+      for (let f = 0; f < imgs[ch][anim].length; f++) filaLuz.push([ch, anim, f]);
   }
+  setInterval(() => {   // ~8 ms por vez: não engasga a luta
+    const ate = performance.now() + 8;
+    while (filaLuz.length && performance.now() < ate) frameImg(...filaLuz.shift());
+  }, 30);
   selCenario.onchange = () => { cenarioAtual = selCenario.value; prepararLuz(); selCenario.blur(); };
 
-  aplicarEscolha();
-  Promise.all(cargas).then(() => {
+  // mede o contorno dos quadros de cada personagem aos poucos, quando ele termina de chegar
+  const filaMedir = [];
+  function medirContornos(ch) {
+    for (const anim of Object.keys(imgs[ch])) imgs[ch][anim].forEach((_, f) => filaMedir.push([ch, anim, f]));
+  }
+  setInterval(() => {
+    const ate = performance.now() + 6;
+    while (filaMedir.length && performance.now() < ate) limitesQuadro(...filaMedir.shift());
+  }, 16);
+
+  // tela de carregando (com a porcentagem) até os dois lutadores chegarem
+  const telaCarga = setInterval(() => {
+    ctx.fillStyle = '#0b0912'; ctx.fillRect(0, 0, W, H);
+    const pct = progresso.total ? Math.floor(100 * progresso.prontas / progresso.total) : 0;
+    ctx.fillStyle = '#c79bff'; ctx.font = 'bold 44px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(`CARREGANDO… ${pct}%`, W / 2, H / 2);
+    ctx.fillStyle = '#2a2140'; ctx.fillRect(W / 2 - 250, H / 2 + 30, 500, 14);
+    ctx.fillStyle = '#a46bff'; ctx.fillRect(W / 2 - 250, H / 2 + 30, 5 * pct, 14);
+  }, 100);
+  // começa assim que os dois lutadores e o cenário chegaram
+  Promise.all([aplicarEscolha(), ...cargaCenarios]).then(() => {
     if (faltando.length) console.warn('Imagens que não carregaram:', faltando);
-    prepararLuz();
+    clearInterval(telaCarga);
     requestAnimationFrame(quadro);
-    // mede o contorno de todos os quadros aos poucos (sem travar a luta)
-    const fila = [];
-    for (const ch of NOMES) for (const anim of Object.keys(imgs[ch])) imgs[ch][anim].forEach((_, f) => fila.push([ch, anim, f]));
-    const medir = () => { const ate = performance.now() + 6; while (fila.length && performance.now() < ate) limitesQuadro(...fila.shift()); if (fila.length) setTimeout(medir, 16); };
-    setTimeout(medir, 300);
+    // os outros personagens vêm depois, um de cada vez, sem atrapalhar a luta
+    const resto = NOMES.filter(ch => !cargaPersonagem[ch]);
+    const proximo = () => { const ch = resto.shift(); if (ch) carregarPersonagem(ch).then(() => setTimeout(proximo, 200)); };
+    setTimeout(proximo, 1500);
   });
 };
 </script>
