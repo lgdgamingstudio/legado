@@ -1305,7 +1305,13 @@ window.iniciarJogo = () => {
         if (queda === 'voa') this.lancar(atacante);
         jogo.mensagem('K.O.', '#ff5050');
         contarKO(atacante);
-        setTimeout(() => { if (!atacante.ko) { atacante.demo = true; atacante.set('vitoria', true); } }, 900);
+        // comemora só no chão: se ainda estiver pulando/caindo, espera pousar (e o pouso acabar)
+        const comemorar = () => {
+          if (atacante.ko || atacante.demo || !this.ko) return;   // !this.ko: já começou outro round
+          if (atacante.y < 0 || atacante.fasePulo || atacante.lancado || atacante.cfg.ar) { setTimeout(comemorar, 50); return; }
+          atacante.demo = true; atacante.set('vitoria', true);
+        };
+        setTimeout(comemorar, 900);
       } else if (queda) {
         this.fortesSeguidos = 0;
         this.set('queda', true);
