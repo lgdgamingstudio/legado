@@ -259,6 +259,14 @@ window.iniciarJogo = () => {
     'chute-fraco-ar': { ms: [50, 120, 120, 120], ar: true, golpe: { frames: [1, 2], dano: 4 } },
     'chute-forte-ar': { ms: [50, 90, 200, 140], ar: true, golpe: { frames: [2], dano: 7 } },
   };
+  // golpes básicos com o MESMO tempo para todos os personagens (ms reais, já sem a "velocidade"):
+  // [até o quadro que acerta, duração total]. Os quadros de cada um são esticados/encolhidos
+  // na proporção do ms dele para caber nesses tempos (antes do acerto e do acerto em diante).
+  const TEMPO_GOLPE = {
+    'soco-fraco': [100, 300], 'soco-forte': [200, 560], 'chute-fraco': [110, 340], 'chute-forte': [220, 600],
+    'uppercut': [110, 540], 'rasteira': [190, 600],
+    'soco-fraco-ar': [90, 440], 'chute-fraco-ar': [90, 460], 'soco-forte-ar': [140, 560], 'chute-forte-ar': [140, 560],
+  };
   const TEMPO_AR = 2 * -PULO_VY / GRAVIDADE;   // quanto tempo um pulo fica no ar
 
   const PERSONAGENS = {
@@ -828,7 +836,16 @@ window.iniciarJogo = () => {
     dur(f) {
       // velocidade própria da animação (cfg.velocidade) vale mais que a do personagem
       const ms = this.cfg.ms ?? 120, v = this.cfg.velocidade || this.pers.velocidade || 1;
-      return (Array.isArray(ms) ? ms[Math.min(f, ms.length - 1)] : ms) / v;
+      const base = g => Array.isArray(ms) ? ms[Math.min(g, ms.length - 1)] : ms;
+      const alvo = TEMPO_GOLPE[this.anim], gp = this.cfg.golpe;
+      if (alvo && gp && this.meta[this.anim]) {
+        // mesmo tempo de golpe para todos (ver TEMPO_GOLPE)
+        const n = this.n, hit = Math.min(gp.frame ?? gp.frames[0], n - 1);
+        let antes = 0, depois = 0;
+        for (let g = 0; g < n; g++) g < hit ? antes += base(g) : depois += base(g);
+        return f < hit ? base(f) * alvo[0] / antes : base(f) * (alvo[1] - alvo[0]) / depois;
+      }
+      return base(f) / v;
     }
     get n() { return this.meta[this.anim].frames; }
     get livre() { return LIVRES.includes(this.anim) && !this.demo; }
