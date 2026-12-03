@@ -1,0 +1,15 @@
+﻿{
+    "efeito":  true,
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    700,
+                                    450,
+                                    195,
+                                    140
+                                ],
+                      "arquivo":  "../sheets-originais/super especial parte 3 raios e particulas de fogo.jpg"
+                  }
+              ],
+    "saida":  "../../efeitos/boom-1.png"
+}

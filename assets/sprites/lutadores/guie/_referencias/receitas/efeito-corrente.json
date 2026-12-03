@@ -1,0 +1,16 @@
+﻿{
+    "efeito":  true,
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    235,
+                                    303,
+                                    72,
+                                    21
+                                ],
+                      "arquivo":  "../sheets-originais/especial.jpg"
+                  }
+              ],
+    "saida":  "../../efeitos/corrente.png",
+    "borda":  0
+}

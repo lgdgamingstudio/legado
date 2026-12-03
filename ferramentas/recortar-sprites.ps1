@@ -86,6 +86,10 @@ public static class LegadoSlicer {
   public static bool Grade = false;
   public static bool Tronco = false; // ancora pelo tronco (quadros no ar)
   public static bool Quadril = false; // ancora pelo meio do corpo (quadros em pe)
+  public static int BuracoTol = 15; // "_buracotol=40": buraco fechado mais longe da cor do fundo ainda conta como fundo (JPG serrilhado)
+  public static bool BuracoCabelo = true; // "semcabelo-X=1": nao devolve buraco cercado de cabelo nessa animacao (bolsao de fundo entre cabelo e braco)
+  public static int Fechar = 0; // "_fechar=3": fecha furinhos de fundo dentro do contorno
+  public static bool SemModoPreto = false; // "_preto=0": fundo preto sem efeitos vai pelo corte normal (por pedaco)
   public static HashSet<int> Rebarba = null; // quadros (contando de 0) onde tira pontinhos claros soltos
   // pedacos claros (neutros ou azulados) pequenos que encostam no transparente: rebarba do fundo
   static void TirarRebarbas(int[] o, int W, int H) {
@@ -186,7 +190,7 @@ public static class LegadoSlicer {
       return lum(p) < 70 || (lum(p) < 120 && r - b > 8);
     };
     // (1b) pontas do cabelo: pixel claro na borda, encostado em cabelo e sem roupa/pele clara em volta
-    // (mistura do marrom com o branco do fundo) — 3 voltas pra entrar nas frestas entre os dreads
+    // (mistura do marrom com o branco do fundo) â€” 3 voltas pra entrar nas frestas entre os dreads
     for (int volta = 0; volta < 3; volta++) {
       var tirar = new List<int>(); marcarFora();
       for (int y = 1; y < H - 1; y++) for (int x = 1; x < W - 1; x++) {
@@ -201,7 +205,7 @@ public static class LegadoSlicer {
       }
       foreach (int i in tirar) o[i] = 0;
     }
-    // perto da camiseta creme (5x5): estampa e colar — nao mexe
+    // perto da camiseta creme (5x5): estampa e colar â€” nao mexe
     Func<int, bool> pertoCamiseta = i => {
       int cx = i % W, cy = i / W;
       for (int oy = -2; oy <= 2; oy++) for (int ox = -2; ox <= 2; ox++) {
@@ -393,7 +397,7 @@ public static class LegadoSlicer {
     bool alfa = sa / n < 10 && !Grade;
 
     // fundo preto = sheet de especial com efeitos (brilho, fogo, raio): modo proprio
-    if (!alfa && (br + bgc + bb < 45 || Grade)) { FundoCor = (br << 16) | (bgc << 8) | bb; return ProcessEscuro(px, w, h, prefix, previewPath, scale); }
+    if (!alfa && ((br + bgc + bb < 45 && !SemModoPreto) || Grade)) { FundoCor = (br << 16) | (bgc << 8) | bb; return ProcessEscuro(px, w, h, prefix, previewPath, scale); }
 
     // mascara: o que nao e fundo
     var fg = new bool[w * h];
@@ -402,6 +406,55 @@ public static class LegadoSlicer {
       int p = px[i];
       int dr = ((p >> 16) & 255) - br, dg = ((p >> 8) & 255) - bgc, db = (p & 255) - bb;
       fg[i] = alfa ? ((p >> 24) & 255) >= 24 : dr * dr + dg * dg + db * db > tol2;
+    }
+    // "_fechar=3": fecha furinhos de fundo dentro do contorno (cabelo preto no fundo preto)
+    if (Fechar > 0) {
+      // cada pedaco grande tem seu rotulo: o fechamento nao junta dois bonecos vizinhos
+      int r = Fechar; var lb = new int[w * h]; var fq = new int[w * h]; int nl = 0;
+      for (int i0 = 0; i0 < w * h; i0++) {
+        if (!fg[i0] || lb[i0] != 0) continue;
+        nl++; int fh = 0, ft = 0; fq[ft++] = i0; lb[i0] = nl;
+        while (fh < ft) { int q = fq[fh++]; int qx = q % w, qy = q / w;
+          for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) { int nx = qx + ox, ny = qy + oy;
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; int ni = ny * w + nx;
+            if (fg[ni] && lb[ni] == 0) { lb[ni] = nl; fq[ft++] = ni; } } }
+        // pedaco pequeno (fio de cabelo solto, faisca): nao conta como dono
+        if (ft < 200) for (int k = 0; k < ft; k++) lb[fq[k]] = -1;
+      }
+      // vazio cercado pelo MESMO boneco nas 4 direcoes, com vao de ate r px na linha e na coluna, vira boneco
+      var lL = new int[w * h]; var dL = new int[w * h]; var lR = new int[w * h]; var dR = new int[w * h];
+      var lU = new int[w * h]; var dU = new int[w * h]; var lD = new int[w * h]; var dD = new int[w * h];
+      for (int y = 0; y < h; y++) {
+        int lab = 0, d = 99999; for (int x = 0; x < w; x++) { int i = y * w + x; if (lb[i] != 0) { lab = lb[i]; d = 0; } else d++; lL[i] = lab; dL[i] = d; }
+        lab = 0; d = 99999; for (int x = w - 1; x >= 0; x--) { int i = y * w + x; if (lb[i] != 0) { lab = lb[i]; d = 0; } else d++; lR[i] = lab; dR[i] = d; }
+      }
+      for (int x = 0; x < w; x++) {
+        int lab = 0, d = 99999; for (int y = 0; y < h; y++) { int i = y * w + x; if (lb[i] != 0) { lab = lb[i]; d = 0; } else d++; lU[i] = lab; dU[i] = d; }
+        lab = 0; d = 99999; for (int y = h - 1; y >= 0; y--) { int i = y * w + x; if (lb[i] != 0) { lab = lb[i]; d = 0; } else d++; lD[i] = lab; dD[i] = d; }
+      }
+      // topo de cada boneco (cabeca): fios pretos do cabelo iguais ao fundo -> basta fechar em cima/embaixo e um lado
+      var topo = new int[nl + 1]; var base0 = new int[nl + 1];
+      for (int k = 1; k <= nl; k++) { topo[k] = int.MaxValue; base0[k] = -1; }
+      var tam = new int[nl + 1];
+      for (int i = 0; i < w * h; i++) { int k = lb[i]; if (k > 0) { tam[k]++; int y = i / w; if (y < topo[k]) topo[k] = y; if (y > base0[k]) base0[k] = y; } }
+      // vao maior que um furinho so fecha se a borda for cabelo (escuro e sem cor): entre braco e
+      // rosto/corpo (pele, camiseta) o fundo preto fica transparente
+      Func<int, bool> cabelo = q => { if (q < 0 || q >= w * h) return false; int p = px[q], cr = (p >> 16) & 255, cg = (p >> 8) & 255, cb = p & 255;
+        int mx = Math.Max(cr, Math.Max(cg, cb)), mn = Math.Min(cr, Math.Min(cg, cb)); return mx < 80 && mx - mn < 28; };
+      const int FURO = 5;
+      for (int i = 0; i < w * h; i++) {
+        if (fg[i]) continue; int L0 = lL[i], U0 = lU[i];
+        bool cimaBaixo = dU[i] + dD[i] <= FURO || (cabelo(i - dU[i] * w) && cabelo(i + dD[i] * w));
+        bool lados = dL[i] + dR[i] <= FURO || (cabelo(i - dL[i]) && cabelo(i + dR[i]));
+        if (L0 > 0 && lR[i] == L0 && U0 == L0 && lD[i] == L0 && dL[i] + dR[i] <= r && dU[i] + dD[i] <= r && cimaBaixo && lados) { fg[i] = true; continue; }
+        // (a faixa preta pode separar o topo do cabelo do resto: o de cima pode ser outro pedaco)
+        int D0 = lD[i];
+        // na cabeca: vao na vertical com cabelo em cima e embaixo (faixa preta atravessando o cabelo)
+        if (U0 > 0 && D0 > 0 && dU[i] + dD[i] <= r && cabelo(i - dU[i] * w) && cabelo(i + dD[i] * w) && (U0 == D0 || tam[U0] * 4 < tam[D0])) {
+          int y = i / w; if (y > topo[D0] + (base0[D0] - topo[D0]) * 0.22) continue;
+          fg[i] = true;
+        }
+      }
     }
     // sombra do chao (cinza neutro, mais escuro que o fundo). So e tirada na faixa de baixo de
     // cada boneco (depois dos componentes): assim o cinza da roupa nao e comido junto
@@ -440,7 +493,18 @@ public static class LegadoSlicer {
           foreach (int ni in new[] { x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1 })
             if (ni >= 0 && !fg[ni] && !reach[ni] && !vb[ni]) { vb[ni] = true; qq[t0++] = ni; }
         }
-        bool fundoDeVerdade = lista.Count >= 400 || (lista.Count >= BuracoMin && soma / lista.Count < 15);
+        bool fundoDeVerdade = lista.Count >= 400 || (lista.Count >= BuracoMin && soma / lista.Count < BuracoTol);
+        // buraco cercado de cabelo (escuro e sem cor) e cabelo, nao fundo: volta pro boneco
+        if (BuracoCabelo && fundoDeVerdade && lista.Count < 400) {
+          int borda = 0, escura = 0;
+          foreach (int q in lista) { int x = q % w, y = q / w;
+            foreach (int ni in new[] { x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1 }) {
+              if (ni < 0 || !fg[ni]) continue; borda++;
+              int r2 = (px[ni] >> 16) & 255, g2 = (px[ni] >> 8) & 255, b2 = px[ni] & 255;
+              int mx2 = Math.Max(r2, Math.Max(g2, b2)), mn2 = Math.Min(r2, Math.Min(g2, b2));
+              if (mx2 < 80 && mx2 - mn2 < 28) escura++; } }
+          if (borda > 0 && escura * 10 >= borda * 7) fundoDeVerdade = false;
+        }
         if (!fundoDeVerdade) foreach (int q in lista) fg[q] = true;
       }
     }
@@ -552,6 +616,8 @@ public static class LegadoSlicer {
     // pedacinhos soltos vao pro boneco mais proximo
     int lost = 0;
     foreach (var s in small) {
+      // fundo preto: pedacinho solto quase preto e ruido do JPG, nao gruda no boneco
+      if (Fechar > 0) { long sm = 0; foreach (int p in s.Pix) sm += MaxC(px[p]); if (sm / s.Pix.Count < 38) { lost++; continue; } }
       int cx = (s.MinX + s.MaxX) / 2, cy = (s.MinY + s.MaxY) / 2;
       Comp best = null; int bestD = int.MaxValue;
       foreach (var f in frames) {
@@ -579,7 +645,7 @@ public static class LegadoSlicer {
       // no ar (pulo, mortal, golpe aereo): ancora no meio do tronco/cabeca (40% de cima), senao
       // o quadro com a perna esticada fica com a ancora no pe e o corpo "pula" pro lado
       if (Tronco) { int topo = f.MinY + (int)((f.MaxY - f.MinY) * 0.4); foreach (int p in f.Pix) if (p / w <= topo) { sx += p % w; cnt++; } }
-      // quadril: meio do corpo (faixa de 40% a 70% da altura) — base que abre e fecha nao faz o corpo pular
+      // quadril: meio do corpo (faixa de 40% a 70% da altura) â€” base que abre e fecha nao faz o corpo pular
       else if (Quadril) { int a = f.MinY + (int)((f.MaxY - f.MinY) * 0.4), b2 = f.MinY + (int)((f.MaxY - f.MinY) * 0.7); foreach (int p in f.Pix) { int py = p / w; if (py >= a && py <= b2) { sx += p % w; cnt++; } } }
       else foreach (int p in f.Pix) if (p / w >= band) { sx += p % w; cnt++; }
       anchor[k] = cnt > 0 ? (int)(sx / cnt) : (f.MinX + f.MaxX) / 2;
@@ -766,6 +832,12 @@ public static class LegadoSlicer {
         for (int y = Math.Max(bx[1], foot - 22); y <= foot; y++)
           for (int x = bx[0]; x <= bx[2]; x++) if (Bota(px[y * w + x])) { sx += x; c++; }
       if (foot < 0) foot = bx[3] - 6;
+      // sem bota marrom (tenis branco): "_quadril"/"tronco-X" ancoram no meio do corpo, chao = pe mais baixo
+      if (c == 0 && (Quadril || Tronco)) {
+        foot = bx[3];
+        int ya = bx[1] + (int)((bx[3] - bx[1]) * (Tronco ? 0.0 : 0.4)), yb = bx[1] + (int)((bx[3] - bx[1]) * (Tronco ? 0.4 : 0.7));
+        for (int y = ya; y <= yb; y++) for (int x = bx[0]; x <= bx[2]; x++) if (a[y * w + x] > 40) { sx += x; c++; }
+      }
       ax[k] = c > 0 ? (int)(sx / c) : (bx[0] + bx[2]) / 2; ay[k] = foot;
       L = Math.Max(L, ax[k] - bx[0]); R = Math.Max(R, bx[2] - ax[k]);
       U = Math.Max(U, foot - bx[1]); D = Math.Max(D, bx[3] - foot);
@@ -894,7 +966,13 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   $esc = 1.0; if ($escalas.ContainsKey($anim)) { $esc = $escalas[$anim] }
   $prefix = Join-Path $_.FullName "$Personagem`_$anim"
   [LegadoSlicer]::Esperado = 0; if ($escalas.ContainsKey("n-$anim")) { [LegadoSlicer]::Esperado = [int]$escalas["n-$anim"] }
+  [LegadoSlicer]::BuracoTol = 15; if ($escalas.ContainsKey('_buracotol')) { [LegadoSlicer]::BuracoTol = [int]$escalas['_buracotol'] }
+  [LegadoSlicer]::BuracoCabelo = -not $escalas.ContainsKey("semcabelo-$anim")
+  [LegadoSlicer]::Fechar = 0; if ($escalas.ContainsKey('_fechar')) { [LegadoSlicer]::Fechar = [int]$escalas['_fechar'] }
+  if ($escalas.ContainsKey("fechar-$anim")) { [LegadoSlicer]::Fechar = [int]$escalas["fechar-$anim"] }
   [LegadoSlicer]::Grade = $escalas.ContainsKey("grade-$anim") -and $escalas["grade-$anim"] -gt 0
+  # "_preto=0": sheets de fundo preto vao pelo corte normal; "preto-especial=1" volta pro modo de efeitos
+  [LegadoSlicer]::SemModoPreto = $escalas.ContainsKey('_preto') -and $escalas['_preto'] -eq 0 -and -not ($escalas.ContainsKey("preto-$anim") -and $escalas["preto-$anim"] -gt 0)
   # "linha-pular=1": quadros numa linha so (os do ar ficam mais alto, mas a ordem e da esquerda pra direita)
   [LegadoSlicer]::Linha = $escalas.ContainsKey("linha-$anim") -and $escalas["linha-$anim"] -gt 0
   # "nevoa-super-saida=1": fumaca clara vira semi-transparente

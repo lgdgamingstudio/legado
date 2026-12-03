@@ -1,0 +1,15 @@
+﻿{
+    "efeito":  true,
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    940,
+                                    615,
+                                    200,
+                                    135
+                                ],
+                      "arquivo":  "../sheets-originais/especial.jpg"
+                  }
+              ],
+    "saida":  "../../efeitos/explosao.png"
+}

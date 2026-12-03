@@ -1,0 +1,24 @@
+﻿{
+    "empilhar":  false,
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    612,
+                                    236,
+                                    186,
+                                    192
+                                ],
+                      "arquivo":  "../sheets-originais/especial.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    1100,
+                                    240,
+                                    60,
+                                    60
+                                ],
+                      "arquivo":  "../sheets-originais/especial.jpg"
+                  }
+              ],
+    "saida":  "../../frames/especial-2/_sheet.png"
+}

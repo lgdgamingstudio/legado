@@ -1,0 +1,15 @@
+﻿{
+    "efeito":  true,
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    478,
+                                    270,
+                                    76,
+                                    70
+                                ],
+                      "arquivo":  "../sheets-originais/especial.jpg"
+                  }
+              ],
+    "saida":  "../../efeitos/corrente-ponta.png"
+}

@@ -186,7 +186,7 @@
 window.VERSAO = new URLSearchParams(location.search).get('v') || '';
 window.comVersao = url => window.VERSAO ? `${url}?v=${window.VERSAO}` : url;
 // dados de sprite de cada personagem (gerados por ferramentas/recortar-sprites.ps1)
-const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos'];
+const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie'];
 (async () => {
   try {
     const r = await fetch('../versao.json', { cache: 'no-store' });
@@ -476,6 +476,66 @@ window.iniciarJogo = () => {
         'super-saida': { ms: [200, 160, 140, 200], velocidade: 1.1, aura: { de: 0, ate: 0, cor: '70,180,255', tam: 18 } },
       },
     },
+    'guie': {
+      nome: 'GUIE', superNome: 'INFERNO BLAST!', corSuper: '#ff8a2a',
+      velocidade: 1.1,
+      animKo: 'ko', koNoChao: 'ko',
+      // corrente cubana (pedaço que repete + ponta em chamas), explosão do soco e o feixe de fogo do super
+      efeitos: {
+        corrente: 'efeitos/corrente.png', 'corrente-ponta': 'efeitos/corrente-ponta.png', explosao: 'efeitos/explosao.png',
+        feixe: ['efeitos/feixe-1.png', 'efeitos/feixe-2.png', 'efeitos/feixe-3.png'],
+        'feixe-cabeca': 'efeitos/feixe-cabeca.png', esfera: 'efeitos/esfera.png',
+        boom: ['efeitos/boom-1.png', 'efeitos/boom-2.png', 'efeitos/boom-3.png'],
+      },
+      anim: {
+        'parado':       { ms: 140, loop: true },
+        'andar-frente': { ms: 80, loop: true },
+        'andar-tras':   { ms: 90, loop: true },
+        'agachar':      { ms: 40, seguraEm: 5 },                 // 6 quadros: desce até o último
+        'defesa':       { ms: 40, seguraEm: 4 },                 // 10 quadros: 5º = braços fechados
+        'defesa-agachado': { ms: 45, seguraEm: 3 },
+        'soco-fraco':   { ms: [60, 110, 90, 80],                    golpe: { frame: 1, dano: 3 } },
+        'soco-forte':   { ms: [70, 80, 110, 170, 110, 100],        golpe: { frames: [2, 3], dano: 6, forte: true } },
+        'chute-fraco':  { ms: [60, 70, 90, 140, 90, 80, 80],        golpe: { frame: 3, dano: 3 } },
+        'chute-forte':  { ms: [80, 100, 190, 120, 110],             golpe: { frame: 2, dano: 7, forte: true } },
+        'dano':         { ms: [70, 90, 90, 80, 80, 80] },
+        'queda':        { ms: [80, 90, 100, 100, 100, 110, 120, 500], prox: 'levantar' },
+        'levantar':     { ms: [180, 150, 130, 120, 120, 110, 110, 120] },
+        'ko':           { ms: 1000, segura: true },
+        'vitoria':      { ms: [160, 160, 160, 200, 160, 140, 140, 1000], segura: true },
+        'derrota':      { ms: [200, 200, 220, 220, 260, 1000], segura: true },
+        'pular':        { ms: 100, salto: { ar: [1, 4] } },                 // 6 quadros: 5 pouso
+        'mortal-frente': { ms: 90, salto: { vx: 330, ar: [1, 5] } },
+        'mortal-tras':   { ms: 90, salto: { vx: -300, ar: [1, 5] } },
+        'uppercut':     { ms: [60, 80, 140, 120, 110], golpe: { frames: [1, 2], dano: 8, forte: true },
+                          arco: { de: 1, ate: 3, alt: 110 } },
+        'soco-fraco-ar':  { ms: [40, 60, 130, 120, 120],          ar: true, golpe: { frames: [2], dano: 3 } },
+        'soco-forte-ar':  { ms: [40, 60, 80, 150, 120, 120],      ar: true, golpe: { frames: [2, 3], dano: 6 } },
+        'chute-fraco-ar': { ms: [40, 60, 150, 120, 120],          ar: true, golpe: { frames: [2], dano: 4 } },
+        'chute-forte-ar': { ms: [40, 60, 170, 120, 120],          ar: true, golpe: { frames: [2], dano: 7 } },
+        // meia barra (3 partes): prepara com faísca no punho e arremessa a corrente cubana em chamas →
+        // a corrente estica até prender o oponente pelo tronco (se não pegar, recolhe e ele volta pra guarda) →
+        // puxa o oponente com tudo até ele → soco de fogo com explosão que arremessa longe
+        'especial':   { ms: [140, 90, 90, 100], custo: 50, prox: 'especial-2',
+                        // x/y = mão segurando a corrente em cada quadro (px do sprite: frente e altura do chão)
+                        corrente: { de: 1, x: [0, 217, 236, 165], y: [0, 290, 300, 240], vel: 2300, alcance: 760, dano: 3, escala: 1.4 } },
+        'especial-2': { ms: [160], prox: 'especial-3', semGanho: true,
+                        puxa: { x: 205, y: 249, vel: 1500, ate: 200, escala: 1.4 } },
+        'especial-3': { ms: [110, 260, 140], semGanho: true, lanca: 560,
+                        multi: { frames: [1], dano: 11, danoFinal: 11, forte: true, alcance: 340 },
+                        explode: { frame: 1, img: 'explosao', x: 190, y: 273, escala: 1.7 } },
+        // barra cheia (Inferno Blast): concentra a esfera de fogo entre as mãos e o corpo pega fogo (parte 1) →
+        // solta o feixe de fogo contínuo pelas mãos queimando o oponente, com explosão no fim (parte 2) → apaga (saída)
+        'super':   { ms: [120, 120, 130, 140, 160, 260], custo: 150, congela: 99, prox: 'super-2',
+                     aura: { de: 2, ate: 5, cor: '255,120,30', tam: 26 } },
+        'super-2': { ms: [90, 70, 70, 70, 300], superParte: true, semGanho: true, prox: 'super-saida',
+                     repetir: { de: 1, ate: 3, vezes: 9 },
+                     aura: { de: 0, ate: 4, cor: '255,120,30', tam: 24 },
+                     laser: { de: 0, ate: 3, x: 165, y: 285, cada: 0.12, dano: 1, grossura: 26, forteEm: 1, fogo: true,
+                              final: { frame: 4, dano: 9, efeito: 'boom', ms: 110, escala: 1.6 } } },
+        'super-saida': { ms: [160, 150, 150, 220, 150, 130, 160] },
+      },
+    },
   };
   const NOMES = Object.keys(PERSONAGENS).filter(c => SPRITES[c]);
 
@@ -535,6 +595,12 @@ window.iniciarJogo = () => {
       sombra: 'rgba(70,45,20,0.38)', // sombra no chão (areia)
       // sol: posição na imagem original; brilha de tempos em tempos (cada 'cada' s, dura 'dura' s)
       sol: { x: 486, y: 80, r: 60, cada: 6, dura: 1.4 },
+    },
+    'museu': {
+      nome: 'Museu Rodolfo Teófilo', img: '../assets/cenarios/museu-rodolfo-teofilo.jpg',
+      chaoY: 720,                    // linha do chão na imagem original (calçadão de pedra portuguesa)
+      luz: { mul: [1.04, 1.02, 0.96], soma: [6, 4, 0], sat: 1.04 },     // sol da tarde, mais neutro
+      sombra: 'rgba(60,45,30,0.36)', // sombra no chão (pedra)
     },
     'treino': { nome: 'Sala de treino', img: null, luz: null, sombra: null },
   };
@@ -684,7 +750,7 @@ window.iniciarJogo = () => {
       this.anim = anim; this.f = 0; this.t = 0; this.rep = 0;
       this.acertou = false; this.acertos = new Set();
       this.disparou = false; this.esperaProj = false;
-      this.tLaser = 0; this.explodiu = false; this.punhosSaiu = null;
+      this.tLaser = 0; this.explodiu = false; this.punhosSaiu = null; this.corr = null;
       this.fasePulo = this.cfg.salto ? 'prep' : null;
       if (this.cfg.salto) this.usouAr = false;
     }
@@ -793,6 +859,9 @@ window.iniciarJogo = () => {
           if (pj && pj.frame != null && !this.disparou && this.f >= pj.frame) this.disparar(outro, false);
           this.passoLaser(dt, outro, cfg);
           this.passoPunhos(outro, cfg);
+          this.passoCorrente(dt, outro, cfg);
+          if (this.cfg === cfg) this.passoPuxa(dt, outro, cfg);
+          if (this.cfg === cfg) this.passoExplode(outro, cfg);
         }
       }
       this.checarGolpe(outro);
@@ -815,6 +884,87 @@ window.iniciarJogo = () => {
         });
         jogo.tremer = Math.max(jogo.tremer, 0.15);
       });
+    }
+
+    // corrente (especial do Guie): sai da mão no frame "de" e estica até o alcance, segurando o último
+    // frame enquanto isso. Encostou no oponente = prende (a próxima parte puxa); não pegou (longe,
+    // bloqueio certo, agachado por baixo) = recolhe e volta pra guarda sem as outras partes
+    maoCorrente(co) {
+      const i = Math.min(this.f, co.x.length - 1), k = this.tamanho(this.f);
+      const alt = co.y[i] * ESCALA * k;
+      return { x: this.x + this.dir * co.x[i] * ESCALA * k, y: CHAO + this.y - alt, alt };
+    }
+    passoCorrente(dt, outro, cfg) {
+      const co = cfg.corrente;
+      if (!co || this.f < co.de) return;
+      const c = this.corr || (this.corr = { tam: 0, volta: false });
+      this.esperaProj = true;            // segura o último frame até a corrente prender ou voltar
+      if (c.volta) {
+        c.tam -= co.vel * 1.3 * dt;
+        if (c.tam <= 0) { this.esperaProj = false; this.set('parado', true); }
+        return;
+      }
+      c.tam = Math.min(co.alcance, c.tam + co.vel * dt);
+      const m = this.maoCorrente(co), ponta = m.x + this.dir * c.tam;
+      if (!outro.ko && !outro.caido) {
+        const b = outro.caixa(), lado = this.dir > 0 ? b.esq : b.dir;
+        if ((ponta - lado) * this.dir >= 0 && (outro.x - this.x) * this.dir > 0 && m.y >= b.topo && m.y <= b.base) {
+          if (outro.pegaNaAltura(m.alt)) outro.receber({ dano: co.dano, multi: true }, this);
+          if (outro.presoEm === this.golpeId && !outro.ko) { this.set(cfg.prox, true); return; }
+          if (outro.ko) { c.volta = true; return; }
+          if (outro.pegaNaAltura(m.alt)) { c.volta = true; return; }   // bloqueou no tempo: a corrente bate e volta
+        }
+      }
+      if (c.tam >= co.alcance) c.volta = true;
+    }
+    // puxa o oponente preso pela corrente até ficar na frente (segura o frame enquanto puxa)
+    passoPuxa(dt, outro, cfg) {
+      const pu = cfg.puxa;
+      if (!pu) return;
+      const d = (outro.x - this.x) * this.dir;
+      if (outro.ko || d <= pu.ate) { this.esperaProj = false; return; }
+      this.esperaProj = true;
+      outro.x -= this.dir * Math.min(pu.vel * dt, d - pu.ate);
+      if (outro.anim !== 'dano') outro.set('dano', true);
+      outro.f = Math.min(1, outro.n - 1); outro.t = 0; outro.empurrao = 0;
+      outro.y = 0; outro.vy = 0; outro.lancado = null;
+    }
+    // explosão desenhada num ponto do golpe (soco de fogo do Guie)
+    passoExplode(outro, cfg) {
+      const ex = cfg.explode;
+      if (!ex || this.f < ex.frame || this.explodiu) return;
+      this.explodiu = true;
+      jogo.projeteis.push({ dono: this, alvo: outro, dir: this.dir, fase: 'explosao', t: 0,
+                            ex: this.x + this.dir * ex.x * ESCALA, ey: CHAO + this.y - ex.y * ESCALA,
+                            explosao: efeitos[this.ch][ex.img], cfg: { escalaExplosao: ex.escala, msExplosao: ex.ms } });
+      jogo.tremer = 0.35;
+    }
+    // corrente esticada: o pedaço repete da mão até a ponta (ou até o oponente preso), com a ponta em chamas
+    desenharCorrente() {
+      const cfg = this.cfg, co = cfg.corrente, pu = cfg.puxa;
+      const ef = efeitos[this.ch] || {}, im = ef.corrente, pt = ef['corrente-ponta'];
+      if (!im?.naturalWidth) return;
+      let x0, y0, x1, s;
+      if (co && this.corr && this.f >= co.de) {
+        const m = this.maoCorrente(co); x0 = m.x; y0 = m.y; x1 = x0 + this.dir * this.corr.tam; s = co.escala;
+      } else if (pu && this.alvo) {
+        const k = this.tamanho(this.f);
+        x0 = this.x + this.dir * pu.x * ESCALA * k; y0 = CHAO + this.y - pu.y * ESCALA * k;
+        x1 = this.alvo.x - this.dir * 10; s = pu.escala;
+      } else return;
+      const len = (x1 - x0) * this.dir;
+      if (len <= 2) return;
+      const tw = im.naturalWidth * s, th = im.naturalHeight * s;
+      ctx.save();
+      ctx.translate(x0, y0); ctx.scale(this.dir, 1);
+      ctx.beginPath(); ctx.rect(0, -th, len, th * 2); ctx.clip();
+      for (let x = 0; x < len; x += tw) ctx.drawImage(im, x, -th / 2, tw, th);
+      ctx.restore();
+      if (pt?.naturalWidth) {
+        ctx.save(); ctx.translate(x1, y0); ctx.scale(this.dir * s, s);
+        ctx.drawImage(pt, -pt.naturalWidth * 0.7, -pt.naturalHeight / 2);
+        ctx.restore();
+      }
     }
 
     // laser contínuo (super do Aimê): acerta de tempos em tempos enquanto sai, e explode no fim
@@ -849,6 +999,7 @@ window.iniciarJogo = () => {
       const alvo = this.alvo, naFrente = (alvo.x - this.x) * this.dir > 0;
       const x1 = alvo.ko || !naFrente ? (this.dir > 0 ? W + 40 : -40) : alvo.x - this.dir * 20;
       const forte = this.f >= lz.forteEm;
+      if (lz.fogo) return this.desenharFogo(lz, x0, y0, x1, forte);
       const agora = performance.now() / 1000;
       const T = lz.grossura * (forte ? 1.8 : 1) * (0.88 + 0.24 * Math.random());
       ctx.save();
@@ -888,6 +1039,46 @@ window.iniciarJogo = () => {
         }
       }
       ctx.restore();
+    }
+
+    // feixe de fogo (super do Guie): brilho laranja, tiras de fogo correndo da mão até o oponente,
+    // a esfera de fogo entre as mãos e a cabeça do feixe estourando em cima dele
+    desenharFogo(lz, x0, y0, x1, forte) {
+      const ef = efeitos[this.ch] || {}, agora = performance.now() / 1000;
+      const T = lz.grossura * (forte ? 1.25 : 1) * (0.93 + 0.14 * Math.random());
+      const len = (x1 - x0) * this.dir;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(255,110,20,0.9)'; ctx.shadowBlur = 36;
+      ctx.strokeStyle = 'rgba(255,80,10,0.28)'; ctx.lineWidth = T * 3.4;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.stroke();
+      ctx.restore();
+      const tiras = ef.feixe;
+      if (len > 0 && tiras?.[0]?.naturalWidth) {
+        const im0 = tiras[0], alt = T * 2.4, tw = im0.naturalWidth * alt / im0.naturalHeight;
+        const desl = (agora * 1100) % tw;
+        ctx.save(); ctx.translate(x0, y0); ctx.scale(this.dir, 1);
+        ctx.beginPath(); ctx.rect(0, -alt, len, alt * 2); ctx.clip();
+        let i = Math.floor(agora * 14);
+        for (let x = desl - tw; x < len; x += tw * 0.96, i++) ctx.drawImage(tiras[i % tiras.length], x, -alt / 2, tw, alt);
+        ctx.restore();
+      }
+      // cabeça do feixe: ponta fina pra trás, fogo largo engolindo o oponente
+      const ca = ef['feixe-cabeca'];
+      if (ca?.naturalWidth && x1 > -60 && x1 < W + 60) {
+        const h = T * 6 * (1 + 0.05 * Math.sin(agora * 25)), w = h * ca.naturalWidth / ca.naturalHeight;
+        ctx.save(); ctx.translate(x1 + this.dir * T * 2, y0); ctx.scale(this.dir, 1);
+        ctx.drawImage(ca, -w, -h / 2, w, h);
+        ctx.restore();
+      }
+      // esfera de fogo entre as mãos
+      const es = ef.esfera;
+      if (es?.naturalWidth) {
+        const r = T * 2.2 * (1 + 0.08 * Math.sin(agora * 30));
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(es, x0 - r, y0 - r, r * 2, r * 2);
+        ctx.restore();
+      }
     }
 
     // pulo, mortais e golpes aéreos: prep (agacha) → ar (física) → pouso (frames que sobram)
@@ -1060,7 +1251,7 @@ window.iniciarJogo = () => {
     // · uppercut: QUEDA.uppercutVoa de chance de arremessar; rasteira derruba mais; resto QUEDA.forte
     // · cada golpe forte seguido sem cair (até 3 s um do outro) soma QUEDA.seguido; vida baixa soma QUEDA.vidaBaixa
     decideQueda(g, atacante, especial, noAr) {
-      if (especial || noAr || this.hp === 0) return atacante.anim === 'uppercut' ? 'voa' : true;
+      if (especial || noAr || this.hp === 0) return atacante.anim === 'uppercut' || atacante.cfg.lanca ? 'voa' : true;
       const golpe = atacante.anim;
       const bonus = (jogo.t - (this.tUltimoForte || -9) < 3 ? (this.fortesSeguidos || 0) * QUEDA.seguido : 0)
                   + (this.hp < 30 ? QUEDA.vidaBaixa : 0);
@@ -1074,7 +1265,7 @@ window.iniciarJogo = () => {
 
     // arremessado pra trás num arco curto (cai a uns 100 px de onde estava)
     lancar(atacante) {
-      this.lancado = { vx: atacante.dir * 220 };
+      this.lancado = { vx: atacante.dir * (atacante.cfg.lanca || 220) };   // lanca = arremesso mais longe (soco do Guie)
       this.vy = -700; this.y = -1; this.empurrao = 0;
       jogo.tremer = 0.25;
     }
@@ -1136,6 +1327,7 @@ window.iniciarJogo = () => {
       }
       this.desenharTiro(m);
       this.desenharLaser();
+      this.desenharCorrente();
       // rótulo
       ctx.fillStyle = this.controlado ? '#ffd84a' : '#9ad0ff';
       ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center';
@@ -1219,7 +1411,11 @@ window.iniciarJogo = () => {
   // tela de jogo: muda a largura do cenário e a área da luta (chamado pelos controles de toque)
   window.ajustarCena = (largura, esq, dir, margem) => {
     const antes = W;
-    W = Math.round(largura); cv.width = W; cv.height = H;
+    W = Math.round(largura);
+    // só mexe no tamanho do canvas se mudou: mexer apaga o desenho e a tela piscava em preto
+    // (o celular mede a tela de novo toda hora, ex.: quando a barra do navegador aparece/some)
+    if (cv.width !== W) cv.width = W;
+    if (cv.height !== H) cv.height = H;
     ARENA = { esq: esq ?? 80, dir: dir ?? W - 80 };
     M = margem ?? 40;
     for (const p of [p1, p2]) p.x = Math.max(ARENA.esq, Math.min(ARENA.dir, p.x + (W - antes) / 2));
@@ -1479,18 +1675,20 @@ window.iniciarJogo = () => {
     const im = c.imagem;
     if (im && im.complete && im.naturalWidth) {
       // cobre a tela toda (largura variável no celular) com o chão da imagem na linha do CHAO
-      const s = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+      // sobra 12 px em volta: no tremor de tela (golpe forte) a borda não aparece preta
+      const sobra = 12;
+      const s = Math.max((W + 2 * sobra) / im.naturalWidth, (H + 2 * sobra) / im.naturalHeight);
       const h = im.naturalHeight * s, w = im.naturalWidth * s;
       let top = CHAO - c.chaoY * s;
-      top = Math.min(0, Math.max(H - h, top));
+      top = Math.min(-sobra, Math.max(H + sobra - h, top));
       ctx.drawImage(im, (W - w) / 2, top, w, h);
       if (c.sol) brilhoSol(c.sol, (W - w) / 2 + c.sol.x * s, top + c.sol.y * s, s);
       return;
     }
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#1d1b2b'); g.addColorStop(1, '#3a3550');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#26232f'; ctx.fillRect(0, CHAO, W, H - CHAO);
+    ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
+    ctx.fillStyle = '#26232f'; ctx.fillRect(-20, CHAO, W + 40, H - CHAO + 20);
     ctx.strokeStyle = '#ff4040'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(0, CHAO); ctx.lineTo(W, CHAO); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
@@ -1771,14 +1969,14 @@ window.iniciarJogo = () => {
         const s = pr.cfg.escalaExplosao, p = pr.t / (n * ms);
         ctx.save(); ctx.globalAlpha = p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25;
         ctx.globalCompositeOperation = 'lighter';
-        ctx.translate(pr.ex, CHAO - 170); ctx.scale(pr.dir * s, s);
+        ctx.translate(pr.ex, pr.ey ?? CHAO - 170); ctx.scale(pr.dir * s, s);
         ctx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2);
         ctx.restore();
       } else {
         const im = pr.explosao; if (!im?.naturalWidth) continue;
         const p = pr.t / EXPLOSAO_T, s = pr.cfg.escalaExplosao * (0.75 + 0.35 * Math.min(1, p * 3));
         ctx.save(); ctx.globalAlpha = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4;
-        ctx.translate(pr.ex, CHAO - im.naturalHeight * s * 0.42); ctx.scale(pr.dir * s, s);
+        ctx.translate(pr.ex, pr.ey ?? CHAO - im.naturalHeight * s * 0.42); ctx.scale(pr.dir * s, s);
         ctx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2);
         ctx.restore();
       }

@@ -1,0 +1,63 @@
+﻿# Escala de cada animacao do Guie (fundo preto, tenis branco: ancora no meio do corpo)
+_quadril=1
+linha-pular=1
+linha-mortal-frente=1
+linha-mortal-tras=1
+tronco-pular=1
+tronco-mortal-frente=1
+tronco-mortal-tras=1
+tronco-chute-forte-ar=1
+tronco-chute-fraco-ar=1
+tronco-soco-fraco-ar=1
+tronco-soco-forte-ar=1
+# fundo preto sem efeitos: corte normal por pedaco (sombra=1 devolve buracos escuros do cabelo)
+_preto=0
+_sombra=1
+_tolerancia=28
+# cabelo preto no fundo preto: preenche vaos fechados de ate 30 px
+_fechar=45
+# bonecos encostados
+n-agachar=6
+n-chute-forte=5
+n-dano=6
+n-soco-forte-ar=6
+n-chute-fraco=7
+n-super=6
+# regua: parado quadro 1 = 360 px -> 400 (1.111); demais pela area do boneco e dos tenis no quadro de guarda
+parado=1.111
+agachar=0.94
+andar-frente=1.21
+andar-tras=1.21
+chute-forte=0.81
+chute-forte-ar=0.97
+chute-fraco=1.155
+chute-fraco-ar=0.84
+dano=0.92
+defesa=1.22
+defesa-agachado=1.09
+derrota=1.5
+ko=0.42
+levantar=1.14
+mortal-frente=1.11
+mortal-tras=1.11
+pular=1.0
+queda=1.05
+soco-forte=1.055
+soco-forte-ar=1.04
+soco-fraco=0.9
+soco-fraco-ar=0.845
+super=1.04
+super-2=1.33
+super-saida=1.14
+uppercut=1.0
+vitoria=1.16
+# meia barra (corrente): bonecos pequenos da sheet do especial, corrente e explosao viram efeitos
+especial=1.95
+especial-2=1.95
+especial-3=1.95
+# buracos pretos fechados entre bracos/pernas (JPG serrilhado): fundo, nao boneco
+_buracotol=45
+_buraco=80
+
+semcabelo-defesa-agachado=1
+semcabelo-queda=1

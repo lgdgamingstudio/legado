@@ -9,11 +9,11 @@ Tipo: Jogável
 
 ## Visual LGD
 - Peça(s) LGD que veste:
-- Cores principais:
+- Cores principais: camiseta vermelha, bermuda cinza, tênis branco
 
 ## Habilidades (preencher depois)
-- Golpe especial:
-- Super:
+- Golpe especial: Midbar Special — joga a corrente cubana VVS em chamas, prende o oponente pelo tronco, puxa e finaliza com soco de fogo explosivo que arremessa
+- Super: Inferno Blast — concentra a esfera de fogo entre as mãos e solta um feixe de fogo contínuo, com explosão no fim
 - Estilo de luta (rápido / pesado / zoneamento):
 
 ## Checklist de arte
@@ -23,3 +23,4 @@ Tipo: Jogável
 - [ ] soco    - [ ] chute  - [ ] defesa
 - [ ] especial - [ ] super
 - [ ] dano    - [ ] vitoria - [ ] derrota
+

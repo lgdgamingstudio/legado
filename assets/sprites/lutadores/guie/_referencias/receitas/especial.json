@@ -1,0 +1,42 @@
+﻿{
+    "empilhar":  false,
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    40,
+                                    20,
+                                    240,
+                                    212
+                                ],
+                      "arquivo":  "../sheets-originais/especial.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    295,
+                                    25,
+                                    238,
+                                    215
+                                ],
+                      "arquivo":  "../sheets-originais/especial.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    760,
+                                    15,
+                                    226,
+                                    215
+                                ],
+                      "arquivo":  "../sheets-originais/especial.jpg"
+                  },
+                  {
+                      "corte":  [
+                                    40,
+                                    232,
+                                    188,
+                                    208
+                                ],
+                      "arquivo":  "../sheets-originais/especial.jpg"
+                  }
+              ],
+    "saida":  "../../frames/especial/_sheet.png"
+}

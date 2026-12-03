@@ -1,4 +1,4 @@
-﻿<#
+<#
   LEGADO - prepara uma sheet antes do recorte (ferramentas\recortar-sprites.ps1)
   Uso:  powershell -ExecutionPolicy Bypass -File ferramentas\preparar-sheet.ps1 -Receita receita.json
 
@@ -18,7 +18,7 @@
   }
   Efeito solto (sem boneco, pra desenhar por cima no jogo):
   { "efeito": true, "saida": "x.png", "azul": true, "pecas": [{ "arquivo": "...", "corte": [...] }] }
-  -> tira o fundo com transparencia suave e apaga as bordas cortadas aos poucos.
+  -> tira o fundo com transparencia suave e apaga as bordas cortadas aos poucos ("borda": 0 nao apaga).
 #>
 param([Parameter(Mandatory = $true)][string]$Receita)
 $ErrorActionPreference = 'Stop'
@@ -370,7 +370,8 @@ if ($r.efeito) {
   foreach ($p in $pecas) {
     $k++
     if ($r.azul) { [LegadoPrep]::Azul($p.px) }
-    [LegadoPrep]::Efeito($p.px, $p.w, $p.h, $p.fundo, 24, [bool]$r.redondo)
+    $borda = 24; if ($null -ne $r.borda) { $borda = [int]$r.borda }   # "borda": 0 = nao apaga as bordas (pedaco que repete, ex.: corrente)
+    [LegadoPrep]::Efeito($p.px, $p.w, $p.h, $p.fundo, $borda, [bool]$r.redondo)
     $arq = Caminho ($r.saida -f $k.ToString('00'))
     New-Item -ItemType Directory -Force (Split-Path $arq -Parent) | Out-Null
     [LegadoPrep]::Save($p.px, $p.w, $p.h, $arq)

@@ -1,0 +1,16 @@
+﻿{
+    "efeito":  true,
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    472,
+                                    322,
+                                    206,
+                                    96
+                                ],
+                      "arquivo":  "../sheets-originais/super especial parte 3 raios e particulas de fogo.jpg"
+                  }
+              ],
+    "saida":  "../../efeitos/feixe-3.png",
+    "borda":  0
+}

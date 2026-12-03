@@ -1,0 +1,15 @@
+﻿{
+    "efeito":  true,
+    "pecas":  [
+                  {
+                      "corte":  [
+                                    885,
+                                    35,
+                                    491,
+                                    350
+                                ],
+                      "arquivo":  "../sheets-originais/super especial parte 3 sprites poder.jpg"
+                  }
+              ],
+    "saida":  "../../efeitos/feixe-cabeca.png"
+}
