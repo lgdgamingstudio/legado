@@ -29,9 +29,9 @@ chute-forte=1.203
 # ultimo quadro (volta pra guarda): 366
 dano=1.093
 # quadro 1 (ainda em pe): 473
-queda=0.846
+queda=0.762
 # ultimo quadro em pe: 531
-levantar=0.753
+levantar=0.762
 # mesma proporcao do set antigo (ko = metade da queda)
 ko=0.423
 # quadro 1: 335

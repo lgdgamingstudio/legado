@@ -1,0 +1,100 @@
+﻿{
+    "empilhar":  false,
+    "saida":  "../../frames/queda/_sheet.png",
+    "pecas":  [
+                  {
+                      "arquivo":  "../sheets-originais/queda-nova.jpg",
+                      "apagar":  [
+                                     [
+                                         360,
+                                         225,
+                                         50,
+                                         160
+                                     ]
+                                 ],
+                      "corte":  [
+                                    15,
+                                    150,
+                                    380,
+                                    495
+                                ],
+                      "escala":  1.17
+                  },
+                  {
+                      "arquivo":  "../sheets-originais/queda-nova.jpg",
+                      "apagar":  [
+                                     [
+                                         355,
+                                         480,
+                                         45,
+                                         70
+                                     ],
+                                     [
+                                         700,
+                                         425,
+                                         20,
+                                         40
+                                     ],
+                                     [
+                                         680,
+                                         545,
+                                         40,
+                                         100
+                                     ],
+                                     [
+                                         355,
+                                         585,
+                                         365,
+                                         60
+                                     ],
+                                     [
+                                         696,
+                                         420,
+                                         24,
+                                         130
+                                     ]
+                                 ],
+                      "corte":  [
+                                    362,
+                                    195,
+                                    352,
+                                    450
+                                ],
+                      "escala":  1.27
+                  },
+                  {
+                      "arquivo":  "../sheets-originais/queda-nova.jpg",
+                      "corte":  [
+                                    690,
+                                    405,
+                                    320,
+                                    235
+                                ],
+                      "escala":  1.27,
+                      "apagar":  [
+                                     [
+                                         690,
+                                         405,
+                                         32,
+                                         35
+                                     ],
+                                     [
+                                         995,
+                                         530,
+                                         20,
+                                         100
+                                     ]
+                                 ]
+                  },
+                  {
+                      "arquivo":  "../sheets-originais/queda-nova.jpg",
+                      "corte":  [
+                                    995,
+                                    505,
+                                    375,
+                                    135
+                                ],
+                      "escala":  1.55
+                  }
+              ]
+}

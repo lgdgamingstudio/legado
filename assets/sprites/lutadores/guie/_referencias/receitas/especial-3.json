@@ -14,10 +14,24 @@
                       "corte":  [
                                     300,
                                     440,
-                                    190,
+                                    233,
                                     200
                                 ],
-                      "arquivo":  "../sheets-originais/especial.jpg"
+                      "arquivo":  "../sheets-originais/especial.jpg",
+                      "apagar":  [
+                                     [
+                                         480,
+                                         440,
+                                         53,
+                                         40
+                                     ],
+                                     [
+                                         482,
+                                         514,
+                                         51,
+                                         126
+                                     ]
+                                 ]
                   },
                   {
                       "corte":  [

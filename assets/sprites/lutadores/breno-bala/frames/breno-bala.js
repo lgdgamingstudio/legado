@@ -121,10 +121,10 @@ window.LEGADO_SPRITES['breno-bala'] = {
            },
     "levantar":  {
                      "frames":  4,
-                     "largura":  297,
-                     "altura":  400,
-                     "ancoraX":  119,
-                     "ancoraY":  399
+                     "largura":  421,
+                     "altura":  405,
+                     "ancoraX":  170,
+                     "ancoraY":  404
                  },
     "mortal-frente":  {
                           "frames":  7,
@@ -156,10 +156,10 @@ window.LEGADO_SPRITES['breno-bala'] = {
               },
     "queda":  {
                   "frames":  4,
-                  "largura":  406,
-                  "altura":  400,
-                  "ancoraX":  222,
-                  "ancoraY":  399
+                  "largura":  515,
+                  "altura":  422,
+                  "ancoraX":  257,
+                  "ancoraY":  421
               },
     "rasteira":  {
                      "frames":  6,

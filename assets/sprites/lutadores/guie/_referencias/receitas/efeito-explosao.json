@@ -3,10 +3,10 @@
     "pecas":  [
                   {
                       "corte":  [
-                                    940,
-                                    615,
-                                    200,
-                                    135
+                                    530,
+                                    400,
+                                    166,
+                                    205
                                 ],
                       "arquivo":  "../sheets-originais/especial.jpg"
                   }

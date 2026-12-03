@@ -523,7 +523,7 @@ window.iniciarJogo = () => {
                         puxa: { x: 205, y: 249, vel: 1500, ate: 200, escala: 1.4 } },
         'especial-3': { ms: [110, 260, 140], semGanho: true, lanca: 560,
                         multi: { frames: [1], dano: 11, danoFinal: 11, forte: true, alcance: 340 },
-                        explode: { frame: 1, img: 'explosao', x: 190, y: 273, escala: 1.7 } },
+                        explode: { frame: 1, img: 'explosao', x: 255, y: 273, escala: 1.6 } },
         // barra cheia (Inferno Blast): concentra a esfera de fogo entre as mãos e o corpo pega fogo (parte 1) →
         // solta o feixe de fogo contínuo pelas mãos queimando o oponente, com explosão no fim (parte 2) → apaga (saída)
         'super':   { ms: [120, 120, 130, 140, 160, 260], custo: 150, congela: 99, prox: 'super-2',
@@ -532,7 +532,7 @@ window.iniciarJogo = () => {
                      repetir: { de: 1, ate: 3, vezes: 9 },
                      aura: { de: 0, ate: 4, cor: '255,120,30', tam: 24 },
                      laser: { de: 0, ate: 3, x: 165, y: 285, cada: 0.12, dano: 1, grossura: 26, forteEm: 1, fogo: true,
-                              final: { frame: 4, dano: 9, efeito: 'boom', ms: 110, escala: 1.6 } } },
+                              final: { frame: 4, dano: 9, efeito: 'boom', ms: 110, escala: 1.6, noChao: true, solido: true } } },
         'super-saida': { ms: [160, 150, 150, 220, 150, 130, 160] },
       },
     },
@@ -984,8 +984,11 @@ window.iniciarJogo = () => {
       if (fi && this.f >= fi.frame && !this.explodiu) {
         this.explodiu = true;
         const ex = outro.ko || !naFrente ? (this.dir > 0 ? Math.min(W - 60, this.x + 600) : Math.max(60, this.x - 600)) : outro.x;
-        jogo.projeteis.push({ dono: this, alvo: outro, dir: this.dir, fase: 'explosao', t: 0, ex,
-                              explosao: efeitos[this.ch][fi.efeito], cfg: { escalaExplosao: fi.escala, msExplosao: fi.ms } });
+        // noChao: explosão de chão (base reta) apoiada no chão, não no ar; solido: cores normais (sem somar luz)
+        const imB = [].concat(efeitos[this.ch][fi.efeito])[0];
+        const ey = fi.noChao && imB?.naturalHeight ? CHAO - imB.naturalHeight * fi.escala / 2 : undefined;
+        jogo.projeteis.push({ dono: this, alvo: outro, dir: this.dir, fase: 'explosao', t: 0, ex, ey,
+                              explosao: efeitos[this.ch][fi.efeito], cfg: { escalaExplosao: fi.escala, msExplosao: fi.ms, solido: fi.solido } });
         if (!outro.ko && naFrente) outro.receber({ dano: fi.dano, forte: true, projetil: true }, this);
         jogo.tremer = 0.5;
       }
@@ -1968,7 +1971,7 @@ window.iniciarJogo = () => {
         const im = pr.explosao[Math.min(n - 1, Math.floor(pr.t / ms))]; if (!im?.naturalWidth) continue;
         const s = pr.cfg.escalaExplosao, p = pr.t / (n * ms);
         ctx.save(); ctx.globalAlpha = p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25;
-        ctx.globalCompositeOperation = 'lighter';
+        if (!pr.cfg.solido) ctx.globalCompositeOperation = 'lighter';
         ctx.translate(pr.ex, pr.ey ?? CHAO - 170); ctx.scale(pr.dir * s, s);
         ctx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2);
         ctx.restore();

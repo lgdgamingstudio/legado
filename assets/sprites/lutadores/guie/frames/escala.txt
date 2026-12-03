@@ -1,4 +1,4 @@
-﻿# Escala de cada animacao do Guie (fundo preto, tenis branco: ancora no meio do corpo)
+# Escala de cada animacao do Guie (fundo preto, tenis branco: ancora no meio do corpo)
 _quadril=1
 linha-pular=1
 linha-mortal-frente=1
@@ -61,3 +61,14 @@ _buraco=80
 
 semcabelo-defesa-agachado=1
 semcabelo-queda=1
+
+_cabelotol=9
+
+cabelotol-especial=7
+cabelotol-especial-2=5
+cabelotol-especial-3=7
+
+cabelodens-especial=10
+cabelodens-especial-3=10
+
+_cabelodens=10

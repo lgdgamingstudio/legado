@@ -1,0 +1,43 @@
+﻿{
+    "empilhar":  false,
+    "saida":  "../../frames/levantar/_sheet.png",
+    "pecas":  [
+                  {
+                      "arquivo":  "../sheets-originais/levantar-novo.jpg",
+                      "corte":  [
+                                    15,
+                                    440,
+                                    410,
+                                    190
+                                ],
+                      "escala":  1.4
+                  },
+                  {
+                      "arquivo":  "../sheets-originais/levantar-novo.jpg",
+                      "corte":  [
+                                    425,
+                                    280,
+                                    310,
+                                    345
+                                ]
+                  },
+                  {
+                      "arquivo":  "../sheets-originais/levantar-novo.jpg",
+                      "corte":  [
+                                    740,
+                                    235,
+                                    290,
+                                    390
+                                ]
+                  },
+                  {
+                      "arquivo":  "../sheets-originais/levantar-novo.jpg",
+                      "corte":  [
+                                    1025,
+                                    105,
+                                    345,
+                                    550
+                                ]
+                  }
+              ]
+}
