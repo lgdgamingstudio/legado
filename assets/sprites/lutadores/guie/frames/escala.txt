@@ -75,3 +75,8 @@ _cabelodens=10
 
 # contorno cacheado: vao entre cachos perto do fundo de fora nao vira cabelo
 _cabeloborda=4
+
+# deitado/caindo: cabeca fora do topo do boneco
+cabelotodo-queda=1
+cabelotodo-ko=1
+cabelotodo-derrota=1

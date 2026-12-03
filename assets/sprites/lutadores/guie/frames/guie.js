@@ -72,9 +72,9 @@ window.LEGADO_SPRITES['guie'] = {
                         },
     "derrota":  {
                     "frames":  6,
-                    "largura":  430,
+                    "largura":  477,
                     "altura":  384,
-                    "ancoraX":  231,
+                    "ancoraX":  255,
                     "ancoraY":  383
                 },
     "especial":  {
@@ -100,9 +100,9 @@ window.LEGADO_SPRITES['guie'] = {
                    },
     "ko":  {
                "frames":  1,
-               "largura":  489,
+               "largura":  528,
                "altura":  152,
-               "ancoraX":  217,
+               "ancoraX":  236,
                "ancoraY":  151
            },
     "levantar":  {
@@ -142,7 +142,7 @@ window.LEGADO_SPRITES['guie'] = {
               },
     "queda":  {
                   "frames":  8,
-                  "largura":  377,
+                  "largura":  385,
                   "altura":  411,
                   "ancoraX":  186,
                   "ancoraY":  410

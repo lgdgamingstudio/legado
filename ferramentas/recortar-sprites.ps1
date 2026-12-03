@@ -89,6 +89,7 @@ public static class LegadoSlicer {
   public static int BuracoTol = 15; // "_buracotol=40": buraco fechado mais longe da cor do fundo ainda conta como fundo (JPG serrilhado)
   public static bool BuracoCabelo = true; // "semcabelo-X=1": nao devolve buraco cercado de cabelo nessa animacao (bolsao de fundo entre cabelo e braco)
   public static int CabeloDens = 25; // "_cabelodens=25": % de cabelo em volta pra contar como bolo de cabelo
+  public static bool CabeloTodo = false; // "cabelotodo-queda=1": cabeca em qualquer altura (poses deitadas)
   public static int CabeloBorda = 0; // "_cabeloborda=4": vao entre cachos ate N px do fundo de fora nao e enchido (contorno cacheado)
   public static int CabeloTol = 0; // "_cabelotol=12": cabelo preto cresce na cabeca por pixels um pouco mais claros que o fundo
   public static int Fechar = 0; // "_fechar=3": fecha furinhos de fundo dentro do contorno
@@ -480,7 +481,8 @@ public static class LegadoSlicer {
         for (int i = 0; i < w * h; i++) { int k = lb[i]; if (k > 0) { int x = i % w; if (x < x0[k]) x0[k] = x; if (x > x1[k]) x1[k] = x; } }
         for (int k = 1; k <= nl; k++) {
           if (tam[k] < 2000) continue;
-          int yf = (int)(topo[k] + (base0[k] - topo[k]) * 0.26);
+          // deitado/caindo (CabeloTodo): a cabeca pode estar do lado ou embaixo -> faixa = boneco inteiro
+          int yf = CabeloTodo ? base0[k] : (int)(topo[k] + (base0[k] - topo[k]) * 0.26);
           for (int y = Math.Max(0, topo[k] - RC - (int)((base0[k] - topo[k]) * 0.12)); y <= yf && y < h; y++)
             for (int x = Math.Max(0, x0[k] - RC); x <= Math.Min(w - 1, x1[k] + RC); x++) band[y * w + x] = true;
         }
@@ -500,6 +502,8 @@ public static class LegadoSlicer {
         var s1 = integral(hm); var nd = new int[w * h];
         for (int i = 0; i < w * h; i++) nd[i] = caixa(s1, i % w, i / w) > 0 ? 0 : 1;   // fora da dilatacao
         var s2 = integral(nd); var add = new bool[w * h];
+        // boneco inteiro como faixa: buraco so conta como cabelo perto do miolo do cabelo (nao entre braco e corpo)
+        if (CabeloTodo) for (int i = 0; i < w * h; i++) cabecaMask[i] = band[i] && nd[i] == 0;
         for (int i = 0; i < w * h; i++) { int x = i % w, y = i / w;   // perto da borda da imagem nao fecha (vazava ate a borda)
           if (band[i] && !fg[i] && x >= RC && y >= RC && x < w - RC && y < h - RC && caixa(s2, x, y) == 0) { fg[i] = true; add[i] = true; } }
         // borda de fora do cabelo: o fechamento tambem enchia o vao entre os cachos do contorno (cabelo
@@ -1039,6 +1043,7 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   if ($escalas.ContainsKey("cabelodens-$anim")) { [LegadoSlicer]::CabeloDens = [int]$escalas["cabelodens-$anim"] }
   [LegadoSlicer]::CabeloTol = 0; if ($escalas.ContainsKey('_cabelotol')) { [LegadoSlicer]::CabeloTol = [int]$escalas['_cabelotol'] }
   if ($escalas.ContainsKey("cabelotol-$anim")) { [LegadoSlicer]::CabeloTol = [int]$escalas["cabelotol-$anim"] }
+  [LegadoSlicer]::CabeloTodo = $escalas.ContainsKey("cabelotodo-$anim") -and $escalas["cabelotodo-$anim"] -gt 0
   [LegadoSlicer]::CabeloBorda = 0; if ($escalas.ContainsKey('_cabeloborda')) { [LegadoSlicer]::CabeloBorda = [int]$escalas['_cabeloborda'] }
   if ($escalas.ContainsKey("cabeloborda-$anim")) { [LegadoSlicer]::CabeloBorda = [int]$escalas["cabeloborda-$anim"] }
   [LegadoSlicer]::Fechar = 0; if ($escalas.ContainsKey('_fechar')) { [LegadoSlicer]::Fechar = [int]$escalas['_fechar'] }
