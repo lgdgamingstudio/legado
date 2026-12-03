@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEGADO - teste PS5</title>
+<style>
+  html, body { margin: 0; background: #111; color: #eee; font: 22px system-ui, sans-serif; overflow: hidden; height: 100%; }
+  #topo { padding: 16px 24px; background: #2a1840; }
+  h1 { margin: 0 0 6px; font-size: 34px; color: #c79bff; }
+  #status { display: flex; gap: 18px; flex-wrap: wrap; padding: 14px 24px; }
+  .caixa { background: #1e1e1e; border: 3px solid #444; border-radius: 10px; padding: 10px 16px; min-width: 260px; }
+  .caixa b { display: block; font-size: 18px; color: #aaa; margin-bottom: 4px; }
+  .sim { border-color: #3c3; color: #6f6; }
+  .nao { border-color: #a33; }
+  #botoes { padding: 0 24px; font-size: 24px; min-height: 40px; color: #ffd966; }
+  #log { margin: 10px 24px; height: calc(100% - 330px); overflow: hidden; background: #000; border-radius: 10px; padding: 10px 16px;
+         font: 20px ui-monospace, Consolas, monospace; line-height: 1.35; }
+  #log div:first-child { color: #fff; font-weight: bold; }
+  #nav { font-size: 15px; color: #777; padding: 0 24px; word-break: break-all; }
+</style>
+</head>
+<body>
+<div id="topo">
+  <h1>LEGADO · teste de controle (PS5)</h1>
+  Aperte cada botão do controle, um de cada vez: direcional, X, bola, quadrado, triângulo, L1, R1, L2, R2, os analógicos, Options e Create.
+  Depois tire uma foto desta tela.
+</div>
+<div id="status">
+  <div class="caixa nao" id="cGamepad"><b>Controle pela Gamepad API</b><span>não detectado</span></div>
+  <div class="caixa nao" id="cTecla"><b>Botão virando tecla</b><span>nenhuma tecla</span></div>
+  <div class="caixa nao" id="cMouse"><b>Cursor / rolagem</b><span>nada</span></div>
+</div>
+<div id="botoes"></div>
+<div id="log"></div>
+<div id="nav"></div>
+<script>
+(function () {
+  var log = document.getElementById('log');
+  var contagem = { gamepad: 0, tecla: 0, mouse: 0 };
+  function linha(txt) {
+    var d = document.createElement('div');
+    d.textContent = new Date().toLocaleTimeString() + '  ' + txt;
+    log.insertBefore(d, log.firstChild);
+    while (log.childNodes.length > 40) log.removeChild(log.lastChild);
+  }
+  function marcar(id, texto) {
+    var c = document.getElementById(id);
+    c.className = 'caixa sim';
+    c.querySelector('span').textContent = texto;
+  }
+  document.getElementById('nav').textContent = 'Navegador: ' + navigator.userAgent +
+    ' | Gamepad API: ' + (navigator.getGamepads ? 'existe' : 'NÃO existe');
+  linha('Página carregada. Gamepad API ' + (navigator.getGamepads ? 'existe neste navegador' : 'NÃO existe neste navegador'));
+
+  // ---- teclas (o navegador pode transformar botões do controle em teclas) ----
+  function tecla(tipo) {
+    return function (e) {
+      contagem.tecla++;
+      marcar('cTecla', 'SIM · última: ' + (e.key || '?') + ' (código ' + (e.keyCode || e.which || '?') + ')');
+      linha('TECLA ' + tipo + ': key="' + e.key + '" code="' + e.code + '" keyCode=' + (e.keyCode || e.which));
+      e.preventDefault();
+    };
+  }
+  addEventListener('keydown', tecla('apertou'), { passive: false });
+  addEventListener('keyup', tecla('soltou'), { passive: false });
+
+  // ---- cursor / rolagem (o controle pode virar mouse) ----
+  var ultimoMove = 0;
+  function mouse(nome) {
+    return function (e) {
+      if (nome === 'mexeu') { var t = Date.now(); if (t - ultimoMove < 700) return; ultimoMove = t; }
+      contagem.mouse++;
+      marcar('cMouse', 'SIM · ' + nome);
+      linha('CURSOR ' + nome + (e.clientX != null ? ' em ' + Math.round(e.clientX) + ',' + Math.round(e.clientY) : '') +
+            (e.deltaY ? ' rolagem ' + Math.round(e.deltaY) : '') + (e.button != null && nome !== 'mexeu' ? ' botão ' + e.button : ''));
+      if (nome === 'rolou') e.preventDefault();
+    };
+  }
+  addEventListener('mousedown', mouse('clicou'));
+  addEventListener('mousemove', mouse('mexeu'));
+  addEventListener('wheel', mouse('rolou'), { passive: false });
+  addEventListener('touchstart', mouse('tocou'));
+  addEventListener('scroll', function () { linha('PÁGINA ROLOU (o controle está rolando a página)'); scrollTo(0, 0); });
+
+  // ---- Gamepad API ----
+  addEventListener('gamepadconnected', function (e) {
+    marcar('cGamepad', 'SIM · ' + e.gamepad.id);
+    linha('CONTROLE CONECTADO: "' + e.gamepad.id + '" · ' + e.gamepad.buttons.length + ' botões, ' + e.gamepad.axes.length + ' eixos, mapeamento "' + e.gamepad.mapping + '"');
+  });
+  addEventListener('gamepaddisconnected', function (e) { linha('controle desconectado: ' + e.gamepad.id); });
+
+  var antes = {};
+  function ler() {
+    var lista = [];
+    try { lista = navigator.getGamepads ? navigator.getGamepads() : []; } catch (err) { linha('erro lendo controle: ' + err); }
+    var apertados = [];
+    for (var i = 0; i < (lista ? lista.length : 0); i++) {
+      var g = lista[i]; if (!g) continue;
+      if (!antes[g.index]) {
+        antes[g.index] = { b: [], a: [] };
+        marcar('cGamepad', 'SIM · ' + g.id);
+        linha('CONTROLE ACHADO: "' + g.id + '" · ' + g.buttons.length + ' botões, ' + g.axes.length + ' eixos');
+      }
+      var a = antes[g.index];
+      for (var b = 0; b < g.buttons.length; b++) {
+        var bt = g.buttons[b], v = typeof bt === 'object' ? bt.value : bt, p = typeof bt === 'object' ? bt.pressed : bt > 0.5;
+        if (p) apertados.push('controle ' + g.index + ' botão ' + b + (v > 0 && v < 1 ? ' (' + v.toFixed(2) + ')' : ''));
+        if (p !== !!a.b[b]) { contagem.gamepad++; linha('BOTÃO ' + b + (p ? ' apertado' : ' solto') + ' (controle ' + g.index + ')'); }
+        a.b[b] = p;
+      }
+      for (var x = 0; x < g.axes.length; x++) {
+        var val = g.axes[x], ant = a.a[x] || 0;
+        if (Math.abs(val) > 0.5 && Math.abs(ant) <= 0.5) linha('EIXO ' + x + ' = ' + val.toFixed(2) + ' (controle ' + g.index + ')');
+        a.a[x] = val;
+        if (Math.abs(val) > 0.5) apertados.push('eixo ' + x + ' ' + val.toFixed(2));
+      }
+    }
+    document.getElementById('botoes').textContent = apertados.length ? 'Agora: ' + apertados.join(' · ') : '';
+    (window.requestAnimationFrame || function (f) { setTimeout(f, 16); })(ler);
+  }
+  ler();
+  setTimeout(function () {
+    if (!contagem.gamepad && !contagem.tecla && !contagem.mouse)
+      linha('Ainda nada… aperte X algumas vezes (alguns navegadores só mostram o controle depois de um botão).');
+  }, 8000);
+})();
+</script>
+</body>
+</html>
