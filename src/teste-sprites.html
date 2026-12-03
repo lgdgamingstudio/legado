@@ -48,6 +48,8 @@
   body.toque #ladoDir { grid-area:dir; display:block; }
   #ladoEsq, #ladoDir { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   #pad, .tq { touch-action:none; }
+  /* controle (gamepad) ligado no celular: some o direcional e os botões de toque (fica só o de tela cheia) */
+  body.controle #pad, body.controle #golpes { visibility:hidden; }
   #pad { position:relative; width:clamp(96px, 15vw, 150px); aspect-ratio:1; border-radius:50%;
          background:rgba(255,255,255,.06); border:2px solid rgba(255,255,255,.22); }
   #padBola { position:absolute; left:50%; top:50%; width:42%; aspect-ratio:1; border-radius:50%; transform:translate(-50%,-50%);
@@ -664,9 +666,12 @@ window.iniciarJogo = () => {
   function comLuz(img, ajustes) {
     const c = document.createElement('canvas');
     c.width = img.naturalWidth; c.height = img.naturalHeight;
+    // celular sem memória pra mais uma tela (o Safari do iPhone tem limite): usa o quadro original
+    // (antes dava erro aqui no meio da luta e o jogo congelava de vez)
     const x = c.getContext('2d');
-    x.drawImage(img, 0, 0);
+    if (!x) { c.width = c.height = 0; return img; }
     try {
+      x.drawImage(img, 0, 0);
       const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
       for (const luz of ajustes) {
         const [mr, mg, mb] = luz.mul, [sr, sg, sb] = luz.soma, s = luz.sat, ct = luz.contraste || 1;
@@ -684,7 +689,7 @@ window.iniciarJogo = () => {
         }
       }
       x.putImageData(d, 0, 0);
-    } catch (_) { return img; }   // aberto sem servidor (file://): fica a imagem original
+    } catch (_) { c.width = c.height = 0; return img; }   // sem servidor (file://) ou sem memória: imagem original
     return c;
   }
   // frame pronto pra desenhar (cor do personagem + luz do cenário atual)
@@ -2060,7 +2065,7 @@ window.iniciarJogo = () => {
 
   // ---------- laço ----------
   let antes = performance.now();
-  function quadro(agora) {
+  function quadroJogo(agora) {
     let dt = Math.min(0.05, (agora - antes) / 1000); antes = agora;
     if (jogo.pausa) dt = 0;
     if (jogo.lenta) dt *= 0.25;
@@ -2113,7 +2118,17 @@ window.iniciarJogo = () => {
     }
     ctx.restore();
     hud();
+  }
+  // laço do jogo: um erro num quadro (ex.: celular sem memória) não pode parar o jogo de vez.
+  // Antes o requestAnimationFrame ficava no fim do quadro e um erro no meio congelava tudo
+  let errosLaco = 0;
+  function quadro(agora) {
     requestAnimationFrame(quadro);
+    try { quadroJogo(agora); }
+    catch (e) {
+      try { ctx.restore(); ctx.restore(); } catch (_) {}   // desfaz save() que ficou aberto
+      if (errosLaco++ < 5) console.error('erro no quadro (o jogo continua):', e);
+    }
   }
 
   // ---------- painel ----------
@@ -2201,6 +2216,15 @@ window.iniciarJogo = () => {
   let filaLuz = [];
   function prepararLuz() {
     filaLuz = [];
+    // solta as cópias com luz de cenário/personagem fora da luta (no iPhone a memória dessas
+    // telas é limitada; acumular todas travava o jogo). width = 0 devolve a memória na hora
+    const usados = new Set([p1.ch, p2.ch]);
+    for (const k of Object.keys(imgsLuz)) {
+      const [cen, ch] = k.split('|');
+      if (cen === cenarioAtual && usados.has(ch)) continue;
+      const c = imgsLuz[k]; if (c instanceof HTMLCanvasElement) c.width = c.height = 0;
+      delete imgsLuz[k];
+    }
     for (const ch of new Set([p1.ch, p2.ch])) for (const anim of Object.keys(imgs[ch] || {}))
       for (let f = 0; f < imgs[ch][anim].length; f++) filaLuz.push([ch, anim, f]);
   }
@@ -2339,8 +2363,8 @@ window.iniciarJogo = () => {
       const meioLutador = 90;   // metade da largura de um lutador na cena
       let esq = paraCena(document.getElementById('ladoEsq').getBoundingClientRect().right) + meioLutador;
       let dir = paraCena(document.getElementById('ladoDir').getBoundingClientRect().left) - meioLutador;
-      // arena estreita demais (tela pequena): usa a largura toda mesmo
-      if (dir - esq < 560) { esq = 80; dir = largura - 80; }
+      // arena estreita demais (tela pequena) ou jogando com controle (sem botões na tela): largura toda
+      if (dir - esq < 560 || document.body.classList.contains('controle')) { esq = 80; dir = largura - 80; }
       // HUD desvia do entalhe da câmera (safe area) nos dois lados
       const entalhe = parseFloat(getComputedStyle(document.getElementById('ladoEsq')).left) || 0;
       const margem = Math.max(40, (entalhe - x0) / s);
@@ -2425,19 +2449,51 @@ window.iniciarJogo = () => {
   }
   const aperta = (g, i) => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5);
   // direções primeiro e o pulo depois: cima + frente juntos já saem como mortal
+  // direcional de controle fora do padrão (Bluetooth genérico no Android): vem como eixo.
+  // eixos 6/7 = direcional como X/Y; eixo 9 = "hat" (cima -1, direita -0,43, baixo 0,14, esquerda 0,71, solto ~1,28)
+  // posição de descanso dos eixos de cada controle (1ª leitura): eixo que parado não fica em 0
+  // é gatilho, não direcional (senão viraria "pra cima" o tempo todo)
+  const descanso = new Map();
+  function direcional(g) {
+    const d = { esq: aperta(g, 14), dir: aperta(g, 15), baixo: aperta(g, 13), cima: aperta(g, 12) };
+    if (g.mapping !== 'standard') {
+      if (!descanso.has(g.id + g.index)) descanso.set(g.id + g.index, [...g.axes]);
+      const r = descanso.get(g.id + g.index), hx = g.axes[6], hy = g.axes[7];
+      const parado = Math.abs(r[6] || 0) < 0.1 && Math.abs(r[7] || 0) < 0.1;
+      if (parado && hx != null && hy != null && Math.abs(hx) <= 1 && Math.abs(hy) <= 1) {
+        if (hx < -0.5) d.esq = true; if (hx > 0.5) d.dir = true;
+        if (hy > 0.5) d.baixo = true; if (hy < -0.5) d.cima = true;
+      }
+      const hat = g.axes[9];
+      if (hat != null && (r[9] ?? 0) > 1.05 && hat >= -1.05 && hat <= 1.05) {   // hat solto fica acima de 1
+        const pos = Math.round((hat + 1) * 3.5);   // 0 cima, 1 cima-dir, 2 dir, 3 baixo-dir, 4 baixo, 5 baixo-esq, 6 esq, 7 cima-esq
+        if ([7, 0, 1].includes(pos)) d.cima = true; if ([1, 2, 3].includes(pos)) d.dir = true;
+        if ([3, 4, 5].includes(pos)) d.baixo = true; if ([5, 6, 7].includes(pos)) d.esq = true;
+      }
+    }
+    return d;
+  }
   function comandos(lista, mapa, novas) {
     for (const g of lista) {
-      const ax = g.axes[0] || 0, ay = g.axes[1] || 0;
-      if (aperta(g, 14) || ax < -0.5) novas.add(mapa.esq);
-      if (aperta(g, 15) || ax > 0.5) novas.add(mapa.dir);
-      if (aperta(g, 13) || ay > 0.6) novas.add(mapa.baixo);
+      const ax = g.axes[0] || 0, ay = g.axes[1] || 0, d = direcional(g);
+      if (d.esq || ax < -0.5) novas.add(mapa.esq);
+      if (d.dir || ax > 0.5) novas.add(mapa.dir);
+      if (d.baixo || ay > 0.6) novas.add(mapa.baixo);
     }
-    for (const g of lista) if (aperta(g, 12) || (g.axes[1] || 0) < -0.6) novas.add(mapa.cima);
+    for (const g of lista) if (direcional(g).cima || (g.axes[1] || 0) < -0.6) novas.add(mapa.cima);
     for (const g of lista) for (const i in BOTOES) if (aperta(g, +i)) novas.add(mapa[BOTOES[i]]);
+  }
+  // controle ligado: tira os botões de toque da tela (celular) e a arena volta a usar a largura toda
+  function marcarControle(tem) {
+    if (document.body.classList.contains('controle') === tem) return;
+    document.body.classList.toggle('controle', tem);
+    remedir();
   }
   function lerControles() {
     requestAnimationFrame(lerControles);
-    const lista = ligados();
+    let lista = [];
+    try { lista = ligados(); } catch (_) {}   // navegador que bloqueia a leitura: segue sem controle
+    marcarControle(lista.length > 0);
     if (!lista.length) { if (doControle.size) soltarControle(); return; }
     const [doP1, doP2] = dividir(lista), novas = new Set();
     comandos(doP1, TECLA_P1, novas); comandos(doP2, TECLA_P2, novas);
@@ -2451,7 +2507,7 @@ window.iniciarJogo = () => {
     const dono = doP2.some(g => g.index === e.gamepad.index) ? 'P2' : 'P1';
     mostrarDica(`🎮 Controle conectado (${dono}): ` + (e.gamepad.id.replace(/\s*\(.*$/, '') || 'controle'));
   });
-  addEventListener('gamepaddisconnected', () => { soltarControle(); mostrarDica('🎮 Controle desconectado'); });
+  addEventListener('gamepaddisconnected', e => { descanso.delete(e.gamepad.id + e.gamepad.index); soltarControle(); mostrarDica('🎮 Controle desconectado'); });
 })();
 </script>
 </body>
