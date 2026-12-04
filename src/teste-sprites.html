@@ -712,10 +712,16 @@ window.iniciarJogo = () => {
     const img = imgs[ch]?.[anim]?.[f], m = SPRITES[ch]?.[anim];
     if (!img?.naturalWidth || !m) return null;
     const w = img.naturalWidth, h = img.naturalHeight;
-    auxLim.width = w; auxLim.height = h;
-    const x = auxLim.getContext('2d', { willReadFrequently: true });
-    x.clearRect(0, 0, w, h); x.drawImage(img, 0, 0);
-    const d = x.getImageData(0, 0, w, h).data, cheio = (i, j) => d[(j * w + i) * 4 + 3] > 60;
+    // celular sem memória pra tela auxiliar: sem medida agora (tenta de novo depois), sem dar erro
+    let d;
+    try {
+      auxLim.width = w; auxLim.height = h;
+      const x = auxLim.getContext('2d', { willReadFrequently: true });
+      if (!x) return null;
+      x.clearRect(0, 0, w, h); x.drawImage(img, 0, 0);
+      d = x.getImageData(0, 0, w, h).data;
+    } catch (_) { return null; }
+    const cheio = (i, j) => d[(j * w + i) * 4 + 3] > 60;
     let x0 = w, x1 = -1, y0 = h, y1 = -1;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++)
       if (cheio(i, j)) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
@@ -786,7 +792,7 @@ window.iniciarJogo = () => {
       if (this.dash && !anim.startsWith('andar')) { if (this.y < 0 && !this.lancado) this.y = 0; this.dash = null; }
       this.anim = anim; this.f = 0; this.t = 0; this.rep = 0;
       this.acertou = false; this.acertos = new Set();
-      this.disparou = false; this.esperaProj = false;
+      this.disparou = false; this.esperaProj = false; this.tEspera = 0;
       this.tLaser = 0; this.explodiu = false; this.punhosSaiu = null; this.corr = null;
       this.fasePulo = this.cfg.salto ? 'prep' : null;
       if (this.cfg.salto) this.usouAr = false;
@@ -910,6 +916,10 @@ window.iniciarJogo = () => {
           this.x += Math.sign(d) * Math.min(Math.abs(d), vt.vel * dt);
         }
         this.t += dt * 1000;
+        // segurança: nada segura um golpe parado mais de 4 s esperando (corrente puxando, projétil...).
+        // No iPad o Guie ficava preso puxando a corrente e a luta não voltava mais
+        if (this.esperaProj) { this.tEspera = (this.tEspera || 0) + dt; if (this.tEspera > 4) { if (cfg.corrente || cfg.puxa) this.set('parado', true); else this.esperaProj = false; } }
+        else this.tEspera = 0;
         while (this.t >= this.dur(this.f)) {
           this.t -= this.dur(this.f);
           const rp = cfg.repetir;   // trecho que repete (ex.: rajada de tiros)
@@ -2099,8 +2109,16 @@ window.iniciarJogo = () => {
       if (sd && sd.anim !== 'super' && !sd.cfg.superParte) jogo.superDe = null;
       const congela = jogo.superDe?.cfg.congela ?? 0;
       const congelado = jogo.superDe && jogo.superDe.f < congela ? (jogo.superDe === p1 ? p2 : p1) : null;
-      if (congelado !== p1) p1.passo(dt, p2);
-      if (congelado !== p2) p2.passo(dt, p1);
+      // cada lutador separado: um erro no passo de um não trava o outro, e quem deu erro volta
+      // pra guarda (senão ficava preso no mesmo quadro dando o mesmo erro pra sempre)
+      for (const [a, b] of [[p1, p2], [p2, p1]]) {
+        if (congelado === a) continue;
+        try { a.passo(dt, b); }
+        catch (e) {
+          if (errosLaco++ < 5) console.error('erro no passo de ' + a.ch + ' (' + a.anim + '):', e);
+          if (!a.ko) try { a.set('parado', true); a.demo = false; } catch (_) {}
+        }
+      }
       virar();
       moverProjeteis(dt);
       for (const p of [p1, p2]) if (p.gasto) p.gasto.t -= dt;
