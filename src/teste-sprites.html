@@ -118,6 +118,7 @@
   <!-- controles de toque (celular): direcional analógico à esquerda, golpes à direita -->
   <div id="ladoEsq">
     <button class="tq cheia" id="tqCheia">⛶ Tela cheia</button>
+    <button class="tq cheia" id="tqPausa">❚❚ Pausa</button>
     <div id="pad" aria-label="Direcional"><div id="padBola"></div></div>
   </div>
   <canvas id="tela" width="1280" height="720"></canvas>
@@ -143,13 +144,14 @@
   2× frente arrancada · 2× trás pulinho pra trás · golpe que acerta emenda no forte, no especial ou no super<br>
   <kbd>O</kbd> especial (1 barra) · <kbd>Espaço</kbd> super (3 barras) — a barra enche batendo, apanhando e defendendo<br>
   <b>Bloqueio certo:</b> aperte <kbd>L</kbd> bem na hora que o golpe chega — é o único jeito de defender especial e super (segurar não adianta)<br>
-  <kbd>P</kbd> pausar · <kbd>.</kbd> próximo frame (pausado) · <kbd>H</kbd> caixas/âncora · <kbd>R</kbd> reiniciar · <kbd>F</kbd> tela cheia (<kbd>Esc</kbd> sai)<br>
+  <kbd>P</kbd> menu de pausa · <kbd>.</kbd> próximo frame (pausado) · <kbd>H</kbd> caixas/âncora · <kbd>R</kbd> reiniciar · <kbd>F</kbd> tela cheia (<kbd>Esc</kbd> sai)<br>
   <b>Controle (Xbox/PlayStation):</b> direcional ou analógico andam/pulam · <kbd>X</kbd>/<kbd>□</kbd> soco · <kbd>Y</kbd>/<kbd>△</kbd> soco forte ·
   <kbd>A</kbd>/<kbd>✕</kbd> chute · <kbd>B</kbd>/<kbd>○</kbd> chute forte · <kbd>RB</kbd>/<kbd>LT</kbd> defesa · <kbd>LB</kbd> especial · <kbd>RT</kbd> super ·
-  <kbd>Start</kbd> pausar · <kbd>Select</kbd> reiniciar — se não reconhecer, aperte qualquer botão do controle com a página aberta<br>
-  <b>2 jogadores</b> (em "Quem joga com o P2"): o P1 fica no <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> e o P2 usa as setas +
-  teclado numérico: <kbd>4</kbd> soco · <kbd>5</kbd> soco forte · <kbd>1</kbd> chute · <kbd>2</kbd> chute forte · <kbd>0</kbd> defesa ·
-  <kbd>6</kbd> especial · <kbd>3</kbd> super — ou escolha "controle": com 1 controle ele é do P2, com 2 o 1º é do P1 e o 2º do P2
+  <kbd>Start</kbd> menu de pausa · <kbd>Select</kbd> reiniciar — se não reconhecer, aperte qualquer botão do controle com a página aberta<br>
+  <b>2 jogadores:</b> o P2 é a IA até alguém entrar — <kbd>Start</kbd> num 2º controle, <kbd>Enter</kbd> do teclado numérico
+  (aí o P2 joga nas setas + numérico: <kbd>4</kbd> soco · <kbd>5</kbd> soco forte · <kbd>1</kbd> chute · <kbd>2</kbd> chute forte ·
+  <kbd>0</kbd> defesa · <kbd>6</kbd> especial · <kbd>3</kbd> super) ou <kbd>Enter</kbd> do teclado quando o P1 já joga de controle.
+  Controle desligado volta pra IA (ou "P2 volta pra IA" no menu de pausa)
 </div>
 
 <h3>Lutadores</h3>
@@ -163,8 +165,6 @@
     <option value="lil-baby">IA: LIL BABY (fácil)</option>
     <option value="thugg">IA: THUGG (médio)</option>
     <option value="og-gangsta">IA: OG GANGSTA (difícil)</option>
-    <option value="p2-teclado">2º jogador: teclado (setas + numérico)</option>
-    <option value="p2-controle">2º jogador: controle</option>
   </select></label>
 </div>
 <h3>Tocar animação no P1</h3>
@@ -567,12 +567,14 @@ window.iniciarJogo = () => {
         'defesa-agachado': { ms: 50, seguraEm: 2 },
         'soco-fraco':   { ms: [60, 60, 80, 110, 80, 70],       golpe: { frames: [2, 3], dano: 3 } },
         'soco-forte':   { ms: [70, 80, 90, 170, 110, 100],     golpe: { frames: [3], dano: 6, forte: true } },
-        'chute-fraco':  { ms: [60, 70, 130, 90, 80],           golpe: { frame: 2, dano: 3 } },
+        'chute-fraco':  { ms: [60, 70, 130, 90, 80],           golpe: { frame: 2, dano: 3 },
+                          tamanho: [1, 1.15, 1.15, 1.15, 1] },   // quadros do meio vieram menores na sheet
         'chute-forte':  { ms: [80, 100, 190, 120, 110],        golpe: { frame: 2, dano: 7, forte: true } },
         'rasteira':     { ms: [80, 100, 220, 130, 110],        golpe: { frames: [2], dano: 6, forte: true } },
         'soco-fraco-ar':  { ms: [40, 50, 60, 150, 120, 120],       ar: true, golpe: { frames: [3], dano: 3 } },
         'soco-forte-ar':  { ms: [40, 50, 60, 170, 120, 120, 120],  ar: true, golpe: { frames: [3], dano: 6 } },
-        'chute-fraco-ar': { ms: [50, 60, 150, 120],                ar: true, golpe: { frames: [2], dano: 4 } },
+        'chute-fraco-ar': { ms: [50, 60, 150, 120],                ar: true, golpe: { frames: [2], dano: 4 },
+                            tamanho: [1, 1, 1, 1] },
         'chute-forte-ar': { ms: [40, 60, 170, 120, 120],           ar: true, golpe: { frames: [2], dano: 7 } },
         'dano':         { ms: [70, 90, 90, 80] },
         'queda':        { ms: [90, 110, 130, 500], prox: 'levantar' },
@@ -585,7 +587,7 @@ window.iniciarJogo = () => {
         // meia barra: junta energia verde nos punhos e solta a garra de urso, que voa até o oponente
         // e se desfaz em fumaça verde quando acerta
         'especial':   { ms: [90, 110, 120, 110, 170, 140, 160], custo: 50,
-                        projetil: { frame: 4, img: 'garra', explosao: 'garra-fim', x: 190, y: 250, vel: 1150, dano: 12,
+                        projetil: { frame: 4, img: 'garra', explosao: 'garra-fim', x: 175, y: 230, vel: 1150, dano: 12,
                                     escala: 0.75, centro: true, escalaExplosao: 0.9, msExplosao: 80 } },
         // barra cheia (Abraço do Urso), 3 partes:
         // 1) invoca a aura de urso (oponente congelado) e corre pra frente; só agarra quem estiver
@@ -595,16 +597,16 @@ window.iniciarJogo = () => {
                      agarra: { frame: 3, vel: 1100, alcance: 150, max: 1100 } },
         // 2) agarra (o oponente fica preso nos braços, com os próprios quadros de dano), aperta e salta com ele
         'super-2': { ms: [90, 150, 230, 280], superParte: true, semGanho: true, prox: 'super-3',
-                     preso: { x: [110, 80, 62, 62] }, alturas: { 3: [0, 150] },
+                     preso: { x: [104, 77, 60, 60] }, alturas: { 3: [0, 150] },
                      aura: { de: 1, ate: 3, cor: '80,255,170', tam: 22 } },
         // 3) desce com ele, esmaga no chão (o único golpe: dano e queda), ajoelha e levanta.
         //    A aura some aos poucos sozinha (auraSaida), sem prender a animação dele
         'super-3': { ms: [230, 320, 340, 280], superParte: true, semGanho: true,
-                     preso: { x: [62] }, alturas: { 0: [150, 0] },
-                     arremesso: { frame: 1, dano: 22, x: 135, auraSaida: { dur: 1.8, cor: '80,255,170' } },
+                     preso: { x: [56] }, alturas: { 0: [150, 0] },
+                     arremesso: { frame: 1, dano: 22, x: 120, auraSaida: { dur: 1.8, cor: '80,255,170' } },
                      aura: { de: 0, ate: 1, cor: '80,255,170', tam: 26 },
                      // último quadro (em pé) veio maior na sheet
-                     tamanho: [1, 1, 1, 0.9] },
+                     tamanho: [1, 1, 1, 0.93] },
       },
     },
   };
@@ -632,7 +634,7 @@ window.iniciarJogo = () => {
                     especial: 0.9,  pulo: 0.1,  antiAereo: 0.8,  recua: 0.1,  emenda: 0.75 },
   };
   let iaNivel = 'thugg';
-  try { const s = localStorage.getItem('legado-ia'); if (s && (['off', 'p2-teclado', 'p2-controle'].includes(s) || IA_NIVEIS[s])) iaNivel = s; } catch (_) {}
+  try { const s = localStorage.getItem('legado-ia'); if (s && (s === 'off' || IA_NIVEIS[s])) iaNivel = s; } catch (_) {}
   const LIVRES = ['parado', 'andar-frente', 'andar-tras', 'agachar', 'defesa', 'defesa-agachado'];
   // emendar: golpe fraco que ACERTOU (ou foi defendido) pode ser cancelado num golpe forte
   // (especial e super nunca saem de emenda: só com o personagem livre)
@@ -678,6 +680,12 @@ window.iniciarJogo = () => {
       chaoY: 720,                    // linha do chão na imagem original (calçadão de pedra portuguesa)
       luz: { mul: [1.04, 1.02, 0.96], soma: [6, 4, 0], sat: 1.04 },     // sol da tarde, mais neutro
       sombra: 'rgba(60,45,30,0.36)', // sombra no chão (pedra)
+    },
+    'fortim': {
+      nome: 'Fortim', img: '../assets/cenarios/fortim.jpg',
+      chaoY: 700,                    // linha do chão na imagem original (calçamento da praça, na frente da rotatória)
+      luz: { mul: [1.05, 1.02, 0.95], soma: [6, 4, -2], sat: 1.05 },    // dia de sol, céu aberto
+      sombra: 'rgba(70,55,40,0.36)', // sombra no chão (lajota)
     },
     'treino': { nome: 'Sala de treino', img: null, luz: null, sombra: null },
   };
@@ -1697,8 +1705,11 @@ window.iniciarJogo = () => {
   }
 
   // ---------- entrada ----------
-  // P1: WASD (ou setas no modo 1 jogador) + J U K I L O Espaço
-  // P2 (modo 2 jogadores): setas + teclado numérico (as teclas são lidas pela posição: e.code)
+  // Aparelhos: 'teclado' (WASD ou setas + J U K I L O Espaço), 'numpad' (setas + teclado numérico,
+  // lido pela posição: e.code) e cada controle ('pad0', 'pad1'...).
+  // P1 = teclado + o 1º controle que apertar alguma coisa. P2 = IA até alguém entrar:
+  // START num controle que não é do P1, ENTER do numérico (numpad), ou ENTER do teclado quando o P1
+  // já joga de controle. Dá pra jogar controle×controle, controle×teclado, teclado×numpad, numpad×controle.
   const MAPA = {
     a: 'esq', arrowleft: 'esq', d: 'dir', arrowright: 'dir', w: 'cima', arrowup: 'cima', s: 'baixo', arrowdown: 'baixo',
     j: 'soco-fraco', u: 'soco-forte', k: 'chute-fraco', i: 'chute-forte', l: 'defesa', o: 'especial', ' ': 'super',
@@ -1708,39 +1719,157 @@ window.iniciarJogo = () => {
     Numpad4: 'soco-fraco', Numpad5: 'soco-forte', Numpad1: 'chute-fraco', Numpad2: 'chute-forte',
     Numpad0: 'defesa', Numpad6: 'especial', Numpad3: 'super',
   };
-  // P2 humano: 'p2-teclado' (setas + numérico) ou 'p2-controle' (um controle é dele)
-  const doisJogadores = () => iaNivel === 'p2-teclado' || iaNivel === 'p2-controle';
-  window.LEGADO_MODO_P2 = () => iaNivel;      // o leitor de controles usa pra dividir os controles
-  // cada jogador humano: teclas seguradas e o aperto guardado (buffer)
-  const ctrl1 = { p: p1, tecla: {}, entrada: null }, ctrl2 = { p: p2, tecla: {}, entrada: null };
+  const dono = { teclado: 1 };     // aparelho → lado (1 = P1, 2 = P2); quem não está aqui não joga
+  let p2Humano = null;              // aparelho que joga com o P2 (null = IA)
+  const doisJogadores = () => !!p2Humano;
+  const NOME_APARELHO = a => a === 'teclado' ? 'teclado' : a === 'numpad' ? 'numérico' : 'controle';
+  // cada jogador humano: teclas seguradas (somando os aparelhos dele) e o aperto guardado (buffer)
+  const ctrl1 = { p: p1, tecla: {}, entrada: null, fontes: {} }, ctrl2 = { p: p2, tecla: {}, entrada: null, fontes: {} };
   p1.ctrl = ctrl1; p2.ctrl = ctrl2;
   const tecla = ctrl1.tecla;
-  // de quem é esta tecla e que comando ela é
-  function comando(e) {
-    const dois = doisJogadores();
-    if (dois && MAPA_P2[e.code]) return [ctrl2, MAPA_P2[e.code]];
-    const k = (e.key || '').toLowerCase();
-    if (dois && k.startsWith('arrow')) return [null, null];   // setas são do P2
-    return MAPA[k] ? [ctrl1, MAPA[k]] : [null, null];
+  const ctrlDoLado = l => l === 1 ? ctrl1 : l === 2 ? ctrl2 : null;
+  const temControleNoP1 = () => Object.keys(dono).some(a => a.startsWith('pad') && dono[a] === 1);
+  function recalcular(c) {
+    for (const t in c.tecla) c.tecla[t] = false;
+    for (const f of Object.values(c.fontes)) for (const t of f) c.tecla[t] = true;
   }
-  function soltarTeclas() { for (const c of [ctrl1, ctrl2]) { for (const t in c.tecla) c.tecla[t] = false; c.entrada = null; } }
+  // um aparelho apertou/soltou um comando
+  function comandoDe(dev, cmd, desce, repetida = false) {
+    const c = ctrlDoLado(dono[dev]); if (!c) return false;
+    const f = c.fontes[dev] || (c.fontes[dev] = new Set());
+    if (desce) f.add(cmd); else f.delete(cmd);
+    recalcular(c);
+    if (desce && !repetida) {
+      if (jogo.menu) { menuApertou(cmd); return true; }
+      if (c.p.demo && LIVRES.includes(c.p.anim)) c.p.demo = false;
+      apertou(c, cmd);
+    }
+    return true;
+  }
+  function soltarAparelho(dev) {
+    for (const c of [ctrl1, ctrl2]) if (c.fontes[dev]) { delete c.fontes[dev]; recalcular(c); }
+  }
+  function soltarTeclas() { for (const c of [ctrl1, ctrl2]) { c.fontes = {}; recalcular(c); c.entrada = null; } }
+  // 2º jogador entra no lugar da IA / sai e a IA volta
+  function entrarP2(dev) {
+    if (p2Humano) return false;
+    soltarAparelho(dev);
+    dono[dev] = 2; p2Humano = dev; p2.controlado = true; ia.acao = null;
+    if (p2.livre && !p2.demo) p2.set('parado');
+    jogo.mensagem('NOVO DESAFIANTE', '#9fd8ff', 1.4);
+    return true;
+  }
+  function sairP2() {
+    const dev = p2Humano; if (!dev) return;
+    soltarAparelho(dev);
+    if (dev === 'teclado') dono.teclado = 1; else delete dono[dev];
+    p2Humano = null; p2.controlado = false; ia.acao = null; ia.prox = 0;
+  }
+  // controle (lido no outro bloco do script): apertou/soltou um comando
+  window.LEGADO_ENTRADA = {
+    comando(dev, cmd, desce) {
+      if (desce && !dono[dev]) {
+        // controle novo: o 1º vira do P1; os outros só entram (no P2) apertando START
+        if (!temControleNoP1()) { dono[dev] = 1; if (cmd === 'pausa') return; }
+        else { if (cmd === 'pausa' && !p2Humano) entrarP2(dev); return; }
+      }
+      if (!dono[dev]) return;
+      if (cmd === 'pausa') { if (desce) alternarMenu(); return; }
+      if (cmd === 'reiniciar') { if (desce && !jogo.menu) reiniciar(); return; }
+      comandoDe(dev, cmd, desce);
+    },
+    desligou(dev) {
+      soltarAparelho(dev);
+      if (p2Humano === dev) sairP2();
+      delete dono[dev];
+    },
+  };
+  // tecla do teclado: de qual aparelho e que comando
+  function teclaDe(e) {
+    if (dono.numpad && MAPA_P2[e.code]) return ['numpad', MAPA_P2[e.code]];
+    const k = (e.key || '').toLowerCase();
+    if (dono.numpad && k.startsWith('arrow')) return [null, null];   // setas são do numérico
+    return MAPA[k] ? ['teclado', MAPA[k]] : [null, null];
+  }
   addEventListener('blur', soltarTeclas);
   addEventListener('keydown', e => {
     if (e.target.tagName === 'SELECT') return;
     const k = (e.key || '').toLowerCase();
-    const [c, cmd] = comando(e);
-    if (c) {
-      c.tecla[cmd] = true; e.preventDefault();
-      if (c.p.demo && LIVRES.includes(c.p.anim)) c.p.demo = false;
-      if (!e.repeat) apertou(c, cmd);
+    // ENTER do numérico: entra como P2 (ou, já jogando, pausa / confirma no menu)
+    if (e.code === 'NumpadEnter') {
+      e.preventDefault(); if (e.repeat) return;
+      if (!dono.numpad) { entrarP2('numpad'); return; }
+      if (jogo.menu) menuApertou('ok'); else alternarMenu();
+      return;
     }
+    // ENTER do teclado: confirma no menu; com o P1 no controle, o teclado entra como P2
+    if (k === 'enter') {
+      if (e.repeat) return;
+      if (jogo.menu) { e.preventDefault(); menuApertou('ok'); return; }
+      if (!p2Humano && dono.teclado === 1 && temControleNoP1()) { e.preventDefault(); entrarP2('teclado'); return; }
+    }
+    const [dev, cmd] = teclaDe(e);
+    if (dev && comandoDe(dev, cmd, true, e.repeat)) e.preventDefault();
     if (e.repeat) return;
-    if (k === 'p') alternar('pausa', bPausa);
+    if (k === 'p') alternarMenu();
     if (k === 'h') alternar('caixas', bCaixas);
-    if (k === 'r') reiniciar();
+    if (k === 'r' && !jogo.menu) reiniciar();
     if (k === '.' && jogo.pausa) for (const p of [p1, p2]) { p.f = (p.f + 1) % p.n; p.t = 0; }
   });
-  addEventListener('keyup', e => { const [c, cmd] = comando(e); if (c) c.tecla[cmd] = false; });
+  addEventListener('keyup', e => { const [dev, cmd] = teclaDe(e); if (dev) comandoDe(dev, cmd, false); });
+
+  // ---------- menu de pausa (fonte gótica) ----------
+  const ORDEM_IA = ['lil-baby', 'thugg', 'og-gangsta', 'off'];
+  function opcoesMenu() {
+    const ops = [{ txt: 'Continuar', f: fecharMenu }, { txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } }];
+    if (p2Humano) ops.push({ txt: 'P2 volta pra IA', f: () => { sairP2(); fecharMenu(); } });
+    else ops.push({ txt: 'IA ' + (IA_NIVEIS[iaNivel]?.nome || 'desligada'), f: () => {
+      const i = ORDEM_IA.indexOf(iaNivel); iaNivel = ORDEM_IA[(i + 1) % ORDEM_IA.length];
+      try { localStorage.setItem('legado-ia', iaNivel); } catch (_) {}
+      const sel = document.getElementById('selIA'); if (sel) sel.value = iaNivel; ia.acao = null; ia.prox = 0;
+    } });
+    ops.push({ txt: 'Tela cheia', f: () => { window.LEGADO_CHEIA?.(); } });
+    return ops;
+  }
+  function abrirMenu() { soltarTeclas(); jogo.pausa = true; jogo.menu = { sel: 0, t: performance.now() }; bPausa.classList.add('on'); }
+  function fecharMenu() { soltarTeclas(); jogo.menu = null; jogo.pausa = false; bPausa.classList.remove('on'); }
+  function alternarMenu() { jogo.menu ? fecharMenu() : abrirMenu(); }
+  function menuApertou(cmd) {
+    const m = jogo.menu, ops = opcoesMenu();
+    if (cmd === 'cima') m.sel = (m.sel + ops.length - 1) % ops.length;
+    else if (cmd === 'baixo') m.sel = (m.sel + 1) % ops.length;
+    else if (['ok', 'soco-fraco', 'chute-fraco'].includes(cmd)) ops[Math.min(m.sel, ops.length - 1)].f();
+    else if (['soco-forte', 'chute-forte', 'voltar'].includes(cmd)) fecharMenu();
+  }
+  // onde cada opção fica na tela (desenho e toque/clique usam o mesmo)
+  const MENU_Y0 = 300, MENU_PASSO = 74, MENU_ALT = 50;
+  function desenharMenu() {
+    const ops = opcoesMenu(), m = jogo.menu; m.sel = Math.min(m.sel, ops.length - 1);
+    ctx.save();
+    ctx.fillStyle = 'rgba(8,4,18,0.72)'; ctx.fillRect(0, 0, W, H);
+    for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 4]]) escreverGotico('Pausa', W / 2 + dx, 150 + dy, 110, 'center', '#1a0a2a');
+    escreverGotico('Pausa', W / 2, 150, 110, 'center', '#f3e6c8');
+    const pulso = 0.5 + 0.5 * Math.sin(performance.now() / 180);
+    ops.forEach((o, i) => {
+      const y = MENU_Y0 + i * MENU_PASSO, sel = i === m.sel;
+      if (sel) {
+        ctx.fillStyle = `rgba(164,107,255,${0.25 + 0.15 * pulso})`;
+        ctx.fillRect(W / 2 - 330, y - 10, 660, MENU_ALT + 20);
+      }
+      for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 3]]) escreverGotico(o.txt, W / 2 + dx, y + dy, MENU_ALT, 'center', '#12061f');
+      escreverGotico(o.txt, W / 2, y, MENU_ALT, 'center', sel ? '#ffd35a' : '#cfc3e6');
+    });
+    ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#bfb3d6';
+    ctx.fillText('cima/baixo escolhe · soco ou chute (ENTER) confirma · START / P volta pra luta', W / 2, MENU_Y0 + ops.length * MENU_PASSO + 30);
+    ctx.restore();
+  }
+  // toque / clique numa opção do menu
+  cv.addEventListener('pointerdown', e => {
+    if (!jogo.menu) return;
+    const r = cv.getBoundingClientRect(), y = (e.clientY - r.top) * cv.height / r.height;
+    const i = Math.floor((y - MENU_Y0 + 10) / MENU_PASSO), ops = opcoesMenu();
+    if (i >= 0 && i < ops.length) { e.preventDefault(); jogo.menu.sel = i; ops[i].f(); }
+  });
 
   // apertou um comando (sem contar a tecla segurando)
   function apertou(c, cmd) {
@@ -2145,16 +2274,21 @@ window.iniciarJogo = () => {
     }
     ctx.font = 'bold 12px ui-monospace, monospace'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)';
     ctx.strokeText('VS', meio, yM + 4); ctx.fillStyle = '#f3e6c8'; ctx.fillText('VS', meio, yM + 4);
-    if (iaNivel !== 'off') {
-      ctx.font = 'bold 13px system-ui'; ctx.fillStyle = '#ffb347'; ctx.textAlign = 'right';
-      ctx.fillText(IA_NIVEIS[iaNivel] ? `IA: ${IA_NIVEIS[iaNivel].nome}`
-        : iaNivel === 'p2-controle' ? '2º JOGADOR (controle)' : '2º JOGADOR (setas + numérico)', W - M, yFim + 22);
+    ctx.font = 'bold 13px system-ui'; ctx.fillStyle = '#ffb347'; ctx.textAlign = 'right';
+    if (p2Humano) ctx.fillText(`2º JOGADOR (${NOME_APARELHO(p2Humano)})`, W - M, yFim + 22);
+    else {
+      if (iaNivel !== 'off') ctx.fillText(`IA: ${IA_NIVEIS[iaNivel].nome}`, W - M, yFim + 22);
+      // convite pro 2º jogador (pisca devagar)
+      ctx.save(); ctx.globalAlpha = 0.55 + 0.35 * Math.sin(performance.now() / 400);
+      ctx.font = 'bold 12px system-ui'; ctx.fillStyle = '#cfe8ff';
+      ctx.fillText(temControleNoP1() ? 'P2: START no 2º controle · ENTER · ENTER do numérico' : 'P2: START no controle · ENTER do numérico', W - M, yFim + 40);
+      ctx.restore();
     }
     // nome do golpe/quadro de cada um: só no modo de caixas (H), pra ajustar sprites
     if (jogo.caixas) {
       ctx.font = '14px ui-monospace, monospace'; ctx.fillStyle = '#bbb';
       ctx.textAlign = 'left';  ctx.fillText(`${p1.anim}  ${p1.f + 1}/${p1.n}`, M, yFim + 22);
-      ctx.textAlign = 'right'; if (iaNivel === 'off') ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - M, yFim + 22);
+      ctx.textAlign = 'right'; if (iaNivel === 'off' || p2Humano) ctx.fillText(`${p2.anim}  ${p2.f + 1}/${p2.n}`, W - M, yFim + 22);
     }
     ctx.textAlign = 'center';
     if (jogo.carregando) {
@@ -2162,7 +2296,7 @@ window.iniciarJogo = () => {
       ctx.font = 'bold 22px system-ui'; ctx.fillStyle = '#c79bff'; ctx.fillText('CARREGANDO LUTADOR…', W / 2, H - 40);
       ctx.restore();
     }
-    const st = [jogo.pausa && 'PAUSADO', jogo.lenta && 'CÂMERA LENTA'].filter(Boolean).join(' · ');
+    const st = [jogo.pausa && !jogo.menu && 'PAUSADO', jogo.lenta && 'CÂMERA LENTA'].filter(Boolean).join(' · ');
     if (st) { ctx.fillStyle = '#a46bff'; ctx.font = 'bold 20px system-ui'; ctx.fillText(st, W / 2, 210); }
     if (jogo.msgT > 0) {
       // avisos (K.O., ROUND, VENCEU...) com a fonte gótica, na cor de cada um,
@@ -2312,6 +2446,7 @@ window.iniciarJogo = () => {
     }
     ctx.restore();
     hud();
+    if (jogo.menu) desenharMenu();
   }
   // laço do jogo: um erro num quadro (ex.: celular sem memória) não pode parar o jogo de vez.
   // Antes o requestAnimationFrame ficava no fim do quadro e um erro no meio congelava tudo
@@ -2384,7 +2519,7 @@ window.iniciarJogo = () => {
   const bInfinita = document.getElementById('bInfinita');
   bInfinita.onclick = () => alternar('infinita', bInfinita);
   bLenta.onclick = () => alternar('lenta', bLenta);
-  bPausa.onclick = () => alternar('pausa', bPausa);
+  bPausa.onclick = () => alternarMenu();
   bCaixas.onclick = () => alternar('caixas', bCaixas);
   bDefende.onclick = () => alternar('defende', bDefende);
   document.getElementById('bReset').onclick = reiniciar;
@@ -2396,7 +2531,7 @@ window.iniciarJogo = () => {
   selIA.onchange = () => {
     iaNivel = selIA.value; ia.acao = null; ia.prox = 0;
     try { localStorage.setItem('legado-ia', iaNivel); } catch (_) {}
-    p2.controlado = doisJogadores(); soltarTeclas();
+    sairP2(); soltarTeclas();
     if (!IA_NIVEIS[iaNivel] && p2.livre) p2.set('parado');
     selIA.blur();
   };
@@ -2588,6 +2723,9 @@ window.iniciarJogo = () => {
   }
   dica.onclick = () => dica.classList.remove('on');
   // botão do celular, botão do PC e tecla F fazem a mesma coisa
+  // botão de pausa da tela de toque: abre o menu (mesmo que a tecla P)
+  document.getElementById('tqPausa').addEventListener('click', () => { tecla('p', true); tecla('p', false); });
+  window.LEGADO_CHEIA = () => alternarCheia();
   async function alternarCheia() {
     const dentro = document.body.classList.contains('cheia');
     if (telaReal()) { try { await (document.exitFullscreen?.() ?? document.webkitExitFullscreen?.()); } catch (_) {} return; }
@@ -2624,22 +2762,13 @@ window.iniciarJogo = () => {
   // 6 LT defesa · 7 RT super · 8 Select reiniciar · 9 Start pausar · 12-15 direcional
   const BOTOES = { 2: 'soco-fraco', 3: 'soco-forte', 0: 'chute-fraco', 1: 'chute-forte', 4: 'especial',
                    5: 'defesa', 6: 'defesa', 7: 'super', 8: 'reiniciar', 9: 'pausa' };
-  // comando → tecla de cada jogador ('k:' = tecla pelo nome, 'c:' = tecla pela posição, como o numérico do P2)
-  const TECLA_P1 = { esq: 'k:a', dir: 'k:d', baixo: 'k:s', cima: 'k:w', 'soco-fraco': 'k:j', 'soco-forte': 'k:u',
-    'chute-fraco': 'k:k', 'chute-forte': 'k:i', defesa: 'k:l', especial: 'k:o', super: 'k: ', reiniciar: 'k:r', pausa: 'k:p' };
-  const TECLA_P2 = { esq: 'c:ArrowLeft', dir: 'c:ArrowRight', baixo: 'c:ArrowDown', cima: 'c:ArrowUp',
-    'soco-fraco': 'c:Numpad4', 'soco-forte': 'c:Numpad5', 'chute-fraco': 'c:Numpad1', 'chute-forte': 'c:Numpad2',
-    defesa: 'c:Numpad0', especial: 'c:Numpad6', super: 'c:Numpad3', reiniciar: 'k:r', pausa: 'k:p' };
-  const evento = (t, desce) => dispatchEvent(new KeyboardEvent(desce ? 'keydown' : 'keyup',
-    t.startsWith('c:') ? { code: t.slice(2), key: '' } : { key: t.slice(2) }));
-  let doControle = new Set();
-  function soltarControle() { for (const t of doControle) evento(t, false); doControle = new Set(); }
   const ligados = () => [...(navigator.getGamepads?.() || [])].filter(g => g && g.connected);
-  // de quem é cada controle: normalmente todos do P1. No modo "2º jogador: controle":
-  // com 1 controle ele é do P2 (o P1 fica no teclado); com 2 ou mais, o 1º é do P1 e o 2º do P2
-  function dividir(lista) {
-    if (window.LEGADO_MODO_P2?.() !== 'p2-controle') return [lista, []];
-    return lista.length >= 2 ? [[lista[0]], [lista[1]]] : [[], lista];
+  // o que cada controle está apertando agora (pra mandar só o que mudou)
+  const apertadoPad = new Map();
+  const ent = () => window.LEGADO_ENTRADA;
+  function soltarControle() {
+    for (const [dev, set] of apertadoPad) for (const c of set) ent()?.comando(dev, c, false);
+    apertadoPad.clear();
   }
   const aperta = (g, i) => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5);
   // direções primeiro e o pulo depois: cima + frente juntos já saem como mortal
@@ -2667,15 +2796,14 @@ window.iniciarJogo = () => {
     }
     return d;
   }
-  function comandos(lista, mapa, novas) {
-    for (const g of lista) {
-      const ax = g.axes[0] || 0, ay = g.axes[1] || 0, d = direcional(g);
-      if (d.esq || ax < -0.5) novas.add(mapa.esq);
-      if (d.dir || ax > 0.5) novas.add(mapa.dir);
-      if (d.baixo || ay > 0.6) novas.add(mapa.baixo);
-    }
-    for (const g of lista) if (direcional(g).cima || (g.axes[1] || 0) < -0.6) novas.add(mapa.cima);
-    for (const g of lista) for (const i in BOTOES) if (aperta(g, +i)) novas.add(mapa[BOTOES[i]]);
+  function comandos(g) {
+    const novas = new Set(), ax = g.axes[0] || 0, ay = g.axes[1] || 0, d = direcional(g);
+    if (d.esq || ax < -0.5) novas.add('esq');
+    if (d.dir || ax > 0.5) novas.add('dir');
+    if (d.baixo || ay > 0.6) novas.add('baixo');
+    if (d.cima || ay < -0.6) novas.add('cima');
+    for (const i in BOTOES) if (aperta(g, +i)) novas.add(BOTOES[i]);
+    return novas;
   }
   // controle ligado: tira os botões de toque da tela (celular) e a arena volta a usar a largura toda
   function marcarControle(tem) {
@@ -2688,20 +2816,28 @@ window.iniciarJogo = () => {
     let lista = [];
     try { lista = ligados(); } catch (_) {}   // navegador que bloqueia a leitura: segue sem controle
     marcarControle(lista.length > 0);
-    if (!lista.length) { if (doControle.size) soltarControle(); return; }
-    const [doP1, doP2] = dividir(lista), novas = new Set();
-    comandos(doP1, TECLA_P1, novas); comandos(doP2, TECLA_P2, novas);
-    for (const t of doControle) if (!novas.has(t)) evento(t, false);
-    for (const t of novas) if (!doControle.has(t)) evento(t, true);
-    doControle = novas;
+    if (!lista.length) { if (apertadoPad.size) soltarControle(); return; }
+    const E = ent(); if (!E) return;
+    for (const g of lista) {
+      const dev = 'pad' + g.index, antes = apertadoPad.get(dev) || new Set(), agora = comandos(g);
+      for (const c of antes) if (!agora.has(c)) E.comando(dev, c, false);
+      // direções primeiro e o pulo depois: cima + frente juntos já saem como mortal
+      const novos = [...agora].filter(c => !antes.has(c)).sort((x, y) => (x === 'cima') - (y === 'cima'));
+      for (const c of novos) E.comando(dev, c, true);
+      apertadoPad.set(dev, agora);
+    }
   }
   requestAnimationFrame(lerControles);
   addEventListener('gamepadconnected', e => {
-    const [, doP2] = dividir(ligados());
-    const dono = doP2.some(g => g.index === e.gamepad.index) ? 'P2' : 'P1';
-    mostrarDica(`🎮 Controle conectado (${dono}): ` + (e.gamepad.id.replace(/\s*\(.*$/, '') || 'controle'));
+    mostrarDica('🎮 Controle conectado: ' + (e.gamepad.id.replace(/\s*\(.*$/, '') || 'controle') +
+                ' — aperte um botão pra jogar (START no 2º controle entra como P2)');
   });
-  addEventListener('gamepaddisconnected', e => { descanso.delete(e.gamepad.id + e.gamepad.index); soltarControle(); mostrarDica('🎮 Controle desconectado'); });
+  addEventListener('gamepaddisconnected', e => {
+    const dev = 'pad' + e.gamepad.index;
+    descanso.delete(e.gamepad.id + e.gamepad.index);
+    apertadoPad.delete(dev); window.LEGADO_ENTRADA?.desligou(dev);
+    mostrarDica('🎮 Controle desconectado');
+  });
 })();
 </script>
 </body>

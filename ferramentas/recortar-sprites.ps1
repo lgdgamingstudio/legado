@@ -423,6 +423,7 @@ public static class LegadoSlicer {
     // e viravam furos transparentes dentro do boneco. Furo fechado (sem ligar com a borda da sheet)
     // volta pro boneco, a nao ser que seja vao de verdade: grande e preto puro (entre braco e corpo, pernas)
     if (Furos && !alfa) {
+      var fg0Furos = (bool[])fg.Clone();
       // risco fino que entra pela borda (linha da cintura, da boina, do tenis): fechamento pequeno
       // (engorda e afina de volta) so preenche fresta de ate ~2*FurosFechar px; vao largo continua
       int RF = FurosFechar;
@@ -461,6 +462,13 @@ public static class LegadoSlicer {
         }
         bool vao = furo.Count >= FurosVao && somaBrilho < (long)FurosPreto * furo.Count;
         if (!vao) foreach (int q in furo) fg[q] = true;
+      }
+      // o que voltou pro boneco e ainda tem a cor do fundo (vao entre braco e corpo, fresta) fica preto
+      // de sombra da roupa: em fundo cinza/branco/verde nao sobra mancha da cor do fundo dentro dele
+      for (int i = 0; i < w * h; i++) {
+        if (!fg[i] || fg0Furos[i]) continue;
+        int p = px[i], dr = ((p >> 16) & 255) - br, dg2 = ((p >> 8) & 255) - bgc, db2 = (p & 255) - bb;
+        if (dr * dr + dg2 * dg2 + db2 * db2 <= tol2) px[i] = unchecked((int)0xFF0C0C0C);
       }
     }
     var cabecaMask = new bool[w * h]; // faixa da cabeca de cada boneco (cabelo): buraco ali e cabelo, nao fundo
@@ -1123,6 +1131,7 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   if ($escalas.ContainsKey("cabeloborda-$anim")) { [LegadoSlicer]::CabeloBorda = [int]$escalas["cabeloborda-$anim"] }
   [LegadoSlicer]::Furos = $escalas.ContainsKey('_furos') -and $escalas['_furos'] -gt 0 -and -not ($escalas.ContainsKey("furos-$anim") -and $escalas["furos-$anim"] -eq 0)
   [LegadoSlicer]::FurosVao = 600; if ($escalas.ContainsKey('_furosvao')) { [LegadoSlicer]::FurosVao = [int]$escalas['_furosvao'] }
+  if ($escalas.ContainsKey("furosvao-$anim")) { [LegadoSlicer]::FurosVao = [int]$escalas["furosvao-$anim"] }
   [LegadoSlicer]::FurosPreto = 6; if ($escalas.ContainsKey('_furospreto')) { [LegadoSlicer]::FurosPreto = [int]$escalas['_furospreto'] }
   [LegadoSlicer]::FurosFechar = 3; if ($escalas.ContainsKey('_furosfechar')) { [LegadoSlicer]::FurosFechar = [int]$escalas['_furosfechar'] }
   if ($escalas.ContainsKey("furosfechar-$anim")) { [LegadoSlicer]::FurosFechar = [int]$escalas["furosfechar-$anim"] }

@@ -2,191 +2,191 @@
 window.LEGADO_SPRITES['kenai'] = {
     "agachar":  {
                     "frames":  3,
-                    "largura":  216,
-                    "altura":  429,
-                    "ancoraX":  108,
-                    "ancoraY":  428
+                    "largura":  217,
+                    "altura":  432,
+                    "ancoraX":  109,
+                    "ancoraY":  431
                 },
     "andar-frente":  {
                          "frames":  5,
-                         "largura":  224,
-                         "altura":  466,
-                         "ancoraX":  123,
-                         "ancoraY":  465
+                         "largura":  205,
+                         "altura":  428,
+                         "ancoraX":  112,
+                         "ancoraY":  427
                      },
     "andar-tras":  {
                        "frames":  6,
-                       "largura":  229,
-                       "altura":  423,
-                       "ancoraX":  113,
-                       "ancoraY":  422
+                       "largura":  218,
+                       "altura":  404,
+                       "ancoraX":  108,
+                       "ancoraY":  403
                    },
     "chute-forte":  {
                         "frames":  5,
-                        "largura":  340,
-                        "altura":  471,
-                        "ancoraX":  127,
-                        "ancoraY":  470
+                        "largura":  316,
+                        "altura":  437,
+                        "ancoraX":  118,
+                        "ancoraY":  436
                     },
     "chute-forte-ar":  {
                            "frames":  5,
-                           "largura":  394,
-                           "altura":  460,
-                           "ancoraX":  196,
-                           "ancoraY":  459
+                           "largura":  367,
+                           "altura":  428,
+                           "ancoraX":  182,
+                           "ancoraY":  427
                        },
     "chute-fraco":  {
                         "frames":  5,
-                        "largura":  311,
-                        "altura":  462,
-                        "ancoraX":  112,
-                        "ancoraY":  461
+                        "largura":  289,
+                        "altura":  429,
+                        "ancoraX":  104,
+                        "ancoraY":  428
                     },
     "chute-fraco-ar":  {
                            "frames":  4,
-                           "largura":  345,
-                           "altura":  489,
-                           "ancoraX":  109,
-                           "ancoraY":  488
+                           "largura":  314,
+                           "altura":  446,
+                           "ancoraX":  100,
+                           "ancoraY":  445
                        },
     "dano":  {
                  "frames":  4,
-                 "largura":  285,
-                 "altura":  447,
-                 "ancoraX":  132,
-                 "ancoraY":  446
+                 "largura":  275,
+                 "altura":  432,
+                 "ancoraX":  128,
+                 "ancoraY":  431
              },
     "defesa":  {
                    "frames":  3,
-                   "largura":  245,
-                   "altura":  454,
-                   "ancoraX":  127,
-                   "ancoraY":  453
+                   "largura":  226,
+                   "altura":  419,
+                   "ancoraX":  117,
+                   "ancoraY":  418
                },
     "defesa-agachado":  {
                             "frames":  3,
-                            "largura":  226,
-                            "altura":  360,
-                            "ancoraX":  103,
-                            "ancoraY":  359
+                            "largura":  235,
+                            "altura":  375,
+                            "ancoraX":  107,
+                            "ancoraY":  374
                         },
     "especial":  {
                      "frames":  7,
-                     "largura":  496,
-                     "altura":  433,
-                     "ancoraX":  174,
-                     "ancoraY":  432
+                     "largura":  456,
+                     "altura":  398,
+                     "ancoraX":  160,
+                     "ancoraY":  397
                  },
     "ko":  {
                "frames":  4,
-               "largura":  565,
-               "altura":  497,
-               "ancoraX":  336,
-               "ancoraY":  496
+               "largura":  503,
+               "altura":  442,
+               "ancoraX":  299,
+               "ancoraY":  441
            },
     "levantar":  {
                      "frames":  6,
-                     "largura":  409,
-                     "altura":  476,
-                     "ancoraX":  183,
-                     "ancoraY":  475
+                     "largura":  348,
+                     "altura":  406,
+                     "ancoraX":  156,
+                     "ancoraY":  405
                  },
     "mortal-frente":  {
                           "frames":  7,
-                          "largura":  357,
-                          "altura":  484,
-                          "ancoraX":  137,
-                          "ancoraY":  483
+                          "largura":  348,
+                          "altura":  472,
+                          "ancoraX":  134,
+                          "ancoraY":  471
                       },
     "mortal-tras":  {
                         "frames":  7,
-                        "largura":  265,
-                        "altura":  457,
-                        "ancoraX":  146,
-                        "ancoraY":  456
+                        "largura":  249,
+                        "altura":  428,
+                        "ancoraX":  137,
+                        "ancoraY":  427
                     },
     "parado":  {
                    "frames":  6,
-                   "largura":  210,
-                   "altura":  475,
-                   "ancoraX":  109,
-                   "ancoraY":  474
+                   "largura":  188,
+                   "altura":  424,
+                   "ancoraX":  98,
+                   "ancoraY":  423
                },
     "pular":  {
                   "frames":  6,
-                  "largura":  265,
-                  "altura":  513,
-                  "ancoraX":  129,
-                  "ancoraY":  512
+                  "largura":  266,
+                  "altura":  517,
+                  "ancoraX":  130,
+                  "ancoraY":  516
               },
     "queda":  {
                   "frames":  4,
-                  "largura":  382,
-                  "altura":  469,
-                  "ancoraX":  188,
-                  "ancoraY":  468
+                  "largura":  366,
+                  "altura":  450,
+                  "ancoraX":  180,
+                  "ancoraY":  449
               },
     "rasteira":  {
                      "frames":  5,
-                     "largura":  445,
-                     "altura":  453,
-                     "ancoraX":  178,
-                     "ancoraY":  452
+                     "largura":  421,
+                     "altura":  428,
+                     "ancoraX":  169,
+                     "ancoraY":  427
                  },
     "soco-forte":  {
                        "frames":  6,
-                       "largura":  331,
-                       "altura":  400,
-                       "ancoraX":  140,
-                       "ancoraY":  399
+                       "largura":  318,
+                       "altura":  383,
+                       "ancoraX":  134,
+                       "ancoraY":  382
                    },
     "soco-forte-ar":  {
                           "frames":  7,
-                          "largura":  439,
-                          "altura":  451,
-                          "ancoraX":  132,
-                          "ancoraY":  450
+                          "largura":  385,
+                          "altura":  395,
+                          "ancoraX":  116,
+                          "ancoraY":  394
                       },
     "soco-fraco":  {
                        "frames":  6,
-                       "largura":  285,
-                       "altura":  424,
-                       "ancoraX":  125,
-                       "ancoraY":  423
+                       "largura":  284,
+                       "altura":  422,
+                       "ancoraX":  124,
+                       "ancoraY":  421
                    },
     "soco-fraco-ar":  {
                           "frames":  6,
-                          "largura":  416,
-                          "altura":  459,
-                          "ancoraX":  108,
-                          "ancoraY":  458
+                          "largura":  397,
+                          "altura":  438,
+                          "ancoraX":  103,
+                          "ancoraY":  437
                       },
     "super":  {
                   "frames":  4,
-                  "largura":  395,
-                  "altura":  513,
-                  "ancoraX":  153,
-                  "ancoraY":  512
+                  "largura":  413,
+                  "altura":  536,
+                  "ancoraX":  160,
+                  "ancoraY":  535
               },
     "super-2":  {
                     "frames":  4,
-                    "largura":  368,
-                    "altura":  577,
-                    "ancoraX":  158,
-                    "ancoraY":  576
+                    "largura":  333,
+                    "altura":  522,
+                    "ancoraX":  143,
+                    "ancoraY":  521
                 },
     "super-3":  {
                     "frames":  4,
-                    "largura":  513,
-                    "altura":  488,
-                    "ancoraX":  197,
-                    "ancoraY":  487
+                    "largura":  460,
+                    "altura":  437,
+                    "ancoraX":  177,
+                    "ancoraY":  436
                 },
     "vitoria":  {
                     "frames":  5,
-                    "largura":  209,
-                    "altura":  469,
-                    "ancoraX":  110,
-                    "ancoraY":  468
+                    "largura":  191,
+                    "altura":  430,
+                    "ancoraX":  101,
+                    "ancoraY":  429
                 }
 };
