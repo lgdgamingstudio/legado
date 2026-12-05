@@ -1,0 +1,7 @@
+{ "empilhar": false, "saida": "../../frames/super/_sheet.png",
+  "pecas": [
+    { "arquivo": "../sheets-originais/SUPER ESPECIAL PART 1.jpg", "corte": [10, 0, 355, 768] },
+    { "arquivo": "../sheets-originais/SUPER ESPECIAL PART 1.jpg", "corte": [368, 0, 305, 768] },
+    { "arquivo": "../sheets-originais/SUPER ESPECIAL PART 1.jpg", "corte": [672, 0, 350, 768] },
+    { "arquivo": "../sheets-originais/SUPER ESPECIAL PART 1.jpg", "corte": [1018, 0, 358, 768] }
+  ] }

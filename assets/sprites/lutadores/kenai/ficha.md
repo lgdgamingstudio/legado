@@ -9,11 +9,11 @@ Tipo: Jogável
 
 ## Visual LGD
 - Peça(s) LGD que veste:
-- Cores principais:
+- Cores principais: tudo preto (boina, oculos, camiseta, bermuda, tenis), corrente e cruz prateadas
 
 ## Habilidades (preencher depois)
-- Golpe especial:
-- Super:
+- Golpe especial: Garra do Urso — junta energia verde nos punhos e solta uma garra de urso que voa ate o oponente
+- Super: Abraco do Urso — invoca a aura de urso, corre, agarra o oponente, salta com ele e esmaga no chao; a aura some aos poucos
 - Estilo de luta (rápido / pesado / zoneamento):
 
 ## Checklist de arte

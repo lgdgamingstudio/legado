@@ -1,0 +1,7 @@
+{ "empilhar": false, "saida": "../../frames/super-3/_sheet.png",
+  "pecas": [
+    { "arquivo": "../sheets-originais/SUPER ESPECIAL PART 3.jpg", "corte": [25, 0, 475, 768], "apagar": [[290, 412, 210, 356]] },
+    { "arquivo": "../sheets-originais/SUPER ESPECIAL PART 3.jpg", "corte": [290, 0, 455, 768], "apagar": [[290, 0, 205, 408], [290, 0, 32, 560]] },
+    { "arquivo": "../sheets-originais/SUPER ESPECIAL PART 3.jpg", "corte": [745, 0, 330, 768] },
+    { "arquivo": "../sheets-originais/SUPER ESPECIAL PART 3.jpg", "corte": [1085, 0, 291, 768] }
+  ] }

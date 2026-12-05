@@ -1,0 +1,9 @@
+{ "empilhar": false, "saida": "../../frames/parado/_sheet.png",
+  "pecas": [
+    { "arquivo": "../sheets-originais/idle.jpg", "corte": [10, 100, 272, 668], "apagar": [[262, 280, 20, 320]] },
+    { "arquivo": "../sheets-originais/idle.jpg", "corte": [262, 100, 238, 668], "apagar": [[262, 600, 20, 100], [476, 280, 24, 320]] },
+    { "arquivo": "../sheets-originais/idle.jpg", "corte": [476, 100, 236, 668], "apagar": [[476, 600, 24, 100], [690, 280, 22, 320]] },
+    { "arquivo": "../sheets-originais/idle.jpg", "corte": [690, 100, 248, 668], "apagar": [[690, 600, 22, 100], [908, 280, 30, 320]] },
+    { "arquivo": "../sheets-originais/idle.jpg", "corte": [908, 100, 237, 668], "apagar": [[908, 600, 30, 100], [1125, 600, 20, 100]] },
+    { "arquivo": "../sheets-originais/idle.jpg", "corte": [1125, 100, 251, 668], "apagar": [[1125, 280, 20, 320]] }
+  ] }

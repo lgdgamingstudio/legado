@@ -1,0 +1,10 @@
+{ "empilhar": false, "saida": "../../frames/especial/_sheet.png",
+  "pecas": [
+    { "arquivo": "../sheets-originais/especial.jpg", "corte": [5, 55, 250, 345] },
+    { "arquivo": "../sheets-originais/especial.jpg", "corte": [280, 55, 260, 345] },
+    { "arquivo": "../sheets-originais/especial.jpg", "corte": [565, 55, 250, 345] },
+    { "arquivo": "../sheets-originais/especial.jpg", "corte": [845, 55, 325, 345] },
+    { "arquivo": "../sheets-originais/especial.jpg", "corte": [352, 400, 378, 345] },
+    { "arquivo": "../sheets-originais/especial.jpg", "corte": [765, 400, 360, 345] },
+    { "arquivo": "../sheets-originais/especial.jpg", "corte": [1175, 55, 190, 345] }
+  ] }

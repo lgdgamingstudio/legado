@@ -13,7 +13,7 @@
 </head>
 <body>
 <h1>Converter sprites pra WebP</h1>
-<p>Faz um .webp (bem menor) ao lado de cada quadro .png dos lutadores. O jogo usa o .webp e,
+<p>Faz um .webp (bem menor) ao lado de cada quadro .png dos lutadores, dos efeitos deles e do logo. O jogo usa o .webp e,
   se ele não existir, cai no .png. Rode de novo depois de recortar um personagem
   (o recortador apaga os .webp velhos da animação refeita).<br>
   Precisa abrir pelo servidor local (<code>ferramentas\servidor.ps1</code>):
@@ -24,7 +24,7 @@
 <div id="log"></div>
 <script>
 const QUALIDADE = 0.9;
-const PERSONAGENS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie'];
+const PERSONAGENS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie', 'kenai'];
 const log = document.getElementById('log');
 const escrever = (t, cls) => { const s = document.createElement('div'); s.textContent = t; if (cls) s.className = cls; log.prepend(s); };
 const carregarJs = ch => new Promise(ok => {
@@ -32,36 +32,57 @@ const carregarJs = ch => new Promise(ok => {
   s.src = `../assets/sprites/lutadores/${ch}/frames/${ch}.js?t=${Date.now()}`;
   s.onload = s.onerror = ok; document.head.appendChild(s);
 });
+// arquivos de efeito citados no jogo ('efeitos/xxx.png') que existem na pasta do personagem
+let fonteJogo = null;
+async function efeitosDe(ch) {
+  fonteJogo = fonteJogo || await (await fetch('../src/teste-sprites.html', { cache: 'no-store' })).text();
+  const nomes = [...new Set([...fonteJogo.matchAll(/efeitos\/[\w-]+\.png/g)].map(m => m[0]))];
+  const ok = [];
+  for (const n of nomes) if (await existe(`../assets/sprites/lutadores/${ch}/${n}`)) ok.push(n);
+  // nomes numerados montados no código (`efeitos/explosao-${...}.png`): testa 01, 02... até faltar
+  for (const m of new Set([...fonteJogo.matchAll(/efeitos\/([\w-]+)-\$\{/g)].map(m => m[1])))
+    for (let i = 1; i < 100; i++) {
+      const n = `efeitos/${m}-${String(i).padStart(2, '0')}.png`;
+      if (!await existe(`../assets/sprites/lutadores/${ch}/${n}`)) break;
+      ok.push(n);
+    }
+  return ok;
+}
 async function existe(url) { try { return (await fetch(url, { method: 'HEAD', cache: 'no-store' })).ok; } catch (_) { return false; } }
 async function converter(todos) {
   log.textContent = '';
   const so = new URLSearchParams(location.search).get('ch');
   const lista = so ? [so] : PERSONAGENS;
   let feitos = 0, pulados = 0, erros = 0, antes = 0, depois = 0;
+  // converte um arquivo (caminho sem a extensão): o .png vira .webp do lado
+  async function um(rel) {
+    if (!todos && await existe(`../${rel}.webp`)) { pulados++; return; }
+    if (!await existe(`../${rel}.png`)) return;
+    try {
+      const png = await (await fetch(`../${rel}.png`, { cache: 'no-store' })).blob();
+      const bmp = await createImageBitmap(png);
+      const c = new OffscreenCanvas(bmp.width, bmp.height);
+      c.getContext('2d').drawImage(bmp, 0, 0);
+      const webp = await c.convertToBlob({ type: 'image/webp', quality: QUALIDADE });
+      if (webp.type !== 'image/webp') throw new Error('este navegador não gera WebP (use o Chrome/Edge)');
+      const r = await fetch(`/__salvar/${rel}.webp`, { method: 'POST', body: webp });
+      if (!r.ok) throw new Error('servidor recusou (' + r.status + ')');
+      feitos++; antes += png.size; depois += webp.size;
+      if (feitos % 20 === 0) escrever(`${feitos} convertidos… (${rel})`);
+    } catch (e) { erros++; escrever(`erro em ${rel}: ${e.message}`, 'erro'); }
+  }
   for (const ch of lista) {
     await carregarJs(ch);
     const meta = (window.LEGADO_SPRITES || {})[ch];
     if (!meta) { escrever(`${ch}: sem sprites`, 'erro'); continue; }
-    for (const anim of Object.keys(meta)) {
-      for (let i = 1; i <= meta[anim].frames; i++) {
-        const rel = `assets/sprites/lutadores/${ch}/frames/${anim}/${ch}_${anim}_${String(i).padStart(2, '0')}`;
-        if (!todos && await existe(`../${rel}.webp`)) { pulados++; continue; }
-        try {
-          const png = await (await fetch(`../${rel}.png`, { cache: 'no-store' })).blob();
-          const bmp = await createImageBitmap(png);
-          const c = new OffscreenCanvas(bmp.width, bmp.height);
-          c.getContext('2d').drawImage(bmp, 0, 0);
-          const webp = await c.convertToBlob({ type: 'image/webp', quality: QUALIDADE });
-          if (webp.type !== 'image/webp') throw new Error('este navegador não gera WebP (use o Chrome/Edge)');
-          const r = await fetch(`/__salvar/${rel}.webp`, { method: 'POST', body: webp });
-          if (!r.ok) throw new Error('servidor recusou (' + r.status + ')');
-          feitos++; antes += png.size; depois += webp.size;
-          if (feitos % 20 === 0) escrever(`${feitos} convertidos… (${ch} ${anim})`);
-        } catch (e) { erros++; escrever(`erro em ${rel}: ${e.message}`, 'erro'); }
-      }
-    }
+    for (const anim of Object.keys(meta))
+      for (let i = 1; i <= meta[anim].frames; i++)
+        await um(`assets/sprites/lutadores/${ch}/frames/${anim}/${ch}_${anim}_${String(i).padStart(2, '0')}`);
+    // efeitos do personagem (garra, fogo, explosões...): os nomes vêm da lista "efeitos" do jogo
+    for (const ef of await efeitosDe(ch)) await um(`assets/sprites/lutadores/${ch}/${ef.replace(/\.png$/, '')}`);
     escrever(`${ch}: pronto`, 'ok');
   }
+  if (!so) await um('assets/hud/logo-lgd');
   const mb = b => (b / 1048576).toFixed(1) + ' MB';
   escrever(`FIM: ${feitos} convertidos (${mb(antes)} em PNG → ${mb(depois)} em WebP), ${pulados} já existiam, ${erros} erros`, erros ? 'erro' : 'ok');
 }

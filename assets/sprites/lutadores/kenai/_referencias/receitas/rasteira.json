@@ -1,0 +1,2 @@
+{ "empilhar": false, "saida": "../../frames/rasteira/_sheet.png",
+  "pecas": [ { "arquivo": "../sheets-originais/rasteira.jpg", "tirarVerde": true } ] }

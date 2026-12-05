@@ -1,0 +1,70 @@
+# Escala de cada animacao do Kenai
+# roupa toda preta no fundo preto: tolerancia baixa e corte por pedaco, juntando os pedacos
+# da mesma coluna (a linha escura da cintura separava camisa e bermuda)
+_preto=0
+_tolerancia=12
+_juntar=1
+# dobra escura da roupa com a cor do fundo: furo fechado volta pro boneco (vao grande e preto puro fica)
+_furos=1
+# sheets de fundo verde/cinza/branco
+tol-pular=30
+tol-mortal-frente=30
+tol-levantar=80
+tol-rasteira=80
+tol-super=45
+tol-super-2=45
+tol-super-3=45
+# bonecos encostados
+n-soco-fraco=6
+# k.o.: deitado no chao (pedacos lado a lado)
+juntarfracao-ko=0.1
+# quadros no ar em alturas diferentes: ordem so da esquerda pra direita
+linha-mortal-frente=1
+linha-mortal-tras=1
+linha-pular=1
+linha-soco-fraco-ar=1
+linha-soco-forte-ar=1
+linha-chute-fraco-ar=1
+linha-chute-forte-ar=1
+# regua: o especial ficou no tamanho certo; as demais foram corrigidas pela largura da boina (66,5 px no especial)
+parado=0.810
+andar-frente=0.670
+andar-tras=0.822
+agachar=0.595
+defesa=0.632
+defesa-agachado=0.560
+soco-fraco=0.937
+soco-forte=1.083
+chute-fraco=0.750
+chute-forte=0.916
+rasteira=1.089
+dano=0.720
+queda=0.819
+ko=0.848
+levantar=1.318
+vitoria=0.735
+pular=0.916
+mortal-frente=1.065
+mortal-tras=1.066
+soco-fraco-ar=0.991
+soco-forte-ar=1.108
+chute-fraco-ar=0.805
+chute-forte-ar=0.968
+especial=1.32
+super=0.871
+super-2=0.871
+super-3=0.871
+# fundo verde/cinza/branco: nao precisa encher furos (a roupa preta nao se confunde com o fundo)
+furos-levantar=0
+furos-rasteira=0
+furos-mortal-frente=0
+furos-pular=0
+furos-super=0
+furos-super-2=0
+furos-super-3=0
+# riscos horizontais na sheet (defesa agachada, agachar): fecha frestas um pouco maiores
+furosfechar-defesa-agachado=10
+furosfechar-agachar=5
+# pedacinhos soltos (punho/tenis do quadro vizinho no corte): descarta em vez de grudar
+soltos-soco-forte=0
+soltos-parado=0

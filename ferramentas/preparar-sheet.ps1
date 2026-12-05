@@ -72,13 +72,19 @@ public static class LegadoPrep {
   }
   // sombra preta no chao (elipse lisa): espalha a partir do fundo por cinza/preto neutro
   // dentro da faixa [y0, y1]; para na sandalia (azulada) e na pele
-  public static void TirarSombraEscura(int[] px, int w, int h, int y0, int y1, int cor) {
+  public static void TirarVerde(int[] px, int cor) {
+    for (int i = 0; i < px.Length; i++) {
+      int p = px[i], r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+      if (g > r + 18 && g > b + 12) px[i] = cor;
+    }
+  }
+  public static void TirarSombraEscura(int[] px, int w, int h, int y0, int y1, int cor, int lim = 10) {
     int fr = (cor >> 16) & 255, fg = (cor >> 8) & 255, fb = cor & 255;
     Func<int, bool> fundo = i => {
       int p = px[i], r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
       if (Math.Abs(r - fr) + Math.Abs(g - fg) + Math.Abs(b - fb) < 40) return true;
       int mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b));
-      return mx - mn <= 9 && mx <= fr + 10;
+      return mx - mn <= 9 && mx <= fr + lim;
     };
     var vis = new bool[w * h]; var q = new int[w * h]; int qh = 0, qt = 0;
     for (int y = Math.Max(0, y0); y <= Math.Min(h - 1, y1); y++)
@@ -354,7 +360,10 @@ foreach ($pc in $r.pecas) {
   # "amarelo": [[x,y,w,h]] (dentro do pedaco ja cortado): tira so o fogo/clarao amarelo que
   # vazou do quadro vizinho (ex.: ponta do tiro do quadro anterior)
   # "sombraEscura": [y0, y1] -> tira a elipse preta de sombra no chao nessa faixa
-  if ($pc.sombraEscura) { [LegadoPrep]::TirarSombraEscura($px, $w, $h, $pc.sombraEscura[0], $pc.sombraEscura[1], $cor) }
+  # "sombraEscura": [y0, y1, limite] -> limite = quanto mais claro que o fundo a sombra pode ser (padrao 10)
+  if ($pc.sombraEscura) { $lim = 10; if ($pc.sombraEscura.Count -gt 2) { $lim = [int]$pc.sombraEscura[2] }; [LegadoPrep]::TirarSombraEscura($px, $w, $h, $pc.sombraEscura[0], $pc.sombraEscura[1], $cor, $lim) }
+  # "tirarVerde": true -> pixel esverdeado (contorno do fundo verde no JPG) vira fundo (so pra boneco sem verde)
+  if ($pc.tirarVerde) { [LegadoPrep]::TirarVerde($px, $cor) }
   foreach ($a in @($pc.amarelo)) { if ($a) { [LegadoPrep]::TirarAmarelo($px, $w, $h, $a[0], $a[1], $a[2], $a[3], $cor) } }
   # "escala": 1.3 -> aumenta/diminui o pedaco (bonecos de sheets com tamanhos diferentes)
   if ($pc.escala -and [double]$pc.escala -ne 1) {

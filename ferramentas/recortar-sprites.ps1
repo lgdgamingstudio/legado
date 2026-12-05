@@ -93,6 +93,12 @@ public static class LegadoSlicer {
   public static int CabeloBorda = 0; // "_cabeloborda=4": vao entre cachos ate N px do fundo de fora nao e enchido (contorno cacheado)
   public static int CabeloTol = 0; // "_cabelotol=12": cabelo preto cresce na cabeca por pixels um pouco mais claros que o fundo
   public static int Fechar = 0; // "_fechar=3": fecha furinhos de fundo dentro do contorno
+  public static bool Furos = false; // "_furos=1": furo fechado dentro do boneco volta pro boneco (roupa preta no fundo preto)
+  public static int FurosVao = 600; // "_furosvao=600": furo desse tamanho pra cima e preto puro e vao de verdade (fica transparente)
+  public static int FurosFechar = 3; // "_furosfechar=3": fecha frestas finas que entram pela borda (0 = nao)
+  public static int FurosPreto = 6; // "_furospreto=6": brilho medio maximo de um vao de verdade
+  public static bool Juntar = false; // "_juntar=1" (ou "juntar-X=1"): pedacos na mesma coluna viram um boneco so
+  public static double JuntarFracao = 0.5; // "_juntarfracao=0.5": quanto da largura do menor pedaco precisa cruzar
   public static bool SemModoPreto = false; // "_preto=0": fundo preto sem efeitos vai pelo corte normal (por pedaco)
   public static HashSet<int> Rebarba = null; // quadros (contando de 0) onde tira pontinhos claros soltos
   // pedacos claros (neutros ou azulados) pequenos que encostam no transparente: rebarba do fundo
@@ -413,6 +419,50 @@ public static class LegadoSlicer {
       int dr = ((p >> 16) & 255) - br, dg = ((p >> 8) & 255) - bgc, db = (p & 255) - bb;
       fg[i] = alfa ? ((p >> 24) & 255) >= 24 : dr * dr + dg * dg + db * db > tol2;
     }
+    // "_furos=1": roupa preta no fundo preto — as dobras mais escuras da roupa ficavam com a cor do fundo
+    // e viravam furos transparentes dentro do boneco. Furo fechado (sem ligar com a borda da sheet)
+    // volta pro boneco, a nao ser que seja vao de verdade: grande e preto puro (entre braco e corpo, pernas)
+    if (Furos && !alfa) {
+      // risco fino que entra pela borda (linha da cintura, da boina, do tenis): fechamento pequeno
+      // (engorda e afina de volta) so preenche fresta de ate ~2*FurosFechar px; vao largo continua
+      int RF = FurosFechar;
+      if (RF > 0) {
+        Func<bool[], bool, bool[]> caixa = (m, todos) => {
+          var s = new int[(w + 1) * (h + 1)];
+          for (int y = 0; y < h; y++) { int lin = 0; for (int x = 0; x < w; x++) { lin += m[y * w + x] ? 1 : 0; s[(y + 1) * (w + 1) + x + 1] = s[y * (w + 1) + x + 1] + lin; } }
+          var o = new bool[w * h];
+          for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int ax = Math.Max(0, x - RF), ay = Math.Max(0, y - RF), bx = Math.Min(w, x + RF + 1), by = Math.Min(h, y + RF + 1);
+            int c = s[by * (w + 1) + bx] - s[ay * (w + 1) + bx] - s[by * (w + 1) + ax] + s[ay * (w + 1) + ax];
+            o[y * w + x] = todos ? c == (bx - ax) * (by - ay) : c > 0;
+          }
+          return o;
+        };
+        var fechado = caixa(caixa(fg, false), true);
+        for (int i = 0; i < w * h; i++) if (fechado[i]) fg[i] = true;
+      }
+      var fora = new bool[w * h]; var fq2 = new int[w * h]; int fh = 0, ft = 0;
+      for (int x = 0; x < w; x++) foreach (int i in new[] { x, (h - 1) * w + x }) if (!fg[i] && !fora[i]) { fora[i] = true; fq2[ft++] = i; }
+      for (int y = 0; y < h; y++) foreach (int i in new[] { y * w, y * w + w - 1 }) if (!fg[i] && !fora[i]) { fora[i] = true; fq2[ft++] = i; }
+      while (fh < ft) {
+        int q = fq2[fh++]; int x = q % w, y = q / w;
+        foreach (int ni in new[] { x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1 })
+          if (ni >= 0 && !fg[ni] && !fora[ni]) { fora[ni] = true; fq2[ft++] = ni; }
+      }
+      var visto = new bool[w * h]; var furo = new List<int>();
+      for (int i = 0; i < w * h; i++) {
+        if (fg[i] || fora[i] || visto[i]) continue;
+        furo.Clear(); fh = 0; ft = 0; fq2[ft++] = i; visto[i] = true; long somaBrilho = 0;
+        while (fh < ft) {
+          int q = fq2[fh++]; furo.Add(q); int x = q % w, y = q / w;
+          somaBrilho += Math.Max(Math.Abs(((px[q] >> 16) & 255) - br), Math.Max(Math.Abs(((px[q] >> 8) & 255) - bgc), Math.Abs((px[q] & 255) - bb)));
+          foreach (int ni in new[] { x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1 })
+            if (ni >= 0 && !fg[ni] && !fora[ni] && !visto[ni]) { visto[ni] = true; fq2[ft++] = ni; }
+        }
+        bool vao = furo.Count >= FurosVao && somaBrilho < (long)FurosPreto * furo.Count;
+        if (!vao) foreach (int q in furo) fg[q] = true;
+      }
+    }
     var cabecaMask = new bool[w * h]; // faixa da cabeca de cada boneco (cabelo): buraco ali e cabelo, nao fundo
     // "_fechar=3": fecha furinhos de fundo dentro do contorno (cabelo preto no fundo preto)
     if (Fechar > 0) {
@@ -645,6 +695,29 @@ public static class LegadoSlicer {
       comps = limpos;
     }
 
+    // "_juntar=1": pedacos empilhados na mesma coluna da sheet sao o mesmo boneco (roupa preta no
+    // fundo preto: a linha escura da cintura/braco separa camisa e bermuda em pedacos diferentes)
+    if (Juntar) {
+      // so pedacos grandes (camisa, bermuda, braco): farelo do quadro vizinho no corte nao gruda
+      int maiorPedaco = 0; foreach (var c in comps) maiorPedaco = Math.Max(maiorPedaco, c.Pix.Count);
+      int minJuntar = maiorPedaco / 40;
+      bool mudou = true;
+      while (mudou) {
+        mudou = false;
+        for (int i = 0; i < comps.Count && !mudou; i++) for (int j = i + 1; j < comps.Count && !mudou; j++) {
+          Comp a = comps[i], b = comps[j];
+          if (a.Pix.Count < minJuntar || b.Pix.Count < minJuntar) continue;
+          int ov = Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX);
+          int menor = Math.Min(a.MaxX - a.MinX, b.MaxX - b.MinX);
+          if (ov > 0 && ov >= menor * JuntarFracao) {
+            a.Pix.AddRange(b.Pix);
+            a.MinX = Math.Min(a.MinX, b.MinX); a.MaxX = Math.Max(a.MaxX, b.MaxX);
+            a.MinY = Math.Min(a.MinY, b.MinY); a.MaxY = Math.Max(a.MaxY, b.MaxY);
+            comps.RemoveAt(j); mudou = true;
+          }
+        }
+      }
+    }
     int maxArea = 0;
     foreach (var c in comps) if (c.Pix.Count > maxArea) maxArea = c.Pix.Count;
     var frames = new List<Comp>();
@@ -1048,6 +1121,14 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   [LegadoSlicer]::CabeloTodo = $escalas.ContainsKey("cabelotodo-$anim") -and $escalas["cabelotodo-$anim"] -gt 0
   [LegadoSlicer]::CabeloBorda = 0; if ($escalas.ContainsKey('_cabeloborda')) { [LegadoSlicer]::CabeloBorda = [int]$escalas['_cabeloborda'] }
   if ($escalas.ContainsKey("cabeloborda-$anim")) { [LegadoSlicer]::CabeloBorda = [int]$escalas["cabeloborda-$anim"] }
+  [LegadoSlicer]::Furos = $escalas.ContainsKey('_furos') -and $escalas['_furos'] -gt 0 -and -not ($escalas.ContainsKey("furos-$anim") -and $escalas["furos-$anim"] -eq 0)
+  [LegadoSlicer]::FurosVao = 600; if ($escalas.ContainsKey('_furosvao')) { [LegadoSlicer]::FurosVao = [int]$escalas['_furosvao'] }
+  [LegadoSlicer]::FurosPreto = 6; if ($escalas.ContainsKey('_furospreto')) { [LegadoSlicer]::FurosPreto = [int]$escalas['_furospreto'] }
+  [LegadoSlicer]::FurosFechar = 3; if ($escalas.ContainsKey('_furosfechar')) { [LegadoSlicer]::FurosFechar = [int]$escalas['_furosfechar'] }
+  if ($escalas.ContainsKey("furosfechar-$anim")) { [LegadoSlicer]::FurosFechar = [int]$escalas["furosfechar-$anim"] }
+  [LegadoSlicer]::Juntar = ($escalas.ContainsKey('_juntar') -and $escalas['_juntar'] -gt 0 -and -not ($escalas.ContainsKey("juntar-$anim") -and $escalas["juntar-$anim"] -eq 0)) -or ($escalas.ContainsKey("juntar-$anim") -and $escalas["juntar-$anim"] -gt 0)
+  [LegadoSlicer]::JuntarFracao = 0.5; if ($escalas.ContainsKey('_juntarfracao')) { [LegadoSlicer]::JuntarFracao = $escalas['_juntarfracao'] }
+  if ($escalas.ContainsKey("juntarfracao-$anim")) { [LegadoSlicer]::JuntarFracao = $escalas["juntarfracao-$anim"] }
   [LegadoSlicer]::Fechar = 0; if ($escalas.ContainsKey('_fechar')) { [LegadoSlicer]::Fechar = [int]$escalas['_fechar'] }
   if ($escalas.ContainsKey("fechar-$anim")) { [LegadoSlicer]::Fechar = [int]$escalas["fechar-$anim"] }
   [LegadoSlicer]::Grade = $escalas.ContainsKey("grade-$anim") -and $escalas["grade-$anim"] -gt 0

@@ -1,0 +1,1 @@
+{ "efeito": true, "saida": "../../efeitos/garra.png", "pecas": [ { "arquivo": "../sheets-originais/especial effects.jpg", "corte": [1095, 35, 260, 330] } ] }

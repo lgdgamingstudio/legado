@@ -189,7 +189,7 @@
 window.VERSAO = new URLSearchParams(location.search).get('v') || '';
 window.comVersao = url => window.VERSAO ? `${url}?v=${window.VERSAO}` : url;
 // dados de sprite de cada personagem (gerados por ferramentas/recortar-sprites.ps1)
-const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie'];
+const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie', 'kenai'];
 (async () => {
   try {
     const r = await fetch('../versao.json', { cache: 'no-store' });
@@ -550,8 +550,65 @@ window.iniciarJogo = () => {
         'super-saida': { ms: [160, 150, 150, 220, 150, 130, 160] },
       },
     },
+    'kenai': {
+      nome: 'KENAI', superNome: 'ABRAÇO DO URSO!', corSuper: '#4dffb0',
+      animKo: 'ko', koNoChao: 'ko',
+      // garra de urso verde (especial): a garra que voa e ela se desfazendo quando acerta
+      efeitos: {
+        garra: 'efeitos/garra.png',
+        'garra-fim': ['efeitos/garra-fim-1.png', 'efeitos/garra-fim-2.png', 'efeitos/garra-fim-3.png', 'efeitos/garra-fim-4.png'],
+      },
+      anim: {
+        'parado':       { ms: 150, loop: true },
+        'andar-frente': { ms: 95, loop: true },
+        'andar-tras':   { ms: 95, loop: true },
+        'agachar':      { ms: 50, seguraEm: 2 },
+        'defesa':       { ms: 50, seguraEm: 2 },
+        'defesa-agachado': { ms: 50, seguraEm: 2 },
+        'soco-fraco':   { ms: [60, 60, 80, 110, 80, 70],       golpe: { frames: [2, 3], dano: 3 } },
+        'soco-forte':   { ms: [70, 80, 90, 170, 110, 100],     golpe: { frames: [3], dano: 6, forte: true } },
+        'chute-fraco':  { ms: [60, 70, 130, 90, 80],           golpe: { frame: 2, dano: 3 } },
+        'chute-forte':  { ms: [80, 100, 190, 120, 110],        golpe: { frame: 2, dano: 7, forte: true } },
+        'rasteira':     { ms: [80, 100, 220, 130, 110],        golpe: { frames: [2], dano: 6, forte: true } },
+        'soco-fraco-ar':  { ms: [40, 50, 60, 150, 120, 120],       ar: true, golpe: { frames: [3], dano: 3 } },
+        'soco-forte-ar':  { ms: [40, 50, 60, 170, 120, 120, 120],  ar: true, golpe: { frames: [3], dano: 6 } },
+        'chute-fraco-ar': { ms: [50, 60, 150, 120],                ar: true, golpe: { frames: [2], dano: 4 } },
+        'chute-forte-ar': { ms: [40, 60, 170, 120, 120],           ar: true, golpe: { frames: [2], dano: 7 } },
+        'dano':         { ms: [70, 90, 90, 80] },
+        'queda':        { ms: [90, 110, 130, 500], prox: 'levantar' },
+        'levantar':     { ms: [170, 150, 130, 120, 110, 110] },
+        'ko':           { ms: [120, 140, 170, 1000], segura: true },
+        'vitoria':      { ms: [180, 180, 180, 200, 1000], segura: true },
+        'pular':        { ms: 100, salto: { ar: [1, 4] } },                 // 6 quadros: 5 pouso
+        'mortal-frente': { ms: 90, salto: { vx: 330, ar: [1, 5] } },
+        'mortal-tras':   { ms: 90, salto: { vx: -300, ar: [1, 5] } },
+        // meia barra: junta energia verde nos punhos e solta a garra de urso, que voa até o oponente
+        // e se desfaz em fumaça verde quando acerta
+        'especial':   { ms: [90, 110, 120, 110, 170, 140, 160], custo: 50,
+                        projetil: { frame: 4, img: 'garra', explosao: 'garra-fim', x: 190, y: 250, vel: 1150, dano: 12,
+                                    escala: 0.75, centro: true, escalaExplosao: 0.9, msExplosao: 80 } },
+        // barra cheia (Abraço do Urso), 3 partes:
+        // 1) invoca a aura de urso (oponente congelado) e corre pra frente; só agarra quem estiver
+        //    no chão na frente dele (errou = volta pra guarda)
+        'super':   { ms: [180, 260, 320, 90], custo: 150, congela: 3, prox: 'super-2',
+                     aura: { de: 1, ate: 3, cor: '80,255,170', tam: 22 },
+                     agarra: { frame: 3, vel: 1100, alcance: 150, max: 1100 } },
+        // 2) agarra (o oponente fica preso nos braços, com os próprios quadros de dano), aperta e salta com ele
+        'super-2': { ms: [90, 150, 230, 280], superParte: true, semGanho: true, prox: 'super-3',
+                     preso: { x: [110, 80, 62, 62] }, alturas: { 3: [0, 150] },
+                     aura: { de: 1, ate: 3, cor: '80,255,170', tam: 22 } },
+        // 3) desce com ele, esmaga no chão (o único golpe: dano e queda), ajoelha e levanta.
+        //    A aura some aos poucos sozinha (auraSaida), sem prender a animação dele
+        'super-3': { ms: [230, 320, 340, 280], superParte: true, semGanho: true,
+                     preso: { x: [62] }, alturas: { 0: [150, 0] },
+                     arremesso: { frame: 1, dano: 22, x: 135, auraSaida: { dur: 1.8, cor: '80,255,170' } },
+                     aura: { de: 0, ate: 1, cor: '80,255,170', tam: 26 },
+                     // último quadro (em pé) veio maior na sheet
+                     tamanho: [1, 1, 1, 0.9] },
+      },
+    },
   };
-  const NOMES = Object.keys(PERSONAGENS).filter(c => SPRITES[c]);
+  const NOMES =Object.keys(PERSONAGENS).filter(c => SPRITES[c]);
 
   const BARRA_MAX = 150;      // 3 barras de 50: especial gasta 1, super gasta as 3
   const BARRA_UMA = 50;
@@ -661,8 +718,8 @@ window.iniciarJogo = () => {
     }
     // efeito = uma imagem, ou uma lista (animação quadro a quadro, ex.: explosão)
     for (const [k, arq] of Object.entries(PERSONAGENS[ch].efeitos || {}))
-      efs[k] = Array.isArray(arq) ? arq.map(a => carregar(`../assets/sprites/lutadores/${ch}/${a}`, cargas))
-                                  : carregar(`../assets/sprites/lutadores/${ch}/${arq}`, cargas);
+      efs[k] = Array.isArray(arq) ? arq.map(a => carregar(`../assets/sprites/lutadores/${ch}/${a}`, cargas, true))
+                                  : carregar(`../assets/sprites/lutadores/${ch}/${arq}`, cargas, true);
     imgs[ch] = quadros; efeitos[ch] = efs;
     return (cargaPersonagem[ch] = Promise.all(cargas).then(() => { medirContornos(ch); return ch; }));
   }
@@ -780,6 +837,7 @@ window.iniciarJogo = () => {
       this.barra = 0; this.flash = 0; this.anim = null;
       this.tDefesa = -9; this.guardaAte = 0;     // bloqueio certo: quando apertou defesa por último
       this.lancado = null; this.fortesSeguidos = 0; this.tUltimoForte = -9; this.dash = null;
+      this.agarradoPor = null; this.segurando = null; this.auraSaida = null;
       this.set('parado', true);
     }
     tem(a) { return !!this.meta[a]; }
@@ -794,6 +852,7 @@ window.iniciarJogo = () => {
       this.acertou = false; this.acertos = new Set();
       this.disparou = false; this.esperaProj = false; this.tEspera = 0;
       this.tLaser = 0; this.explodiu = false; this.punhosSaiu = null; this.corr = null;
+      this.corrido = 0; this.arremessou = false;
       this.fasePulo = this.cfg.salto ? 'prep' : null;
       if (this.cfg.salto) this.usouAr = false;
     }
@@ -854,7 +913,7 @@ window.iniciarJogo = () => {
       return base(f) / v;
     }
     get n() { return this.meta[this.anim].frames; }
-    get livre() { return LIVRES.includes(this.anim) && !this.demo; }
+    get livre() { return LIVRES.includes(this.anim) && !this.demo && !this.agarradoPor; }
     // pousando do pulo (depois do 1º instante do pouso): pode agir, mas se o jogador não
     // fizer nada a animação termina normalmente. Golpes no chão terminam sempre inteiros.
     get recuperando() {
@@ -918,7 +977,7 @@ window.iniciarJogo = () => {
         this.t += dt * 1000;
         // segurança: nada segura um golpe parado mais de 4 s esperando (corrente puxando, projétil...).
         // No iPad o Guie ficava preso puxando a corrente e a luta não voltava mais
-        if (this.esperaProj) { this.tEspera = (this.tEspera || 0) + dt; if (this.tEspera > 4) { if (cfg.corrente || cfg.puxa) this.set('parado', true); else this.esperaProj = false; } }
+        if (this.esperaProj) { this.tEspera = (this.tEspera || 0) + dt; if (this.tEspera > 4) { if (cfg.corrente || cfg.puxa || cfg.agarra) this.set('parado', true); else this.esperaProj = false; } }
         else this.tEspera = 0;
         while (this.t >= this.dur(this.f)) {
           this.t -= this.dur(this.f);
@@ -942,6 +1001,8 @@ window.iniciarJogo = () => {
           this.passoCorrente(dt, outro, cfg);
           if (this.cfg === cfg) this.passoPuxa(dt, outro, cfg);
           if (this.cfg === cfg) this.passoExplode(outro, cfg);
+          if (this.cfg === cfg) this.passoAgarra(dt, outro, cfg);
+          if (this.cfg === cfg) this.passoArremesso(outro, cfg);
         }
       }
       this.checarGolpe(outro);
@@ -996,6 +1057,62 @@ window.iniciarJogo = () => {
         }
       }
       if (c.tam >= co.alcance) c.volta = true;
+    }
+    // agarrão (super do Kenai): no quadro "agarra.frame" corre pra frente segurando o quadro; encostou
+    // no oponente (no chão, de pé, na frente) = agarra e vai pra próxima parte. Passou dele, correu
+    // demais ou bateu na borda = errou e volta pra guarda
+    passoAgarra(dt, outro, cfg) {
+      const ag = cfg.agarra;
+      if (!ag || this.f < ag.frame) return;
+      this.esperaProj = true;
+      const passo = ag.vel * dt;
+      this.x += this.dir * passo; this.corrido += passo;
+      const d = (outro.x - this.x) * this.dir;
+      if (!outro.ko && !outro.caido && outro.y === 0 && !outro.lancado && !outro.cfg.salto && d > 0 && d <= ag.alcance) {
+        this.agarrar(outro); this.set(cfg.prox, true); return;
+      }
+      if (d <= 0 || this.corrido >= ag.max || this.x <= ARENA.esq || this.x >= ARENA.dir) this.set('parado', true);
+    }
+    agarrar(outro) {
+      this.segurando = outro; outro.agarradoPor = this;
+      outro.presoEm = this.golpeId;      // preso: não dá pra bloquear o resto do golpe
+      outro.dash = null; outro.lancado = null; outro.empurrao = 0; outro.vy = 0;
+      outro.set('dano', true); outro.dir = -this.dir;
+      jogo.tremer = Math.max(jogo.tremer, 0.2);
+    }
+    // o preso acompanha quem agarrou: na frente dele (distância por quadro em preso.x), na mesma
+    // altura do salto, parado num quadro de dano (os quadros dele mesmo). Quem agarrou saiu do golpe
+    // (levou golpe, round acabou...) = solta
+    seguirAgarrao() {
+      const k = this.agarradoPor;
+      if (!k) return;
+      const pr = k.cfg.preso;
+      if (k.segurando !== this || !pr || k.ko || this.ko) { this.soltar(); return; }
+      const px = pr.x[Math.min(k.f, pr.x.length - 1)];
+      this.x = k.x + k.dir * px * ESCALA; this.y = k.y + k.arcoDy();
+      this.dir = -k.dir;
+      if (this.anim !== 'dano') this.set('dano', true);
+      this.f = Math.min(1, this.n - 1); this.t = 0; this.empurrao = 0;
+    }
+    soltar() {
+      const k = this.agarradoPor;
+      if (k && k.segurando === this) k.segurando = null;
+      this.agarradoPor = null;
+      if (this.y < 0 && !this.ko) { this.y = 0; this.vy = 0; }
+    }
+    // esmagada no chão: o único golpe do agarrão (dano uma vez só) e o oponente cai com a própria queda.
+    // A aura do urso começa a sumir sozinha (auraSaida)
+    passoArremesso(outro, cfg) {
+      const ar = cfg.arremesso;
+      if (!ar || this.f < ar.frame || this.arremessou) return;
+      this.arremessou = true;
+      const alvo = this.segurando;
+      if (ar.auraSaida) this.auraSaida = { t: 0, dur: ar.auraSaida.dur, cor: ar.auraSaida.cor, part: [] };
+      jogo.tremer = 0.5;
+      if (!alvo) return;
+      alvo.soltar();
+      alvo.x = this.x + this.dir * ar.x * ESCALA; alvo.y = 0;
+      alvo.receber({ dano: ar.dano, forte: true }, this);
     }
     // puxa o oponente preso pela corrente até ficar na frente (segura o frame enquanto puxa)
     passoPuxa(dt, outro, cfg) {
@@ -1358,6 +1475,7 @@ window.iniciarJogo = () => {
     }
 
     desenhar() {
+      this.desenharAuraSaida();
       const m = this.meta[this.anim];
       const img = frameImg(this.ch, this.anim, this.f);
       // frames desenhados em cima do oponente (ex.: explosão do super): o lutador continua
@@ -1443,7 +1561,40 @@ window.iniciarJogo = () => {
     get agachado() { return !this.ko && this.y === 0 && /^(agachar|defesa-agachado)$/.test(this.anim); }
     pegaNaAltura(acimaDoChao) { return !this.agachado || acimaDoChao <= CINTURA; }
     // arco: golpe que sobe um pouco (uppercut) sem virar pulo de verdade
+    // aura do urso sumindo depois do agarrão: brilho verde que apaga aos poucos e faíscas que
+    // sobem e somem. Camada própria: o Kenai termina a animação dele normalmente por cima
+    desenharAuraSaida() {
+      const au = this.auraSaida;
+      if (!au) return;
+      const p = au.t / au.dur, forca = 1 - p;
+      const cx = this.x, base = CHAO + this.y;
+      // novas faíscas enquanto ainda tem força
+      for (let k = 0; k < 2; k++) if (Math.random() < forca) au.part.push({ x: cx + (Math.random() - 0.5) * 170, y: base - Math.random() * 300,
+                                                       vy: -60 - Math.random() * 90, t: 0, tam: 3 + Math.random() * 5 });
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      // brilho largo em volta do corpo (some com o tempo)
+      const g = ctx.createRadialGradient(cx, base - 170, 20, cx, base - 170, 260 * (0.8 + 0.4 * forca));
+      g.addColorStop(0, `rgba(${au.cor},${0.6 * forca})`);
+      g.addColorStop(0.6, `rgba(${au.cor},${0.25 * forca})`);
+      g.addColorStop(1, `rgba(${au.cor},0)`);
+      ctx.fillStyle = g; ctx.fillRect(cx - 300, base - 470, 600, 520);
+      for (const pt of au.part) {
+        pt.t += 1 / 60; pt.y += pt.vy / 60;
+        const a = Math.max(0, 1 - pt.t / 0.9) * Math.min(1, forca * 2);
+        ctx.fillStyle = `rgba(${au.cor},${a})`;
+        ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.tam, pt.tam);
+      }
+      au.part = au.part.filter(pt => pt.t < 0.9);
+      ctx.restore();
+    }
     arcoDy() {
+      // alturas: { quadro: [de, até] } em px acima do chão (sobe desacelerando, desce acelerando)
+      const al = this.cfg.alturas?.[this.f];
+      if (al) {
+        const p = Math.min(1, this.t / this.dur(this.f)), [a, b] = al;
+        return -(a + (b - a) * (b > a ? Math.sin(p * Math.PI / 2) : p * p));
+      }
       const ac = this.cfg.arco;
       if (!ac || this.f < ac.de || this.f > ac.ate) return 0;
       const p = (this.f - ac.de + Math.min(1, this.t / this.dur(this.f))) / (ac.ate - ac.de + 1);
@@ -1734,7 +1885,7 @@ window.iniciarJogo = () => {
     }
     // não deixar um atravessar o outro no chão
     const min = 110;
-    if (p1.y === 0 && p2.y === 0 && Math.abs(p1.x - p2.x) < min) {
+    if (p1.y === 0 && p2.y === 0 && Math.abs(p1.x - p2.x) < min && !p1.agarradoPor && !p2.agarradoPor) {
       const meio = (p1.x + p2.x) / 2, lado = p1.x < p2.x ? -1 : 1;
       p1.x = meio + lado * min / 2; p2.x = meio - lado * min / 2;
     }
@@ -1808,7 +1959,7 @@ window.iniciarJogo = () => {
     X:[947,662,164,171], Y:[1142,657,139,209], Z:[1325,657,148,177],
   };
   const MASCARA = { tragedia: [45, 292, 549, 710], comedia: [685, 302, 531, 700] };
-  const LOGO_IMG = carregar('../assets/hud/logo-lgd.png', cargaCenarios);
+  const LOGO_IMG = carregar('../assets/hud/logo-lgd.png', cargaCenarios, true);
   const LOGO_RECORTE = [151, 351, 963, 522];          // onde o símbolo está dentro da imagem
   // imagem branca em fundo preto → fundo transparente (o brilho vira a opacidade)
   function semFundoPreto(img) {
@@ -2112,13 +2263,15 @@ window.iniciarJogo = () => {
       // cada lutador separado: um erro no passo de um não trava o outro, e quem deu erro volta
       // pra guarda (senão ficava preso no mesmo quadro dando o mesmo erro pra sempre)
       for (const [a, b] of [[p1, p2], [p2, p1]]) {
-        if (congelado === a) continue;
+        if (congelado === a || a.agarradoPor) continue;
         try { a.passo(dt, b); }
         catch (e) {
           if (errosLaco++ < 5) console.error('erro no passo de ' + a.ch + ' (' + a.anim + '):', e);
           if (!a.ko) try { a.set('parado', true); a.demo = false; } catch (_) {}
         }
       }
+      for (const p of [p1, p2]) p.seguirAgarrao();
+      for (const p of [p1, p2]) if (p.auraSaida) { p.auraSaida.t += dt; if (p.auraSaida.t >= p.auraSaida.dur) p.auraSaida = null; }
       virar();
       moverProjeteis(dt);
       for (const p of [p1, p2]) if (p.gasto) p.gasto.t -= dt;
