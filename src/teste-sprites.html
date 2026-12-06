@@ -1687,7 +1687,7 @@ window.iniciarJogo = () => {
     M = margem ?? 40;
     for (const p of [p1, p2]) p.x = Math.max(ARENA.esq, Math.min(ARENA.dir, p.x + (W - antes) / 2));
   };
-  window.LEGADO_DEBUG = { p1: () => p1, p2: () => p2, jogo: () => jogo,   // pra testes pelo console
+  window.LEGADO_DEBUG = { p1: () => p1, p2: () => p2, jogo: () => jogo, musica: () => musica,   // pra testes pelo console
     img: (ch, a, f) => imgs[ch]?.[a]?.[f], meta: (ch, a) => SPRITES[ch]?.[a], pers: ch => PERSONAGENS[ch] };
   // os controles podem ter pedido um ajuste antes do jogo carregar
   if (window.cenaPendente) window.ajustarCena(...window.cenaPendente);
@@ -1874,7 +1874,7 @@ window.iniciarJogo = () => {
     if (m.pag === 'dev') {
       const lista = animsP1(), anim = lista[animDev.i % lista.length];
       return [
-        { txt: '‹ Voltar', f: () => { m.pag = 'principal'; m.sel = m.doTitulo ? 5 : 6; } },
+        { txt: '‹ Voltar', f: () => { m.pag = 'principal'; m.sel = m.doTitulo ? 6 : 7; } },
         { txt: 'Camera lenta ' + simNao(jogo.lenta), f: () => el('bLenta').click() },
         { txt: 'Caixas e ancora ' + simNao(jogo.caixas), f: () => el('bCaixas').click() },
         { txt: 'Boneco P2 defende ' + simNao(jogo.defende), f: () => el('bDefende').click() },
@@ -1894,7 +1894,8 @@ window.iniciarJogo = () => {
       p2Humano ? { txt: 'P2 volta pra IA', f: () => { sairP2(); } }
                : { txt: '‹ IA ' + (IA_NIVEIS[iaNivel]?.nome || 'desligada') + ' ›', lado: d => trocarIA(d), f: () => trocarIA(1) },
       ...(doTitulo ? [] : [{ txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } }]),
-      { txt: 'Modo dev ›', f: () => { m.pag = 'dev'; m.sel = doTitulo ? 5 : 6; } },
+      { txt: '‹ ' + textoVolume() + ' ›', lado: d => mudarVolume(d * 0.1), f: () => mudarVolume(musica.vol >= 1 ? -1 : 0.1) },
+      { txt: 'Modo dev ›', f: () => { m.pag = 'dev'; m.sel = doTitulo ? 6 : 7; } },
       { txt: 'Tela cheia', f: () => { window.LEGADO_CHEIA?.(); } },
       ...(doTitulo ? [] : [{ txt: 'Voltar ao menu', f: () => { fecharMenu(); voltarAoTitulo(); } }]),
     ];
@@ -1909,7 +1910,7 @@ window.iniciarJogo = () => {
     else if (cmd === 'esq' || cmd === 'dir') o.lado?.(cmd === 'dir' ? 1 : -1);
     else if (['ok', 'soco-fraco', 'chute-fraco'].includes(cmd)) o.f();
     else if (['soco-forte', 'chute-forte', 'voltar'].includes(cmd)) {
-      if (m.pag === 'dev') { m.pag = 'principal'; m.sel = m.doTitulo ? 5 : 6; } else fecharMenu();
+      if (m.pag === 'dev') { m.pag = 'principal'; m.sel = m.doTitulo ? 6 : 7; } else fecharMenu();
     }
   }
   // onde cada opção fica na tela (desenho e toque/clique usam o mesmo)
@@ -1937,6 +1938,41 @@ window.iniciarJogo = () => {
     if (jogo.carregando) { ctx.fillStyle = '#c79bff'; ctx.fillText('CARREGANDO LUTADOR…', W / 2, MENU_Y0 + ops.length * MENU_PASSO + 46); }
     ctx.restore();
   }
+  // ---------- trilha sonora ----------
+  // menu principal: FORTALZONE 16 bits (1); luta: FORTALZONE 16 bits (2). As duas em loop.
+  // O navegador só deixa tocar som depois que a pessoa aperta/toca em alguma coisa: a música
+  // começa no primeiro toque, clique ou tecla. Volume no menu de pausa (fica guardado no aparelho)
+  const MUSICAS = { titulo: '../assets/musica/fortalzone-16-bits-1.m4a', luta: '../assets/musica/fortalzone-16-bits-2.m4a' };
+  const musica = { el: new Audio(), atual: null, vol: 0.6, liberada: false };
+  musica.el.loop = true; musica.el.preload = 'auto';
+  try { const v = parseFloat(localStorage.getItem('legado-musica')); if (v >= 0 && v <= 1) musica.vol = v; } catch (_) {}
+  function liberarSom() {
+    if (musica.liberada) return;
+    musica.liberada = true;
+    if (musica.atual) musica.el.play().catch(() => { musica.liberada = false; });
+  }
+  for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, liberarSom, { capture: true });
+  // troca de música quando muda de tela; na pausa abaixa
+  function atualizarMusica() {
+    const quer = jogo.tela === 'titulo' ? 'titulo' : 'luta';
+    if (musica.atual !== quer) {
+      musica.atual = quer;
+      musica.el.src = window.comVersao(MUSICAS[quer]);
+      if (musica.liberada) musica.el.play().catch(() => {});
+    }
+    const alvo = musica.vol * (jogo.menu && jogo.tela === 'luta' ? 0.4 : 1);
+    if (Math.abs(musica.el.volume - alvo) > 0.001) musica.el.volume = alvo;
+    // volume 0 = sem música (nem baixa o arquivo à toa)
+    if (musica.vol === 0 && !musica.el.paused) musica.el.pause();
+    else if (musica.vol > 0 && musica.liberada && musica.el.paused && !document.hidden) musica.el.play().catch(() => {});
+  }
+  // aba escondida / app em segundo plano: para a música
+  document.addEventListener('visibilitychange', () => { if (document.hidden) musica.el.pause(); });
+  function mudarVolume(passo) {
+    musica.vol = Math.round(Math.min(1, Math.max(0, musica.vol + passo)) * 10) / 10;
+    try { localStorage.setItem('legado-musica', String(musica.vol)); } catch (_) {}
+  }
+  const textoVolume = () => musica.vol === 0 ? 'Musica desligada' : 'Musica ' + Math.round(musica.vol * 100) + '%';
   // ---------- tela de título (menu principal) ----------
   // arte do menu (titulo.webp: logo + 5 opções com ícone + frase) e a barra do seletor (seletor.png, máscaras dos dois lados).
   // Fundo preto por enquanto. A barra pula de opção em degraus (sem deslizar liso), as estrelas
@@ -2625,6 +2661,7 @@ window.iniciarJogo = () => {
   // ---------- laço ----------
   let antes = performance.now();
   function quadroJogo(agora) {
+    atualizarMusica();
     if (jogo.tela === 'titulo') { antes = agora; desenharTitulo(); if (jogo.menu) desenharMenu(); return; }
     let dt = Math.min(0.05, (agora - antes) / 1000); antes = agora;
     if (jogo.pausa) dt = 0;
