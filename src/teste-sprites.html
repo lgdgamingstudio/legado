@@ -1946,6 +1946,12 @@ window.iniciarJogo = () => {
   const musica = { el: new Audio(), atual: null, vol: 0.6, liberada: false };
   musica.el.loop = true; musica.el.preload = 'auto';
   try { const v = parseFloat(localStorage.getItem('legado-musica')); if (v >= 0 && v <= 1) musica.vol = v; } catch (_) {}
+  // a do menu já começa a baixar junto com a página (não espera os lutadores carregarem);
+  // o arquivo tem o índice no começo (ferramentas/m4a-inicio-rapido.js): toca enquanto baixa
+  if (jogo.tela === 'titulo' && musica.vol > 0) {
+    musica.atual = 'titulo'; musica.el.volume = musica.vol;
+    musica.el.src = window.comVersao(MUSICAS.titulo);
+  }
   function liberarSom() {
     if (musica.liberada) return;
     musica.liberada = true;
