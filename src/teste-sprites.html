@@ -143,8 +143,8 @@
   <kbd>W</kbd>+frente/trás mortal · golpe no meio do pulo = golpe aéreo · <kbd>S</kbd>+<kbd>U</kbd> uppercut · <kbd>S</kbd>+<kbd>I</kbd> rasteira<br>
   2× frente arrancada · 2× trás pulinho pra trás · golpe que acerta emenda no forte, no especial ou no super<br>
   <kbd>O</kbd> especial (1 barra) · <kbd>Espaço</kbd> super (3 barras) — a barra enche batendo, apanhando e defendendo<br>
-  <b>Defesa:</b> segure <kbd>L</kbd>. Especial e super só são defendidos se você já estava defendendo quando o oponente soltou
-  (aí você fica travado até o golpe chegar). Cada golpe defendido enche a guarda: cheia, ela quebra e você fica tonto sem defesa<br>
+  <b>Defesa:</b> segure <kbd>L</kbd> (vale pro especial também). O super só é defendido se você já estava defendendo quando o oponente soltou
+  (no super você fica travado até o golpe chegar). Cada golpe defendido enche a guarda: cheia, ela quebra e você fica tonto sem defesa<br>
   <kbd>P</kbd> menu de pausa · <kbd>.</kbd> próximo frame (pausado) · <kbd>H</kbd> caixas/âncora · <kbd>R</kbd> reiniciar · <kbd>F</kbd> tela cheia (<kbd>Esc</kbd> sai)<br>
   <b>Controle (Xbox/PlayStation):</b> direcional ou analógico andam/pulam · <kbd>X</kbd>/<kbd>□</kbd> soco · <kbd>Y</kbd>/<kbd>△</kbd> soco forte ·
   <kbd>A</kbd>/<kbd>✕</kbd> chute · <kbd>B</kbd>/<kbd>○</kbd> chute forte · <kbd>RB</kbd>/<kbd>LT</kbd> defesa · <kbd>LB</kbd> especial · <kbd>RT</kbd> super ·
@@ -903,11 +903,19 @@ window.iniciarJogo = () => {
       this.golpeSuper = anim === 'super'; // os acertos deste golpe tiram dano de super (DANO_SUPER)
       const o = this.alvo;
       if (o && !o.ko && !o.caido) {
+        // IA no reflexo: às vezes já se defende quando vê o especial/super saindo
         const n = o.nivelIA();
-        if (n && o.livre && o.y === 0 && Math.random() < n.perfeito) o.set('defesa', true);   // IA no reflexo
-        o.travadoPor = this.golpeId; o.dash = null;
-        if (o.anim?.startsWith('andar') || o.anim === 'agachar') o.set('parado');
-        if (o.ctrl) o.ctrl.entrada = null;
+        if (n && o.livre && o.y === 0 && Math.random() < n.perfeito) {
+          o.set('defesa', true);
+          if (o === p2) { ia.acao = 'defesa'; ia.ate = jogo.t + 0.8; }
+        }
+        // super: o oponente fica travado onde está (quem estava defendendo continua defendendo)
+        // até o golpe chegar. No especial ele continua livre (pode defender, pular, sair)
+        if (anim === 'super') {
+          o.travadoPor = this.golpeId; o.dash = null;
+          if (o.anim?.startsWith('andar') || o.anim === 'agachar') o.set('parado');
+          if (o.ctrl) o.ctrl.entrada = null;
+        }
       }
       if (anim === 'super') {
         jogo.superDe = this; jogo.tremer = 0.25;
@@ -1413,8 +1421,8 @@ window.iniciarJogo = () => {
 
     receber(g, atacante) {
       if (this.caido || this.intocavel) return;
-      // especial e super (meia barra / barra cheia): quem já estava defendendo quando o golpe saiu
-      // bloqueia (ficou travado na defesa até o golpe chegar); quem não estava, leva
+      // defesa: especial é defendido como golpe normal (segurando a defesa na hora). No super o oponente
+      // ficou travado: quem já estava defendendo quando ele saiu bloqueia; quem não estava, leva
       const especial = !!(atacante.cfg.custo || atacante.cfg.semGanho || g.projetil);
       const n = this.nivelIA();
       // levou o 1º golpe deste especial/super: fica preso nele — o resto da sequência não dá pra bloquear
@@ -1687,6 +1695,7 @@ window.iniciarJogo = () => {
   // ---------- estado do jogo ----------
   const jogo = {
     lenta: false, pausa: false, caixas: false, defende: false, infinita: false, tremer: 0, superDe: null,
+    tela: new URLSearchParams(location.search).has('luta') ? 'luta' : 'titulo',   // 'titulo' (menu principal) ou 'luta'
     projeteis: [], faiscas: [], textos: [], t: 0,   // t = tempo de jogo (pausa e câmera lenta contam)
     msg: '', msgCor: '#fff', msgT: 0,
     mensagem(t, c, dur = 0.9, grande = false) { this.msg = t; this.msgCor = c; this.msgT = dur; this.msgGrande = grande; },
@@ -1754,6 +1763,7 @@ window.iniciarJogo = () => {
     recalcular(c);
     if (desce && !repetida) {
       if (jogo.menu) { menuApertou(cmd); return true; }
+      if (jogo.tela === 'titulo') { tituloApertou(cmd); return true; }
       if (c.p.demo && LIVRES.includes(c.p.anim)) c.p.demo = false;
       apertou(c, cmd);
     }
@@ -1783,10 +1793,11 @@ window.iniciarJogo = () => {
     comando(dev, cmd, desce) {
       if (desce && !dono[dev]) {
         // controle novo: o 1º vira do P1; os outros só entram (no P2) apertando START
-        if (!temControleNoP1()) { dono[dev] = 1; if (cmd === 'pausa') return; }
-        else { if (cmd === 'pausa' && !p2Humano) entrarP2(dev); return; }
+        if (!temControleNoP1()) { dono[dev] = 1; if (cmd === 'pausa' && jogo.tela !== 'titulo') return; }
+        else { if (cmd === 'pausa' && !p2Humano && jogo.tela !== 'titulo') entrarP2(dev); return; }
       }
       if (!dono[dev]) return;
+      if (cmd === 'pausa' && jogo.tela === 'titulo' && !jogo.menu) { if (desce) tituloApertou('ok'); return; }
       if (cmd === 'pausa') { if (desce) alternarMenu(); return; }
       if (cmd === 'reiniciar') { if (desce && !jogo.menu) reiniciar(); return; }
       comandoDe(dev, cmd, desce);
@@ -1811,6 +1822,7 @@ window.iniciarJogo = () => {
     // ENTER do numérico: entra como P2 (ou, já jogando, pausa / confirma no menu)
     if (e.code === 'NumpadEnter') {
       e.preventDefault(); if (e.repeat) return;
+      if (jogo.tela === 'titulo' && !jogo.menu) { tituloApertou('ok'); return; }
       if (!dono.numpad) { entrarP2('numpad'); return; }
       if (jogo.menu) menuApertou('ok'); else alternarMenu();
       return;
@@ -1819,14 +1831,15 @@ window.iniciarJogo = () => {
     if (k === 'enter') {
       if (e.repeat) return;
       if (jogo.menu) { e.preventDefault(); menuApertou('ok'); return; }
+      if (jogo.tela === 'titulo') { e.preventDefault(); tituloApertou('ok'); return; }
       if (!p2Humano && dono.teclado === 1 && temControleNoP1()) { e.preventDefault(); entrarP2('teclado'); return; }
     }
     const [dev, cmd] = teclaDe(e);
     if (dev && comandoDe(dev, cmd, true, e.repeat)) e.preventDefault();
     if (e.repeat) return;
-    if (k === 'p') alternarMenu();
+    if (k === 'p' && jogo.tela !== 'titulo') alternarMenu();
     if (k === 'h') alternar('caixas', bCaixas);
-    if (k === 'r' && !jogo.menu) reiniciar();
+    if (k === 'r' && !jogo.menu && jogo.tela !== 'titulo') reiniciar();
     if (k === '.' && jogo.pausa) for (const p of [p1, p2]) { p.f = (p.f + 1) % p.n; p.t = 0; }
   });
   addEventListener('keyup', e => { const [dev, cmd] = teclaDe(e); if (dev) comandoDe(dev, cmd, false); });
@@ -1861,7 +1874,7 @@ window.iniciarJogo = () => {
     if (m.pag === 'dev') {
       const lista = animsP1(), anim = lista[animDev.i % lista.length];
       return [
-        { txt: '‹ Voltar', f: () => { m.pag = 'principal'; m.sel = 6; } },
+        { txt: '‹ Voltar', f: () => { m.pag = 'principal'; m.sel = m.doTitulo ? 5 : 6; } },
         { txt: 'Camera lenta ' + simNao(jogo.lenta), f: () => el('bLenta').click() },
         { txt: 'Caixas e ancora ' + simNao(jogo.caixas), f: () => el('bCaixas').click() },
         { txt: 'Boneco P2 defende ' + simNao(jogo.defende), f: () => el('bDefende').click() },
@@ -1872,16 +1885,18 @@ window.iniciarJogo = () => {
         { txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } },
       ];
     }
+    const doTitulo = m.doTitulo;
     return [
-      { txt: 'Continuar', f: fecharMenu },
+      { txt: doTitulo ? '‹ Voltar' : 'Continuar', f: fecharMenu },
       { txt: '‹ P1 ' + PERSONAGENS[el('selP1').value].nome + ' ›', lado: d => trocarLutador(el('selP1'), d), f: () => trocarLutador(el('selP1'), 1) },
       { txt: '‹ P2 ' + PERSONAGENS[el('selP2').value].nome + ' ›', lado: d => trocarLutador(el('selP2'), d), f: () => trocarLutador(el('selP2'), 1) },
       { txt: '‹ ' + CENARIOS[cenarioAtual].nome.replace(/\s*\(.*\)/, '') + ' ›', lado: d => trocarMapa(d), f: () => trocarMapa(1) },
       p2Humano ? { txt: 'P2 volta pra IA', f: () => { sairP2(); } }
                : { txt: '‹ IA ' + (IA_NIVEIS[iaNivel]?.nome || 'desligada') + ' ›', lado: d => trocarIA(d), f: () => trocarIA(1) },
-      { txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } },
-      { txt: 'Modo dev ›', f: () => { m.pag = 'dev'; m.sel = 0; } },
+      ...(doTitulo ? [] : [{ txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } }]),
+      { txt: 'Modo dev ›', f: () => { m.pag = 'dev'; m.sel = doTitulo ? 5 : 6; } },
       { txt: 'Tela cheia', f: () => { window.LEGADO_CHEIA?.(); } },
+      ...(doTitulo ? [] : [{ txt: 'Voltar ao menu', f: () => { fecharMenu(); voltarAoTitulo(); } }]),
     ];
   }
   function abrirMenu() { soltarTeclas(); jogo.pausa = true; jogo.menu = { sel: 0, pag: 'principal' }; bPausa.classList.add('on'); }
@@ -1894,14 +1909,14 @@ window.iniciarJogo = () => {
     else if (cmd === 'esq' || cmd === 'dir') o.lado?.(cmd === 'dir' ? 1 : -1);
     else if (['ok', 'soco-fraco', 'chute-fraco'].includes(cmd)) o.f();
     else if (['soco-forte', 'chute-forte', 'voltar'].includes(cmd)) {
-      if (m.pag === 'dev') { m.pag = 'principal'; m.sel = 6; } else fecharMenu();
+      if (m.pag === 'dev') { m.pag = 'principal'; m.sel = m.doTitulo ? 5 : 6; } else fecharMenu();
     }
   }
   // onde cada opção fica na tela (desenho e toque/clique usam o mesmo)
   const MENU_Y0 = 178, MENU_PASSO = 56, MENU_ALT = 38;
   function desenharMenu() {
     const ops = opcoesMenu(), m = jogo.menu; m.sel = Math.min(m.sel, ops.length - 1);
-    const titulo = m.pag === 'dev' ? 'Modo dev' : 'Pausa';
+    const titulo = m.pag === 'dev' ? 'Modo dev' : m.doTitulo ? 'Ajustes' : 'Pausa';
     ctx.save();
     ctx.fillStyle = 'rgba(8,4,18,0.74)'; ctx.fillRect(0, 0, W, H);
     for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 4]]) escreverGotico(titulo, W / 2 + dx, 62 + dy, 86, 'center', '#1a0a2a');
@@ -1922,6 +1937,148 @@ window.iniciarJogo = () => {
     if (jogo.carregando) { ctx.fillStyle = '#c79bff'; ctx.fillText('CARREGANDO LUTADOR…', W / 2, MENU_Y0 + ops.length * MENU_PASSO + 46); }
     ctx.restore();
   }
+  // ---------- tela de título (menu principal) ----------
+  // arte do menu (titulo.webp: logo + 5 opções com ícone + frase) e a barra do seletor (seletor.png, máscaras dos dois lados).
+  // Fundo preto por enquanto. A barra pula de opção em degraus (sem deslizar liso), as estrelas
+  // piscam e as máscaras balançam de 2 em 2 px: animação no jeito de pixel art
+  const TITULO_IMG = carregar('../assets/hud/menu/titulo.webp', cargaCenarios);
+  const SELETOR_IMG = carregar('../assets/hud/menu/seletor.png', cargaCenarios);
+  // posições medidas na arte (px da imagem 1536x1024)
+  const TIT = {
+    logo: [407, 16, 1184, 522], frase: [288, 951, 1246, 996],
+    opcoes: [[522, 570, 1006, 623], [532, 648, 889, 698], [531, 724, 1006, 762], [558, 783, 1033, 836], [544, 851, 1031, 905]],
+    // barra: contorno inteiro e o miolo escuro (onde fica a opção escolhida), px da imagem 1536x1024
+    barra: [306, 446, 1230, 568], miolo: [530, 480, 1000, 531], estrelas: [357, 1180, 503],
+    altura: 72,            // altura do miolo na arte do menu (cobre a linha da opção com folga)
+  };
+  // barra sem o preto em volta (o miolo marrom fica)
+  let seletorAlfa = null;
+  function seletorSemFundo() {
+    if (seletorAlfa || !SELETOR_IMG.naturalWidth) return seletorAlfa;
+    const c = document.createElement('canvas'); c.width = SELETOR_IMG.naturalWidth; c.height = SELETOR_IMG.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(SELETOR_IMG, 0, 0);
+    // aberto direto do arquivo (file://) o navegador não deixa ler os pixels: usa a arte como está (fundo preto)
+    try {
+      const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+      for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) < 16) d[i + 3] = 0;
+      x.putImageData(im, 0, 0);
+    } catch (_) {}
+    return seletorAlfa = c;
+  }
+  let tituloAlfa = null;
+  function tituloSemFundo() {
+    if (tituloAlfa || !TITULO_IMG.naturalWidth) return tituloAlfa;
+    const c = document.createElement('canvas'); c.width = TITULO_IMG.naturalWidth; c.height = TITULO_IMG.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(TITULO_IMG, 0, 0);
+    try {
+      const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+      for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) < 16) d[i + 3] = 0;
+      x.putImageData(im, 0, 0);
+    } catch (_) {}
+    return tituloAlfa = c;
+  }
+  const titulo = { sel: 0, de: 0, tTroca: -9, confirmou: null };
+  function tituloApertou(cmd) {
+    if (titulo.confirmou) return;
+    const n = TIT.opcoes.length, agora = performance.now() / 1000;
+    if (cmd === 'cima' || cmd === 'baixo') {
+      titulo.de = titulo.sel;
+      titulo.sel = (titulo.sel + (cmd === 'baixo' ? 1 : n - 1)) % n;
+      titulo.tTroca = agora;
+    } else if (['ok', 'soco-fraco', 'chute-fraco', 'especial', 'super'].includes(cmd)) {
+      titulo.confirmou = { i: titulo.sel, t: agora };
+    }
+  }
+  // o que cada opção faz (roda depois da barra piscar)
+  function escolherNoTitulo(i) {
+    const iaAntes = localStorage.getItem('legado-ia');
+    if (i === 0) {             // iniciar jogo: contra a IA
+      if (iaNivel === 'off') iaNivel = IA_NIVEIS[iaAntes] ? iaAntes : 'thugg';
+      sairP2(); jogo.infinita = false; entrarNaLuta();
+    } else if (i === 1) {      // versus: o P2 entra com START / ENTER do numérico
+      sairP2(); iaNivel = 'off'; jogo.infinita = false; entrarNaLuta();
+      jogo.mensagem('P2: START OU ENTER DO NUMERICO', '#9fd8ff', 2.5);
+    } else if (i === 2) {      // treinamento: sala de treino, boneco parado, barra infinita
+      sairP2(); iaNivel = 'off'; jogo.infinita = true;
+      const sc = el('selCenario'); sc.value = 'treino'; sc.onchange();
+      entrarNaLuta();
+    } else if (i === 3) {      // configurações: o mesmo menu da pausa (lutadores, mapa, IA, modo dev)
+      abrirMenu(); jogo.menu.doTitulo = true;
+    } else {                   // sair: sai da tela cheia e tenta fechar a janela
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      try { window.close(); } catch (_) {}
+    }
+    el('selIA').value = iaNivel;
+    el('bInfinita')?.classList.toggle('on', jogo.infinita);
+  }
+  function entrarNaLuta() { jogo.tela = 'luta'; reiniciar(); }
+  function voltarAoTitulo() { jogo.tela = 'titulo'; titulo.confirmou = null; titulo.tTroca = -9; soltarTeclas(); }
+  // estrela de 4 pontas feita de pixels (cresce e diminui em degraus)
+  function estrelaPixel(x, y, tam, cor) {
+    const p = 3;
+    ctx.fillStyle = cor;
+    ctx.fillRect(x - p / 2, y - p * tam, p, p * tam * 2);
+    ctx.fillRect(x - p * tam, y - p / 2, p * tam * 2, p);
+    if (tam > 1) { ctx.fillStyle = '#fff8d0'; ctx.fillRect(x - p / 2, y - p / 2, p, p); }
+  }
+  function desenharTitulo() {
+    const img = tituloSemFundo(); if (!img) return;
+    const agora = performance.now() / 1000;
+    const s = H / img.height, ox = Math.round((W - img.width * s) / 2);
+    const X = v => ox + v * s, Y = v => v * s;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    // logo e frase
+    const parte = (r, dy = 0) => ctx.drawImage(img, r[0], r[1], r[2] - r[0] + 1, r[3] - r[1] + 1, X(r[0]), Y(r[1]) + dy, (r[2] - r[0] + 1) * s, (r[3] - r[1] + 1) * s);
+    parte(TIT.logo); parte(TIT.frase);
+    // barra do seletor: vai da opção anterior pra nova em 3 degraus (40 ms cada)
+    const meio = r => (r[1] + r[3]) / 2;
+    const passo = Math.min(3, Math.floor((agora - titulo.tTroca) / 0.04));
+    const k = [0.34, 0.67, 1, 1][passo];
+    const yAlvo = meio(TIT.opcoes[titulo.de]) + (meio(TIT.opcoes[titulo.sel]) - meio(TIT.opcoes[titulo.de])) * (passo >= 3 ? 1 : k);
+    const sel = seletorSemFundo(), B = TIT.barra, M = TIT.miolo;
+    const sb = TIT.altura / (M[3] - M[1]);                     // escala da barra (px da arte do menu)
+    const balanco = Math.floor(agora / 0.4) % 2 ? 2 / s : 0;    // máscaras sobem/descem 2 px de tela
+    // piscando ao confirmar (liga/desliga em degraus)
+    const conf = titulo.confirmou, piscaOff = conf && Math.floor((agora - conf.t) / 0.07) % 2 === 1;
+    if (sel && !piscaOff) {
+      // centralizada na tela (meio da arte do menu), na altura da opção
+      const bx = img.width / 2 - (B[2] - B[0]) / 2 * sb, by = yAlvo - ((M[1] + M[3]) / 2 - B[1]) * sb - balanco;
+      ctx.drawImage(sel, B[0], B[1], B[2] - B[0] + 1, B[3] - B[1] + 1,
+                    Math.round(X(bx)), Math.round(Y(by)), Math.round((B[2] - B[0] + 1) * sb * s), Math.round((B[3] - B[1] + 1) * sb * s));
+      // estrelas piscando nas pontas da barra (tamanho 1 → 2 → 3 → 2 em degraus)
+      const tamE = [1, 2, 3, 2][Math.floor(agora / 0.12) % 4], tamD = [3, 2, 1, 2][Math.floor(agora / 0.12) % 4];
+      const ye = Math.round(Y(by + (TIT.estrelas[2] - B[1]) * sb));
+      estrelaPixel(Math.round(X(bx + (TIT.estrelas[0] - B[0]) * sb)), ye, tamE, "#ffd35a");
+      estrelaPixel(Math.round(X(bx + (TIT.estrelas[1] - B[0]) * sb)), ye, tamD, "#ffd35a");
+    }
+    // opções por cima da barra: as outras um pouco apagadas; a escolhida só aparece quando a
+    // barra chega nela, com brilho piscando de leve
+    ctx.globalAlpha = 0.55;
+    TIT.opcoes.forEach((r, i) => { if (i !== titulo.sel) parte(r); });
+    ctx.globalAlpha = 1;
+    if (passo >= 3) {
+      parte(TIT.opcoes[titulo.sel]);
+      if (Math.floor(agora / 0.25) % 2 === 0) {
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25; parte(TIT.opcoes[titulo.sel]);
+      }
+    }
+    ctx.restore();
+    // confirmou: depois de piscar umas vezes, entra na opção
+    if (conf && agora - conf.t > 0.45) { const i = conf.i; titulo.confirmou = null; escolherNoTitulo(i); }
+  }
+  // toque / clique numa opção do título
+  cv.addEventListener('pointerdown', e => {
+    if (jogo.tela !== 'titulo' || jogo.menu || !TITULO_IMG.naturalWidth) return;
+    const r = cv.getBoundingClientRect(), y = (e.clientY - r.top) * cv.height / r.height;
+    const s = H / TITULO_IMG.naturalHeight, iy = y / s;
+    const i = TIT.opcoes.findIndex(o => iy >= o[1] - 12 && iy <= o[3] + 12);
+    if (i < 0) return;
+    e.preventDefault();
+    if (i !== titulo.sel) { titulo.de = titulo.sel; titulo.sel = i; titulo.tTroca = performance.now() / 1000; }
+    tituloApertou('ok');
+  });
   // toque / clique numa opção do menu
   cv.addEventListener('pointerdown', e => {
     if (!jogo.menu) return;
@@ -2468,6 +2625,7 @@ window.iniciarJogo = () => {
   // ---------- laço ----------
   let antes = performance.now();
   function quadroJogo(agora) {
+    if (jogo.tela === 'titulo') { antes = agora; desenharTitulo(); if (jogo.menu) desenharMenu(); return; }
     let dt = Math.min(0.05, (agora - antes) / 1000); antes = agora;
     if (jogo.pausa) dt = 0;
     if (jogo.lenta) dt *= 0.25;
