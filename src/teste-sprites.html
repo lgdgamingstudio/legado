@@ -143,7 +143,8 @@
   <kbd>W</kbd>+frente/trás mortal · golpe no meio do pulo = golpe aéreo · <kbd>S</kbd>+<kbd>U</kbd> uppercut · <kbd>S</kbd>+<kbd>I</kbd> rasteira<br>
   2× frente arrancada · 2× trás pulinho pra trás · golpe que acerta emenda no forte, no especial ou no super<br>
   <kbd>O</kbd> especial (1 barra) · <kbd>Espaço</kbd> super (3 barras) — a barra enche batendo, apanhando e defendendo<br>
-  <b>Bloqueio certo:</b> aperte <kbd>L</kbd> bem na hora que o golpe chega — é o único jeito de defender especial e super (segurar não adianta)<br>
+  <b>Defesa:</b> segure <kbd>L</kbd>. Especial e super só são defendidos se você já estava defendendo quando o oponente soltou
+  (aí você fica travado até o golpe chegar). Cada golpe defendido enche a guarda: cheia, ela quebra e você fica tonto sem defesa<br>
   <kbd>P</kbd> menu de pausa · <kbd>.</kbd> próximo frame (pausado) · <kbd>H</kbd> caixas/âncora · <kbd>R</kbd> reiniciar · <kbd>F</kbd> tela cheia (<kbd>Esc</kbd> sai)<br>
   <b>Controle (Xbox/PlayStation):</b> direcional ou analógico andam/pulam · <kbd>X</kbd>/<kbd>□</kbd> soco · <kbd>Y</kbd>/<kbd>△</kbd> soco forte ·
   <kbd>A</kbd>/<kbd>✕</kbd> chute · <kbd>B</kbd>/<kbd>○</kbd> chute forte · <kbd>RB</kbd>/<kbd>LT</kbd> defesa · <kbd>LB</kbd> especial · <kbd>RT</kbd> super ·
@@ -615,15 +616,15 @@ window.iniciarJogo = () => {
   const BARRA_MAX = 150;      // 3 barras de 50: especial gasta 1, super gasta as 3
   const BARRA_UMA = 50;
   const DANO_SUPER = 1.5;     // golpes do super tiram 50% a mais do que está escrito em cada parte
-  // acertar/apanhar = x dano · bloqueioCerto = 1º golpe bloqueado no tempo · bloqueioSeguido = os seguintes
-  const GANHO = { acertar: 2.5, apanhar: 1.5, defender: 4, bloqueioCerto: 20, bloqueioSeguido: 5 };
-  // bloqueio certo: apertar defesa até 0,2 s antes do golpe chegar. Depois de um bloqueio certo,
-  // os golpes que chegam em seguida (até 0,35 s um do outro) também são bloqueados
-  const JANELA_BLOQUEIO = 0.2, GUARDA_CERTA = 0.35;
+  // acertar/apanhar/defender = x dano (defender = por golpe defendido)
+  const GANHO = { acertar: 2.5, apanhar: 1.5, defender: 4 };
+  // guarda: cada golpe defendido enche (dano do golpe x peso); chegou no máximo = guarda quebrada
+  // (fica tonto uns instantes, sem poder defender). Sem defender por um tempo, ela esvazia
+  const GUARDA = { max: 100, fraco: 7, forte: 6, especial: 5, esvazia: 40, espera: 0.8, tonto: 0.9 };
 
   // ---------- IA do P2 ----------
   // reacao: segundos entre decisões (min, max) · agressao: chance de atacar quando está perto ·
-  // defesa: chance de defender golpe normal · perfeito: chance de acertar o bloqueio certo no especial ·
+  // defesa: chance de defender golpe normal · perfeito: chance de já estar defendendo quando o oponente solta especial/super ·
   // especial: vontade de gastar barra · pulo: chance de mortal pra chegar · antiAereo: uppercut em quem pula
   const IA_NIVEIS = {
     'lil-baby':   { nome: 'LIL BABY',   reacao: [0.5, 0.9],   agressao: 0.35, defesa: 0.12, perfeito: 0.05,
@@ -843,7 +844,7 @@ window.iniciarJogo = () => {
       this.x = W / 2 + this.x0; this.y = 0; this.vy = 0; this.vx = 0; this.dir = this.dir0;
       this.hp = 100; this.ko = false; this.demo = false; this.empurrao = 0;
       this.barra = 0; this.flash = 0; this.anim = null;
-      this.tDefesa = -9; this.guardaAte = 0;     // bloqueio certo: quando apertou defesa por último
+      this.guarda = 0; this.tGuarda = -9; this.tontoAte = 0; this.travadoPor = null;
       this.lancado = null; this.fortesSeguidos = 0; this.tUltimoForte = -9; this.dash = null;
       this.agarradoPor = null; this.segurando = null; this.auraSaida = null;
       this.set('parado', true);
@@ -900,6 +901,14 @@ window.iniciarJogo = () => {
       this.xInicio = this.x;             // ponto de partida (especial que volta pro lugar)
       this.golpeId = ++contadorGolpes;   // identifica este especial/super (todas as partes e o projétil)
       this.golpeSuper = anim === 'super'; // os acertos deste golpe tiram dano de super (DANO_SUPER)
+      const o = this.alvo;
+      if (o && !o.ko && !o.caido) {
+        const n = o.nivelIA();
+        if (n && o.livre && o.y === 0 && Math.random() < n.perfeito) o.set('defesa', true);   // IA no reflexo
+        o.travadoPor = this.golpeId; o.dash = null;
+        if (o.anim?.startsWith('andar') || o.anim === 'agachar') o.set('parado');
+        if (o.ctrl) o.ctrl.entrada = null;
+      }
       if (anim === 'super') {
         jogo.superDe = this; jogo.tremer = 0.25;
       }
@@ -921,7 +930,21 @@ window.iniciarJogo = () => {
       return base(f) / v;
     }
     get n() { return this.meta[this.anim].frames; }
-    get livre() { return LIVRES.includes(this.anim) && !this.demo && !this.agarradoPor; }
+    get livre() { return LIVRES.includes(this.anim) && !this.demo && !this.agarradoPor && !this.tonto && !this.travado; }
+    // guarda quebrada: tonto uns instantes, sem poder agir nem defender
+    get tonto() { return jogo.t < (this.tontoAte || 0); }
+    // o oponente soltou especial/super: fica parado onde está (quem estava defendendo continua
+    // defendendo) até o golpe chegar ou o especial acabar
+    get travado() {
+      const a = this.alvo;
+      return !!(a && this.travadoPor && this.travadoPor === a.golpeId && /^(especial|super)/.test(a.anim) &&
+                this.presoEm !== a.golpeId && !this.ko);
+    }
+    quebrarGuarda() {
+      this.guarda = 0; this.tontoAte = jogo.t + GUARDA.tonto; this.travadoPor = null;
+      this.set('dano', true); this.empurrao = 40; jogo.tremer = Math.max(jogo.tremer, 0.2);
+      jogo.textos.push({ dono: this, total: 0, x: this.x, y: CHAO + this.y - 340, txt: 'GUARDA QUEBRADA', cor: '#ff8a5a', t: 0, grande: true });
+    }
     // pousando do pulo (depois do 1º instante do pouso): pode agir, mas se o jogador não
     // fizer nada a animação termina normalmente. Golpes no chão terminam sempre inteiros.
     get recuperando() {
@@ -930,11 +953,11 @@ window.iniciarJogo = () => {
       // fim do golpe no chão: o último quadro já é livre
       return GOLPES_CHAO.includes(this.anim) && this.y === 0 && !this.lancado && this.f >= this.n - 1;
     }
-    podeAgir() { return this.livre || this.recuperando; }
+    podeAgir() { return (this.livre || this.recuperando) && !this.travado && !this.tonto; }
     // emendar: o golpe atual já acertou (ou foi defendido) e o próximo pode sair dele
     // (fraco → forte; qualquer golpe normal no chão → especial ou super)
     podeEmendar(prox) {
-      if (this.demo || !this.acertou) return false;
+      if (this.demo || !this.acertou || this.travado || this.tonto) return false;
       if (prox === 'especial' || prox === 'super') return GOLPES_CHAO.includes(this.anim);
       return !!EMENDA[this.anim]?.includes(prox);
     }
@@ -955,6 +978,8 @@ window.iniciarJogo = () => {
 
     passo(dt, outro) {
       this.alvo = outro;
+      if (this.guarda > 0 && jogo.t - this.tGuarda > GUARDA.espera) this.guarda = Math.max(0, this.guarda - GUARDA.esvazia * dt);
+      if (this.travadoPor && !this.travado) this.travadoPor = null;
       this.flash = Math.max(0, this.flash - dt);
       // empurrão de golpe
       if (this.empurrao) { this.x -= this.dir * this.empurrao * dt * 6; this.empurrao *= Math.max(0, 1 - dt * 6); if (this.empurrao < 1) this.empurrao = 0; }
@@ -1037,7 +1062,7 @@ window.iniciarJogo = () => {
 
     // corrente (especial do Guie): sai da mão no frame "de" e estica até o alcance, segurando o último
     // frame enquanto isso. Encostou no oponente = prende (a próxima parte puxa); não pegou (longe,
-    // bloqueio certo, agachado por baixo) = recolhe e volta pra guarda sem as outras partes
+    // defendido, agachado por baixo) = recolhe e volta pra guarda sem as outras partes
     maoCorrente(co) {
       const i = Math.min(this.f, co.x.length - 1), k = this.tamanho(this.f);
       const alt = co.y[i] * ESCALA * k;
@@ -1388,45 +1413,33 @@ window.iniciarJogo = () => {
 
     receber(g, atacante) {
       if (this.caido || this.intocavel) return;
-      // especial e super (meia barra / barra cheia): segurar a defesa não adianta,
-      // só o bloqueio certo (apertar defesa no tempo do golpe)
+      // especial e super (meia barra / barra cheia): quem já estava defendendo quando o golpe saiu
+      // bloqueia (ficou travado na defesa até o golpe chegar); quem não estava, leva
       const especial = !!(atacante.cfg.custo || atacante.cfg.semGanho || g.projetil);
-      const podeDefender = !this.ko && this.y === 0 && (this.livre || this.anim === 'dano');
       const n = this.nivelIA();
       // levou o 1º golpe deste especial/super: fica preso nele — o resto da sequência não dá pra bloquear
       const preso = especial && atacante.golpeId && this.presoEm === atacante.golpeId;
-      let certo = !preso && podeDefender && (jogo.t - this.tDefesa <= JANELA_BLOQUEIO || jogo.t < this.guardaAte);
-      if (!certo && !preso && n && podeDefender && especial) certo = Math.random() < n.perfeito;      // IA tenta o tempo certo
-      if (certo) {
-        // bloqueio certo: sem dano, ganha barra e fica uns instantes "na guarda" (pega a sequência
-        // de golpes seguidos do especial sem precisar acertar o tempo de cada um)
-        // pontos pra barra: o 1º bloqueio no tempo vale mais; os golpes seguidos (na guarda) valem menos
-        const seguido = jogo.t < this.guardaAte;
-        const pts = seguido ? GANHO.bloqueioSeguido : GANHO.bloqueioCerto;
-        this.tDefesa = -9; this.guardaAte = jogo.t + GUARDA_CERTA;
-        // golpes seguidos somam no mesmo número (+20 → +25 → +30) em vez de empilhar textos
-        const tx = jogo.textos.find(t => t.dono === this && t.t < 0.9);
-        if (tx) { tx.total += pts; tx.txt = `+${tx.total} BARRA`; tx.t = Math.min(tx.t, 0.2); }
-        else jogo.textos.push({ dono: this, total: pts, x: this.x, y: CHAO + this.y - 340, txt: `+${pts} BARRA`, cor: '#6ff2ff', t: 0, grande: true });
-        this.barraBrilho = 0.5;
-        this.set(this.tem('defesa-agachado') && this.controlado && this.ctrl?.tecla.baixo ? 'defesa-agachado' : 'defesa', true);
-        this.empurrao = 18; this.ganhar(pts);
-        jogo.faiscas.push({ x: this.x - this.dir * 40, y: CHAO + this.y - 230, t: 0 });
-        return;                           // sem texto de bloqueio na tela (só o anel azul e o +BARRA)
-      }
-      // golpe normal: segurando a defesa (ou a IA defendendo) segura o golpe
+      // golpe normal: segurando a defesa (ou a IA defendendo no reflexo) segura o golpe
+      const podeDefender = !this.ko && this.y === 0 && !this.tonto && (this.livre || this.anim === 'dano');
       const iaDefende = n && podeDefender && !especial && Math.random() < n.defesa * 0.6;
-      if (!especial && (DEFESAS.includes(this.anim) || iaDefende)) {
-        if (iaDefende && !DEFESAS.includes(this.anim)) this.set('defesa', true);
-        this.hp = Math.max(1, this.hp - 1); this.empurrao = 25;
+      const defendendo = DEFESAS.includes(this.anim) && !this.tonto;
+      if (!preso && (defendendo || iaDefende)) {
+        if (iaDefende && !defendendo) this.set('defesa', true);
+        // cada golpe defendido enche a guarda; cheia = guarda quebrada (fica tonto, sem defesa)
+        this.guarda += g.dano * (especial ? GUARDA.especial : g.forte ? GUARDA.forte : GUARDA.fraco);
+        this.tGuarda = jogo.t;
+        // dano que passa pela defesa: 1 nos golpes normais, ~20% de cada acerto no especial/super
+        this.hp = Math.max(1, this.hp - (especial ? Math.ceil(g.dano * 0.2) : 1)); this.empurrao = especial ? 35 : 25;
         this.ganhar(GANHO.defender);
+        jogo.faiscas.push({ x: this.x - this.dir * 40, y: CHAO + this.y - 230, t: 0 });
+        if (this.guarda >= GUARDA.max) this.quebrarGuarda();
         return;                           // sem texto de defesa na tela
       }
       // super: todas as partes e os projéteis dele batem mais forte
       const dano = especial && atacante.golpeSuper ? Math.round(g.dano * DANO_SUPER) : g.dano;
       this.hp = Math.max(0, this.hp - dano);
       this.flash = 0.12;   // piscada curta (branco/vermelho)
-      if (especial && atacante.golpeId) { this.presoEm = atacante.golpeId; this.guardaAte = 0; }
+      if (especial && atacante.golpeId) this.presoEm = atacante.golpeId;
       // especial/super não devolvem barra pra quem soltou (senão a barra "volta" depois de gastar)
       if (!atacante.cfg.custo && !atacante.cfg.semGanho) atacante.ganhar(g.dano * GANHO.acertar);
       this.ganhar(g.dano * GANHO.apanhar);
@@ -1924,7 +1937,6 @@ window.iniciarJogo = () => {
   // apertou um comando (sem contar a tecla segurando)
   function apertou(c, cmd) {
     const p = c.p;
-    if (cmd === 'defesa') p.tDefesa = jogo.t;   // hora do aperto (bloqueio certo)
     // dois toques rápidos pro mesmo lado: arrancada (frente) ou pulinho pra trás
     if (cmd === 'dir' || cmd === 'esq') {
       const lado = cmd === 'dir' ? 1 : -1, ult = c.ultimoToque;
@@ -1991,6 +2003,7 @@ window.iniciarJogo = () => {
   function controlar(c) {
     const p = c.p, tecla = c.tecla;
     entradaDe(c);
+    if (p.travado || p.tonto) return;                   // travado pelo especial do outro ou tonto: não mexe
     if (p.dash && p.livre && !tecla.defesa) return;     // correndo: segue a arrancada até o fim (golpe e defesa cortam)
     if (!p.livre) {
       // pousando: só corta o fim se o jogador quiser andar/agachar/defender
@@ -2032,7 +2045,7 @@ window.iniciarJogo = () => {
       if (fortes.length && Math.random() < n.emenda) { eu.set(escolher(fortes), true); return; }
     }
     // livre, ou pousando do pulo (aí pode agir, mas não fica parado à toa)
-    if (!eu.livre && !eu.recuperando) return;
+    if ((!eu.livre && !eu.recuperando) || eu.travado || eu.tonto) return;
     const segura = (anim, s) => { ia.acao = anim; ia.ate = jogo.t + s; eu.set(anim); };
     if (ia.acao && jogo.t < ia.ate) { eu.set(ia.acao); return; }
     ia.acao = null;
@@ -2072,6 +2085,27 @@ window.iniciarJogo = () => {
   }
 
   // ---------- desenho ----------
+  // guarda do lutador: barrinha acima da cabeça que enche a cada golpe defendido
+  // (amarela → vermelha perto de quebrar). Quebrou: TONTO piscando
+  function desenharGuarda(p) {
+    // logo acima do topo do desenho dele (cabeça/boina)
+    const x = p.x, y = p.caixa().topo - 22;
+    if (p.tonto) {
+      if (Math.floor(performance.now() / 160) % 2) {
+        for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 3]]) escreverGotico('Tonto', x + dx, y - 26 + dy, 34, 'center', '#1a0800');
+        escreverGotico('Tonto', x, y - 26, 34, 'center', '#ff9a5a');
+      }
+      return;
+    }
+    if (p.guarda <= 0) return;
+    const k = Math.min(1, p.guarda / GUARDA.max), w = 120, h = 12;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - w / 2 - 3, y - 3, w + 6, h + 6);
+    ctx.fillStyle = k > 0.75 ? '#ff4a3a' : k > 0.45 ? '#ffb02e' : '#ffe36a';
+    ctx.fillRect(x - w / 2, y, w * k, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2; ctx.strokeRect(x - w / 2 - 1, y - 1, w + 2, h + 2);
+    ctx.restore();
+  }
   // brilho do sol: de tempos em tempos cresce um clarão com raios girando e some
   function brilhoSol(sol, x, y, s) {
     const t = (performance.now() / 1000) % sol.cada;
@@ -2287,7 +2321,7 @@ window.iniciarJogo = () => {
         ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(sx, ySwag, wSeg, altSeg);   // contorno preto
       }
       const fimSwag = dir ? xs + n * (wSeg + gap) - gap : xs - n * (wSeg + gap) + gap;
-      // ganhou barra no bloqueio certo: brilho azul-claro em volta
+      // brilho azul-claro em volta da barra (quando ganha barra de uma vez)
       if (p.barraBrilho > 0) {
         ctx.save(); ctx.shadowColor = '#6ff2ff'; ctx.shadowBlur = 16;
         ctx.strokeStyle = `rgba(111,242,255,${Math.min(1, p.barraBrilho * 2)})`; ctx.lineWidth = 3;
@@ -2478,8 +2512,8 @@ window.iniciarJogo = () => {
     const ordem = jogo.superDe === p2 ? [p1, p2] : [p2, p1];
     for (const p of ordem) p.desenhar();
     desenharProjeteis();
-    // bloqueio certo: anel azul-claro que abre no ponto do golpe
-    // pontos que sobem do lutador (ex.: +20 BARRA no bloqueio certo)
+    for (const p of [p1, p2]) desenharGuarda(p);
+    // textos que sobem do lutador (ex.: GUARDA QUEBRADA)
     for (const tx of jogo.textos) {
       ctx.save(); ctx.globalAlpha = Math.min(1, (1 - tx.t) * 2.5);
       const y = tx.y - 60 * tx.t, alt = tx.grande ? 30 : 22;
