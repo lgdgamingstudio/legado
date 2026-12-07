@@ -1,0 +1,2 @@
+{ "empilhar": false, "saida": "../../frames/uppercut/_sheet.png",
+  "pecas": [ { "arquivo": "../sheets-originais/uppercut.jpg", "tirarVerde": true } ] }

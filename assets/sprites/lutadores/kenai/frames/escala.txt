@@ -28,13 +28,14 @@ n-vitoria=5
 n-soco-fraco=6
 # regua: mesma pose, mesma altura (cada sheet desenha a cabeça e o corpo numa proporção diferente,
 # então a cabeça sozinha engana): em pé relaxado ~410 px, guarda ~390, agachado ~319.
-# Parado e vitória são desenhados mais encorpados: ficam 5% menores pra ter a mesma massa do andar e dos golpes
-parado=0.689
-andar-frente=0.589
-andar-tras=0.792
+# Parado, andar e vitória: mesma altura (~398 px) pra ele não crescer nem diminuir quando anda
+parado=0.704
+andar-frente=0.578
+andar-tras=0.776
 agachar=0.567
 defesa=0.546
 defesa-agachado=0.511
+uppercut=0.747
 soco-fraco=0.872
 soco-forte=1.064
 chute-fraco=0.682
@@ -44,7 +45,7 @@ dano=0.672
 queda=0.719
 ko=0.701
 levantar=1.080
-vitoria=0.616
+vitoria=0.628
 pular=0.849
 mortal-frente=1.021
 mortal-tras=0.948

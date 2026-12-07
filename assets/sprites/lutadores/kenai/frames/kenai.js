@@ -9,17 +9,17 @@ window.LEGADO_SPRITES['kenai'] = {
                 },
     "andar-frente":  {
                          "frames":  5,
-                         "largura":  199,
-                         "altura":  409,
-                         "ancoraX":  111,
-                         "ancoraY":  408
+                         "largura":  195,
+                         "altura":  402,
+                         "ancoraX":  109,
+                         "ancoraY":  401
                      },
     "andar-tras":  {
                        "frames":  6,
-                       "largura":  223,
-                       "altura":  406,
-                       "ancoraX":  112,
-                       "ancoraY":  405
+                       "largura":  219,
+                       "altura":  398,
+                       "ancoraX":  109,
+                       "ancoraY":  397
                    },
     "chute-forte":  {
                         "frames":  5,
@@ -107,10 +107,10 @@ window.LEGADO_SPRITES['kenai'] = {
                     },
     "parado":  {
                    "frames":  6,
-                   "largura":  169,
-                   "altura":  400,
-                   "ancoraX":  85,
-                   "ancoraY":  399
+                   "largura":  173,
+                   "altura":  409,
+                   "ancoraX":  87,
+                   "ancoraY":  408
                },
     "pular":  {
                   "frames":  6,
@@ -182,11 +182,18 @@ window.LEGADO_SPRITES['kenai'] = {
                     "ancoraX":  171,
                     "ancoraY":  422
                 },
+    "uppercut":  {
+                     "frames":  6,
+                     "largura":  214,
+                     "altura":  513,
+                     "ancoraX":  99,
+                     "ancoraY":  512
+                 },
     "vitoria":  {
                     "frames":  5,
-                    "largura":  176,
-                    "altura":  392,
-                    "ancoraX":  92,
-                    "ancoraY":  391
+                    "largura":  180,
+                    "altura":  399,
+                    "ancoraX":  94,
+                    "ancoraY":  398
                 }
 };
