@@ -1,2 +1,10 @@
-{ "empilhar": false, "saida": "../../frames/andar-frente/_sheet.png",
-  "pecas": [ { "arquivo": "../sheets-originais/andar pra frente.jpg", "sombraEscura": [700, 768, 34] } ] }
+{
+  "empilhar": false,
+  "saida": "../../frames/andar-frente/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/andar pra frente.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

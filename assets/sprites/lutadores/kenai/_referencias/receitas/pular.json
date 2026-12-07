@@ -1,2 +1,10 @@
-{ "empilhar": false, "saida": "../../frames/pular/_sheet.png",
-  "pecas": [ { "arquivo": "../sheets-originais/pular.jpg", "sombraEscura": [690, 768] } ] }
+{
+  "empilhar": false,
+  "saida": "../../frames/pular/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/pular.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

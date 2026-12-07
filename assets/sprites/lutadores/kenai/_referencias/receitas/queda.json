@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/queda/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/knockdown.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

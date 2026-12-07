@@ -1,9 +1,10 @@
-{ "empilhar": false, "saida": "../../frames/soco-forte/_sheet.png",
+{
+  "empilhar": false,
+  "saida": "../../frames/soco-forte/_sheet.png",
   "pecas": [
-    { "arquivo": "../sheets-originais/soco forte.jpg", "corte": [15, 180, 228, 400] },
-    { "arquivo": "../sheets-originais/soco forte.jpg", "corte": [243, 180, 235, 400] },
-    { "arquivo": "../sheets-originais/soco forte.jpg", "corte": [478, 180, 277, 400], "apagar": [[700, 380, 55, 120], [691, 498, 64, 70], [745, 295, 10, 40]] },
-    { "arquivo": "../sheets-originais/soco forte.jpg", "corte": [686, 180, 314, 400], "apagar": [[686, 180, 62, 140], [686, 515, 5, 50], [912, 470, 90, 110], [985, 295, 15, 180]] },
-    { "arquivo": "../sheets-originais/soco forte.jpg", "corte": [915, 180, 250, 400], "apagar": [[915, 225, 82, 80], [1140, 470, 25, 110]] },
-    { "arquivo": "../sheets-originais/soco forte.jpg", "corte": [1165, 180, 205, 400] }
-  ] }
+    {
+      "arquivo": "../sheets-originais/soco forte.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

@@ -1,8 +1,10 @@
-{ "empilhar": false, "saida": "../../frames/vitoria/_sheet.png",
+{
+  "empilhar": false,
+  "saida": "../../frames/vitoria/_sheet.png",
   "pecas": [
-    { "arquivo": "../sheets-originais/victory.jpg", "corte": [15, 60, 293, 708] },
-    { "arquivo": "../sheets-originais/victory.jpg", "corte": [308, 60, 262, 708] },
-    { "arquivo": "../sheets-originais/victory.jpg", "corte": [570, 60, 262, 708] },
-    { "arquivo": "../sheets-originais/victory.jpg", "corte": [832, 60, 268, 708] },
-    { "arquivo": "../sheets-originais/victory.jpg", "corte": [1100, 60, 276, 708] }
-  ] }
+    {
+      "arquivo": "../sheets-originais/victory.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

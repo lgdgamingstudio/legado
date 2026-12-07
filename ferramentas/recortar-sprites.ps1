@@ -1130,6 +1130,7 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   [LegadoSlicer]::CabeloBorda = 0; if ($escalas.ContainsKey('_cabeloborda')) { [LegadoSlicer]::CabeloBorda = [int]$escalas['_cabeloborda'] }
   if ($escalas.ContainsKey("cabeloborda-$anim")) { [LegadoSlicer]::CabeloBorda = [int]$escalas["cabeloborda-$anim"] }
   [LegadoSlicer]::Furos = $escalas.ContainsKey('_furos') -and $escalas['_furos'] -gt 0 -and -not ($escalas.ContainsKey("furos-$anim") -and $escalas["furos-$anim"] -eq 0)
+  if ($escalas.ContainsKey("furos-$anim") -and $escalas["furos-$anim"] -gt 0) { [LegadoSlicer]::Furos = $true }
   [LegadoSlicer]::FurosVao = 600; if ($escalas.ContainsKey('_furosvao')) { [LegadoSlicer]::FurosVao = [int]$escalas['_furosvao'] }
   if ($escalas.ContainsKey("furosvao-$anim")) { [LegadoSlicer]::FurosVao = [int]$escalas["furosvao-$anim"] }
   [LegadoSlicer]::FurosPreto = 6; if ($escalas.ContainsKey('_furospreto')) { [LegadoSlicer]::FurosPreto = [int]$escalas['_furospreto'] }

@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/mortal-tras/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/mortal pra tras.jpg",
+      "tirarVerde": true
+    }
+  ]
+}
