@@ -553,7 +553,7 @@ window.iniciarJogo = () => {
     },
     'kenai': {
       nome: 'KENAI', superNome: 'ABRAÇO DO URSO!', corSuper: '#4dffb0',
-      tamanho: 1.1,        // ele todo 10% maior: mesma altura dos outros, mas magro (parecia pequeno na luta)
+      tamanho: 1.2,        // ele todo 20% maior: mesma altura dos outros, mas magro (parecia pequeno na luta)
       animKo: 'ko', koNoChao: 'ko',
       // garra de urso verde (especial): a garra que voa e ela se desfazendo quando acerta
       efeitos: {
@@ -594,7 +594,7 @@ window.iniciarJogo = () => {
         // meia barra: junta energia verde nos punhos e solta a garra de urso, que voa até o oponente
         // e se desfaz em fumaça verde quando acerta
         'especial':   { ms: [90, 110, 120, 110, 170, 140, 160], custo: 50,
-                        projetil: { frame: 4, img: 'garra', explosao: 'garra-fim', x: 197, y: 260, vel: 1150, dano: 12,
+                        projetil: { frame: 4, img: 'garra', explosao: 'garra-fim', x: 179, y: 236, vel: 1150, dano: 12,
                                     escala: 0.75, centro: true, escalaExplosao: 0.9, msExplosao: 80 } },
         // barra cheia (Abraço do Urso), 3 partes:
         // 1) invoca a aura de urso (oponente congelado) e corre pra frente; só agarra quem estiver
@@ -604,13 +604,13 @@ window.iniciarJogo = () => {
                      agarra: { frame: 3, vel: 1100, alcance: 150, max: 1100 } },
         // 2) agarra (o oponente fica preso nos braços, com os próprios quadros de dano), aperta e salta com ele
         'super-2': { ms: [90, 150, 230, 280], superParte: true, semGanho: true, prox: 'super-3',
-                     preso: { x: [110, 81, 64, 64] }, alturas: { 3: [0, 150] },
+                     preso: { x: [100, 74, 58, 58] }, alturas: { 3: [0, 150] },
                      aura: { de: 1, ate: 3, cor: '80,255,170', tam: 22 } },
         // 3) desce com ele, esmaga no chão (o único golpe: dano e queda), ajoelha e levanta.
         //    A aura some aos poucos sozinha (auraSaida), sem prender a animação dele
         'super-3': { ms: [230, 320, 340, 280], superParte: true, semGanho: true,
-                     preso: { x: [59] }, alturas: { 0: [150, 0] },
-                     arremesso: { frame: 1, dano: 22, x: 128, auraSaida: { dur: 1.8, cor: '80,255,170' } },
+                     preso: { x: [54] }, alturas: { 0: [150, 0] },
+                     arremesso: { frame: 1, dano: 22, x: 116, auraSaida: { dur: 1.8, cor: '80,255,170' } },
                      aura: { de: 0, ate: 1, cor: '80,255,170', tam: 26 },
                      // último quadro (em pé) veio maior na sheet
                      tamanho: [1, 1, 1, 0.869] },
@@ -1136,7 +1136,7 @@ window.iniciarJogo = () => {
       const pr = k.cfg.preso;
       if (k.segurando !== this || !pr || k.ko || this.ko) { this.soltar(); return; }
       const px = pr.x[Math.min(k.f, pr.x.length - 1)];
-      this.x = k.x + k.dir * px * ESCALA; this.y = k.y + k.arcoDy();
+      this.x = k.x + k.dir * px * ESCALA * (k.pers.tamanho || 1); this.y = k.y + k.arcoDy();
       this.dir = -k.dir;
       if (this.anim !== 'dano') this.set('dano', true);
       this.f = Math.min(1, this.n - 1); this.t = 0; this.empurrao = 0;
@@ -1158,7 +1158,7 @@ window.iniciarJogo = () => {
       jogo.tremer = 0.5;
       if (!alvo) return;
       alvo.soltar();
-      alvo.x = this.x + this.dir * ar.x * ESCALA; alvo.y = 0;
+      alvo.x = this.x + this.dir * ar.x * ESCALA * (this.pers.tamanho || 1); alvo.y = 0;
       alvo.receber({ dano: ar.dano, forte: true }, this);
     }
     // puxa o oponente preso pela corrente até ficar na frente (segura o frame enquanto puxa)
@@ -1408,7 +1408,7 @@ window.iniciarJogo = () => {
       this.disparou = true; this.esperaProj = segura;
       jogo.projeteis.push({
         dono: this, alvo: outro, cfg: pj, dir: this.dir, fase: 'voo', t: 0,
-        x: this.x + this.dir * pj.x * ESCALA, y: CHAO + this.y - pj.y * ESCALA,
+        x: this.x + this.dir * pj.x * ESCALA * (this.pers.tamanho || 1), y: CHAO + this.y - pj.y * ESCALA * (this.pers.tamanho || 1),
         img: efeitos[this.ch][pj.img], explosao: efeitos[this.ch][pj.explosao],
       });
       jogo.tremer = 0.2;
@@ -1886,6 +1886,9 @@ window.iniciarJogo = () => {
         { txt: 'Boneco P2 defende ' + simNao(jogo.defende), f: () => el('bDefende').click() },
         { txt: 'Barra infinita ' + simNao(jogo.infinita), f: () => el('bInfinita').click() },
         { txt: 'Controles de toque ' + simNao(document.body.classList.contains('toque')), f: () => el('bToque').click() },
+        // ajuste fino do tamanho do lutador do P1 (só pra testar: não fica guardado)
+        { txt: '‹ Tamanho P1 ' + Math.round((p1.pers.tamanho || 1) * 100) + '% ›', lado: d => { p1.pers.tamanho = Math.round(((p1.pers.tamanho || 1) + d * 0.05) * 100) / 100; },
+          f: () => { p1.pers.tamanho = Math.round(((p1.pers.tamanho || 1) + 0.05) * 100) / 100; } },
         { txt: '‹ Tocar ' + anim + ' ›', lado: d => { animDev.i = (animDev.i + d + lista.length) % lista.length; },
           f: () => { fecharMenu(); [...painel.children].find(b => b.textContent === anim)?.click(); } },
         { txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } },
