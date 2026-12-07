@@ -553,6 +553,7 @@ window.iniciarJogo = () => {
     },
     'kenai': {
       nome: 'KENAI', superNome: 'ABRAÇO DO URSO!', corSuper: '#4dffb0',
+      tamanho: 1.1,        // ele todo 10% maior: mesma altura dos outros, mas magro (parecia pequeno na luta)
       animKo: 'ko', koNoChao: 'ko',
       // garra de urso verde (especial): a garra que voa e ela se desfazendo quando acerta
       efeitos: {
@@ -593,7 +594,7 @@ window.iniciarJogo = () => {
         // meia barra: junta energia verde nos punhos e solta a garra de urso, que voa até o oponente
         // e se desfaz em fumaça verde quando acerta
         'especial':   { ms: [90, 110, 120, 110, 170, 140, 160], custo: 50,
-                        projetil: { frame: 4, img: 'garra', explosao: 'garra-fim', x: 179, y: 236, vel: 1150, dano: 12,
+                        projetil: { frame: 4, img: 'garra', explosao: 'garra-fim', x: 197, y: 260, vel: 1150, dano: 12,
                                     escala: 0.75, centro: true, escalaExplosao: 0.9, msExplosao: 80 } },
         // barra cheia (Abraço do Urso), 3 partes:
         // 1) invoca a aura de urso (oponente congelado) e corre pra frente; só agarra quem estiver
@@ -603,13 +604,13 @@ window.iniciarJogo = () => {
                      agarra: { frame: 3, vel: 1100, alcance: 150, max: 1100 } },
         // 2) agarra (o oponente fica preso nos braços, com os próprios quadros de dano), aperta e salta com ele
         'super-2': { ms: [90, 150, 230, 280], superParte: true, semGanho: true, prox: 'super-3',
-                     preso: { x: [100, 74, 58, 58] }, alturas: { 3: [0, 150] },
+                     preso: { x: [110, 81, 64, 64] }, alturas: { 3: [0, 150] },
                      aura: { de: 1, ate: 3, cor: '80,255,170', tam: 22 } },
         // 3) desce com ele, esmaga no chão (o único golpe: dano e queda), ajoelha e levanta.
         //    A aura some aos poucos sozinha (auraSaida), sem prender a animação dele
         'super-3': { ms: [230, 320, 340, 280], superParte: true, semGanho: true,
-                     preso: { x: [54] }, alturas: { 0: [150, 0] },
-                     arremesso: { frame: 1, dano: 22, x: 116, auraSaida: { dur: 1.8, cor: '80,255,170' } },
+                     preso: { x: [59] }, alturas: { 0: [150, 0] },
+                     arremesso: { frame: 1, dano: 22, x: 128, auraSaida: { dur: 1.8, cor: '80,255,170' } },
                      aura: { de: 0, ate: 1, cor: '80,255,170', tam: 26 },
                      // último quadro (em pé) veio maior na sheet
                      tamanho: [1, 1, 1, 0.869] },
