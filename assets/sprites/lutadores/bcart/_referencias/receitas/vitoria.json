@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/vitoria/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/victory.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

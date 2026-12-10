@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/pular/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/jump.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

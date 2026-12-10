@@ -1,0 +1,62 @@
+{
+  "efeito": true,
+  "saida": "../../efeitos/carro-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/especial parte 2 carro.jpg",
+      "corte": [
+        15,
+        335,
+        220,
+        115
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial parte 2 carro.jpg",
+      "corte": [
+        235,
+        335,
+        222,
+        115
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial parte 2 carro.jpg",
+      "corte": [
+        457,
+        335,
+        229,
+        115
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial parte 2 carro.jpg",
+      "corte": [
+        686,
+        335,
+        217,
+        115
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial parte 2 carro.jpg",
+      "corte": [
+        903,
+        335,
+        224,
+        115
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial parte 2 carro.jpg",
+      "corte": [
+        1127,
+        335,
+        239,
+        115
+      ]
+    }
+  ],
+  "verde": true,
+  "borda": 6
+}

@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/super-2/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial part 2.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

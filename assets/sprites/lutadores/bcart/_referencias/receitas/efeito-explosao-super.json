@@ -1,0 +1,80 @@
+{
+  "efeito": true,
+  "saida": "../../efeitos/explosao-super-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial part 5 explosao.jpg",
+      "corte": [
+        55,
+        255,
+        101,
+        250
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 5 explosao.jpg",
+      "corte": [
+        156,
+        255,
+        157,
+        250
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 5 explosao.jpg",
+      "corte": [
+        313,
+        255,
+        172,
+        250
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 5 explosao.jpg",
+      "corte": [
+        485,
+        255,
+        236,
+        250
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 5 explosao.jpg",
+      "corte": [
+        721,
+        255,
+        221,
+        250
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 5 explosao.jpg",
+      "corte": [
+        942,
+        255,
+        195,
+        250
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 5 explosao.jpg",
+      "corte": [
+        1137,
+        255,
+        106,
+        250
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 5 explosao.jpg",
+      "corte": [
+        1243,
+        255,
+        77,
+        250
+      ]
+    }
+  ],
+  "verde": true,
+  "borda": 6
+}

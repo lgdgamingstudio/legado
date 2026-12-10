@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/ko/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/ko.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/parado/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/idle.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

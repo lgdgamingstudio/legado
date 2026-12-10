@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/soco-forte/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/soco forte.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

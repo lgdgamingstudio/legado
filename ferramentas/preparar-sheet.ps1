@@ -313,6 +313,20 @@ public static class LegadoPrep {
     }
   }
 
+  // efeito em fundo VERDE (chroma key): alfa pelo quanto o pixel e mais verde que vermelho/azul,
+  // e tira o verde que sobra no contorno (despill)
+  public static void Chroma(int[] px, int w, int h, int borda) {
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+      int i = y * w + x, p = px[i];
+      int r = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255, mx = Math.Max(r, b), k = g - mx;
+      double a = Math.Max(0, Math.Min(1, (110 - k) / 85.0));
+      if (k > 0) g = mx;
+      int e = Math.Min(Math.Min(x, w - 1 - x), Math.Min(y, h - 1 - y));
+      if (e < borda) a *= (double)e / borda;
+      px[i] = ((int)Math.Round(a * 255) << 24) | (r << 16) | (g << 8) | b;
+    }
+  }
+
   // efeito solto: fundo some (alfa suave pela distancia da cor do fundo) e as bordas do corte apagam aos poucos
   public static void Efeito(int[] px, int w, int h, int fundo, int borda, bool redondo) {
     int fr = (fundo >> 16) & 255, fg = (fundo >> 8) & 255, fb = fundo & 255;
@@ -380,7 +394,7 @@ if ($r.efeito) {
     $k++
     if ($r.azul) { [LegadoPrep]::Azul($p.px) }
     $borda = 24; if ($null -ne $r.borda) { $borda = [int]$r.borda }   # "borda": 0 = nao apaga as bordas (pedaco que repete, ex.: corrente)
-    [LegadoPrep]::Efeito($p.px, $p.w, $p.h, $p.fundo, $borda, [bool]$r.redondo)
+    if ($r.verde) { [LegadoPrep]::Chroma($p.px, $p.w, $p.h, $borda) } else { [LegadoPrep]::Efeito($p.px, $p.w, $p.h, $p.fundo, $borda, [bool]$r.redondo) }   # "verde": true = fundo verde (chroma)
     $arq = Caminho ($r.saida -f $k.ToString('00'))
     New-Item -ItemType Directory -Force (Split-Path $arq -Parent) | Out-Null
     [LegadoPrep]::Save($p.px, $p.w, $p.h, $arq)

@@ -1,0 +1,160 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/super-3/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial part 3.jpg",
+      "corte": [
+        0,
+        30,
+        272,
+        335
+      ],
+      "apagar": [
+        [
+          225,
+          265,
+          47,
+          100
+        ]
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 3.jpg",
+      "corte": [
+        225,
+        30,
+        280,
+        335
+      ],
+      "apagar": [
+        [
+          225,
+          90,
+          45,
+          75
+        ],
+        [
+          465,
+          265,
+          40,
+          100
+        ]
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 3.jpg",
+      "corte": [
+        465,
+        30,
+        300,
+        335
+      ],
+      "apagar": [
+        [
+          465,
+          95,
+          40,
+          70
+        ],
+        [
+          705,
+          265,
+          60,
+          100
+        ]
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 3.jpg",
+      "corte": [
+        705,
+        30,
+        345,
+        335
+      ],
+      "apagar": [
+        [
+          705,
+          85,
+          52,
+          85
+        ],
+        [
+          1015,
+          265,
+          35,
+          100
+        ]
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 3.jpg",
+      "corte": [
+        1015,
+        30,
+        361,
+        335
+      ],
+      "apagar": [
+        [
+          1015,
+          80,
+          32,
+          120
+        ]
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 3.jpg",
+      "corte": [
+        0,
+        432,
+        330,
+        335
+      ],
+      "apagar": [
+        [
+          265,
+          660,
+          65,
+          107
+        ]
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 3.jpg",
+      "corte": [
+        265,
+        432,
+        250,
+        335
+      ],
+      "apagar": [
+        [
+          265,
+          455,
+          62,
+          120
+        ]
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 3.jpg",
+      "corte": [
+        625,
+        432,
+        220,
+        335
+      ],
+      "tirarVerde": true
+    }
+  ]
+}

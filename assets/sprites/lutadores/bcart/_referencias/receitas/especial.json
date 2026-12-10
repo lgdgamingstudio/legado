@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/especial/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/especial parte 1.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

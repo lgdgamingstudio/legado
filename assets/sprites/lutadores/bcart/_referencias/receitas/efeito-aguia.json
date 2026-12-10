@@ -1,0 +1,80 @@
+{
+  "efeito": true,
+  "saida": "../../efeitos/aguia-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial part 4 aguia.jpg",
+      "corte": [
+        5,
+        248,
+        167,
+        230
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 4 aguia.jpg",
+      "corte": [
+        172,
+        248,
+        178,
+        230
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 4 aguia.jpg",
+      "corte": [
+        350,
+        248,
+        167,
+        230
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 4 aguia.jpg",
+      "corte": [
+        517,
+        248,
+        169,
+        230
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 4 aguia.jpg",
+      "corte": [
+        686,
+        248,
+        167,
+        230
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 4 aguia.jpg",
+      "corte": [
+        853,
+        248,
+        172,
+        230
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 4 aguia.jpg",
+      "corte": [
+        1025,
+        248,
+        164,
+        230
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial part 4 aguia.jpg",
+      "corte": [
+        1189,
+        248,
+        181,
+        230
+      ]
+    }
+  ],
+  "verde": true,
+  "borda": 6
+}

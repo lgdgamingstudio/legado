@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/andar-tras/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/andar pra trás.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

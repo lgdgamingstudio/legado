@@ -97,6 +97,7 @@ public static class LegadoSlicer {
   public static int FurosVao = 600; // "_furosvao=600": furo desse tamanho pra cima e preto puro e vao de verdade (fica transparente)
   public static int FurosFechar = 3; // "_furosfechar=3": fecha frestas finas que entram pela borda (0 = nao)
   public static int FurosPreto = 6; // "_furospreto=6": brilho medio maximo de um vao de verdade
+  public static int JuntarPerto = 0; // "juntarperto-X=30": junta pedaco a ate N px do outro (efeito solto na frente da mao)
   public static bool Juntar = false; // "_juntar=1" (ou "juntar-X=1"): pedacos na mesma coluna viram um boneco so
   public static double JuntarFracao = 0.5; // "_juntarfracao=0.5": quanto da largura do menor pedaco precisa cruzar
   public static bool SemModoPreto = false; // "_preto=0": fundo preto sem efeitos vai pelo corte normal (por pedaco)
@@ -726,6 +727,25 @@ public static class LegadoSlicer {
         }
       }
     }
+    // "juntarperto-X=30": pedaço perto de outro (até N px de vão na horizontal, na mesma altura) vira um
+    // boneco só (efeito solto na frente da mão: esfera, águia). Os quadros da receita ficam a 40 px
+    if (JuntarPerto > 0) {
+      bool mudou = true;
+      while (mudou) {
+        mudou = false;
+        for (int i = 0; i < comps.Count && !mudou; i++) for (int j = i + 1; j < comps.Count && !mudou; j++) {
+          Comp a = comps[i], b = comps[j];
+          int vaoX = Math.Max(a.MinX, b.MinX) - Math.Min(a.MaxX, b.MaxX);
+          int cruzaY = Math.Min(a.MaxY, b.MaxY) - Math.Max(a.MinY, b.MinY);
+          if (vaoX <= JuntarPerto && cruzaY > 0) {
+            a.Pix.AddRange(b.Pix);
+            a.MinX = Math.Min(a.MinX, b.MinX); a.MaxX = Math.Max(a.MaxX, b.MaxX);
+            a.MinY = Math.Min(a.MinY, b.MinY); a.MaxY = Math.Max(a.MaxY, b.MaxY);
+            comps.RemoveAt(j); mudou = true;
+          }
+        }
+      }
+    }
     int maxArea = 0;
     foreach (var c in comps) if (c.Pix.Count > maxArea) maxArea = c.Pix.Count;
     var frames = new List<Comp>();
@@ -1137,6 +1157,7 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
   [LegadoSlicer]::FurosFechar = 3; if ($escalas.ContainsKey('_furosfechar')) { [LegadoSlicer]::FurosFechar = [int]$escalas['_furosfechar'] }
   if ($escalas.ContainsKey("furosfechar-$anim")) { [LegadoSlicer]::FurosFechar = [int]$escalas["furosfechar-$anim"] }
   [LegadoSlicer]::Juntar = ($escalas.ContainsKey('_juntar') -and $escalas['_juntar'] -gt 0 -and -not ($escalas.ContainsKey("juntar-$anim") -and $escalas["juntar-$anim"] -eq 0)) -or ($escalas.ContainsKey("juntar-$anim") -and $escalas["juntar-$anim"] -gt 0)
+  [LegadoSlicer]::JuntarPerto = 0; if ($escalas.ContainsKey("juntarperto-$anim")) { [LegadoSlicer]::JuntarPerto = [int]$escalas["juntarperto-$anim"] }
   [LegadoSlicer]::JuntarFracao = 0.5; if ($escalas.ContainsKey('_juntarfracao')) { [LegadoSlicer]::JuntarFracao = $escalas['_juntarfracao'] }
   if ($escalas.ContainsKey("juntarfracao-$anim")) { [LegadoSlicer]::JuntarFracao = $escalas["juntarfracao-$anim"] }
   [LegadoSlicer]::Fechar = 0; if ($escalas.ContainsKey('_fechar')) { [LegadoSlicer]::Fechar = [int]$escalas['_fechar'] }

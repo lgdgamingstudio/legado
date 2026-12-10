@@ -1,0 +1,44 @@
+# Escala de cada animacao do Bcart (sheets de fundo verde; o verde da borda sai na receita: tirarVerde)
+_tolerancia=60
+# quadros no ar em alturas diferentes: ordem so da esquerda pra direita
+linha-pular=1
+linha-mortal-frente=1
+linha-mortal-tras=1
+linha-especial-2=1
+linha-soco-fraco-ar=1
+linha-chute-fraco-ar=1
+linha-chute-forte-ar=1
+# levantar = k.o. de tras pra frente (do chao ate ficar em pe), enquanto nao vem a sheet propria
+ordem-levantar=4,3,2,1,0
+juntarperto-super-3=25
+# regua: largura da cabeca (cabelo) = 76 px em todas (as sheets do Bcart mantem a mesma proporcao
+# cabeca/corpo; com isso o idle fica com ~400 px de altura, igual aos outros lutadores).
+# Depois, mesma pose = mesma altura: guarda ~404 px (o idle), em pe relaxado (vitoria, derrota) ~425
+parado=1.126
+andar-frente=1.444
+andar-tras=1.474
+agachar=0.947
+defesa=0.735
+defesa-agachado=0.713
+soco-fraco=1.200
+soco-forte=1.289
+chute-fraco=0.913
+chute-forte=1.259
+especial=1.001
+especial-2=1.182
+super=0.967
+super-2=1.125
+super-3=1.285
+pular=1.118
+mortal-frente=1.331
+mortal-tras=1.182
+soco-fraco-ar=0.944
+soco-forte-ar=1.020
+chute-fraco-ar=1.078
+chute-forte-ar=1.434
+vitoria=1.178
+derrota=0.695
+dano=1.747
+queda=1.747
+ko=1.520
+levantar=1.520

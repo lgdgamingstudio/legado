@@ -1,0 +1,83 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/chute-forte/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/chute forte.jpg",
+      "corte": [
+        0,
+        38,
+        220,
+        350
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/chute forte.jpg",
+      "corte": [
+        445,
+        38,
+        180,
+        350
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/chute forte.jpg",
+      "corte": [
+        625,
+        38,
+        270,
+        350
+      ],
+      "apagar": [
+        [
+          815,
+          38,
+          80,
+          190
+        ]
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/chute forte.jpg",
+      "corte": [
+        815,
+        38,
+        325,
+        350
+      ],
+      "apagar": [
+        [
+          815,
+          215,
+          95,
+          95
+        ]
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/chute forte.jpg",
+      "corte": [
+        958,
+        396,
+        175,
+        366
+      ],
+      "escala": 0.957,
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/chute forte.jpg",
+      "corte": [
+        1155,
+        38,
+        221,
+        350
+      ],
+      "tirarVerde": true
+    }
+  ]
+}
