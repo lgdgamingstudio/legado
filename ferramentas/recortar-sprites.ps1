@@ -1121,6 +1121,9 @@ if (Test-Path $arqEscala) {
 # "_tolerancia=30": fundo mais parecido com a pele (cinza claro) pede tolerancia menor
 if ($escalas.ContainsKey('_tolerancia')) { $Tolerancia = [int]$escalas['_tolerancia'] }
 # "n-parado=4": a sheet do parado tem 4 quadros (separa bonecos que encostam um no outro)
+# "espelhar-<anim>=5,6,7,8": espelha esses quadros (contando de 1) em volta da ancora (sheet que vira no meio)
+$espelhos = @{}
+if (Test-Path $arqEscala) { Get-Content $arqEscala | Where-Object { $_ -match '^\s*espelhar-([\w-]+)\s*=\s*([\d,\s]+)$' } | ForEach-Object { $espelhos[$Matches[1]] = @($Matches[2] -split ',' | ForEach-Object { [int]$_.Trim() }) } }
 # "ordem-<anim>=lista": ordem dos quadros (lida a parte, por ter virgulas)
 $ordens = @{}
 # "rebarba-super=3-17": quadros (contando de 0, antes da troca de ordem) onde tira pontinhos claros soltos
@@ -1215,6 +1218,19 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
       for ($k = 0; $k -lt $nFrames; $k++) { Rename-Item (Join-Path $dirA ("tmp_{0:D2}.png" -f ($ord[$k] + 1))) ("{0}_{1:D2}.png" -f $leaf, ($k + 1)) }
       "{0,-14} nova ordem: {1}" -f $anim, ($ord -join ",")
     } else { "{0,-14} ordem ignorada: {1} quadros na lista, {2} na sheet" -f $anim, $ord.Count, $nFrames }
+  }
+  if ($espelhos.ContainsKey($anim)) {
+    $ax = [LegadoSlicer]::LastAX
+    foreach ($q in $espelhos[$anim]) {
+      $arqQ = "{0}_{1:D2}.png" -f $prefix, $q
+      if (-not (Test-Path $arqQ)) { continue }
+      $src = [Drawing.Bitmap]::FromFile($arqQ)
+      $bmp = New-Object Drawing.Bitmap $src.Width, $src.Height, ([Drawing.Imaging.PixelFormat]::Format32bppArgb)
+      $gr = [Drawing.Graphics]::FromImage($bmp); $gr.InterpolationMode = 'NearestNeighbor'; $gr.PixelOffsetMode = 'Half'
+      $gr.TranslateTransform(2 * $ax + 1, 0); $gr.ScaleTransform(-1, 1); $gr.DrawImage($src, 0, 0, $src.Width, $src.Height)
+      $gr.Dispose(); $src.Dispose(); $bmp.Save($arqQ, [Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+    }
+    "{0,-14} espelhados: {1}" -f $anim, ($espelhos[$anim] -join ',')
   }
   $meta[$anim] = [ordered]@{
     frames = $nFrames; largura = [LegadoSlicer]::LastW; altura = [LegadoSlicer]::LastH

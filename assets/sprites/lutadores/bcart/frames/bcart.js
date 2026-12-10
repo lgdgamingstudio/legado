@@ -99,10 +99,10 @@ window.LEGADO_SPRITES['bcart'] = {
                "ancoraY":  431
            },
     "levantar":  {
-                     "frames":  5,
-                     "largura":  511,
+                     "frames":  3,
+                     "largura":  327,
                      "altura":  389,
-                     "ancoraX":  286,
+                     "ancoraX":  102,
                      "ancoraY":  388
                  },
     "mortal-frente":  {
