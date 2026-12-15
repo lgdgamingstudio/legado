@@ -1862,7 +1862,7 @@ window.iniciarJogo = () => {
         else { if (cmd === 'pausa' && !p2Humano && jogo.tela !== 'titulo') entrarP2(dev); return; }
       }
       if (!dono[dev]) return;
-      if (cmd === 'pausa' && jogo.tela !== 'luta' && !jogo.menu) { if (desce) telaApertou(dono[dev], 'ok'); return; }
+      if (cmd === 'pausa' && jogo.tela !== 'luta') { if (desce) { if (TELAS_MODO.includes(jogo.tela)) menuDaTela(); else if (!jogo.menu) telaApertou(dono[dev], 'ok'); } return; }
       if (cmd === 'pausa') { if (desce) alternarMenu(); return; }
       if (cmd === 'reiniciar') { if (desce && !jogo.menu) reiniciar(); return; }
       comandoDe(dev, cmd, desce);
@@ -1904,6 +1904,7 @@ window.iniciarJogo = () => {
     if (dev && comandoDe(dev, cmd, true, e.repeat)) e.preventDefault();
     if (e.repeat) return;
     if (k === 'p' && jogo.tela === 'luta') alternarMenu();
+    else if (k === 'p' && TELAS_MODO.includes(jogo.tela)) menuDaTela();
     if (k === 'h') alternar('caixas', bCaixas);
     if (k === 'r' && !jogo.menu && jogo.tela === 'luta') reiniciar();
     if (k === '.' && jogo.pausa) for (const p of [p1, p2]) { p.f = (p.f + 1) % p.n; p.t = 0; }
@@ -1967,7 +1968,7 @@ window.iniciarJogo = () => {
       { txt: '‹ ' + textoVolume() + ' ›', lado: d => mudarVolume(d * 0.1), f: () => mudarVolume(musica.vol >= 1 ? -1 : 0.1) },
       { txt: 'Modo dev ›', f: () => { m.pag = 'dev'; m.sel = 3; } },
       { txt: 'Tela cheia', f: () => { window.LEGADO_CHEIA?.(); } },
-      { txt: 'Desistir da torre', f: () => { fecharMenu(); voltarAoTitulo(); } },
+      { txt: 'Voltar ao menu', f: () => { fecharMenu(); voltarAoTitulo(); } },
     ];
     return [
       { txt: doTitulo ? '‹ Voltar' : 'Continuar', f: fecharMenu },
@@ -1983,6 +1984,9 @@ window.iniciarJogo = () => {
       ...(doTitulo ? [] : [{ txt: 'Voltar ao menu', f: () => { fecharMenu(); voltarAoTitulo(); } }]),
     ];
   }
+  // telas dos modos (fora da luta): START / P volta direto pro menu principal
+  const TELAS_MODO = ['selecao', 'torres', 'torre'];
+  function menuDaTela() { if (jogo.menu) fecharMenu(); voltarAoTitulo(); }
   function abrirMenu() { soltarTeclas(); jogo.pausa = true; jogo.menu = { sel: 0, pag: 'principal' }; bPausa.classList.add('on'); }
   function fecharMenu() { soltarTeclas(); jogo.menu = null; jogo.pausa = false; bPausa.classList.remove('on'); }
   function alternarMenu() { jogo.menu ? fecharMenu() : abrirMenu(); }
@@ -2006,7 +2010,7 @@ window.iniciarJogo = () => {
   }
   function desenharMenu() {
     const ops = opcoesMenu(), m = jogo.menu; m.sel = Math.min(m.sel, ops.length - 1);
-    const titulo = m.pag === 'dev' ? 'MODO DEV' : m.pag === 'jogar' ? 'JOGAR' : m.doTitulo ? 'AJUSTES' : 'PAUSA';
+    const titulo = m.pag === 'dev' ? 'MODO DEV' : m.pag === 'jogar' ? 'JOGAR' : m.pag === 'tela' ? 'MENU' : m.doTitulo ? 'AJUSTES' : 'PAUSA';
     const L = layoutMenu(ops.length);
     const dica = [['mover', 'escolher'], ['ok', 'confirmar'], ['voltar', 'voltar']];
     const larg = Math.max(460, dicas(dica, 0, 0, 22, true) + 60, ...ops.map(o => larguraFonte('roxa', o.txt, L.alt) + 120));
@@ -2433,6 +2437,7 @@ window.iniciarJogo = () => {
     mover: { pad: ['dpad'], tecla: ['wasd'] }, lados: { pad: ['dpad'], tecla: ['a d'] },
     ok: { pad: ['A'], tecla: ['j'] }, voltar: { pad: ['B'], tecla: ['i'] },
     p2: { pad: ['menu'], tecla: ['enter num'], sempre: true },
+    menu: { pad: ['menu'], tecla: ['p'] },
   };
   // tecla do teclado no mesmo jeito dos botões: dourada com a letra escura
   function teclaDesenho(txt, x, y, alt, medir = false) {
@@ -2625,7 +2630,7 @@ window.iniciarJogo = () => {
     const yInfo = GRADE.y0 + 3 * (GRADE.lado + GRADE.vao) + 34;
     const fala = !sel.ok[0] ? 'p1 escolhe' : precisaP2() && !sel.ok[1] ? (p2Humano ? 'p2 escolhe' : 'escolha o oponente') : '';
     if (fala) textoFonte('roxa', fala, W / 2, yInfo, 20);
-    dicas([['mover', 'escolher'], ['ok', 'confirmar'], ['voltar', 'voltar']], W / 2, yInfo + 46, 26);
+    dicas([['mover', 'escolher'], ['ok', 'confirmar'], ['voltar', 'voltar'], ['menu', 'voltar ao menu']], W / 2, yInfo + 46, 26);
     if (sel.modo === 'versus' && !p2Humano) dicas([['p2', 'segundo jogador entra']], W / 2, yInfo + 86, 24);
     if (sel.etapa === 'mapa') desenharEscolhaMapa(agora);
   }
@@ -2642,7 +2647,7 @@ window.iniciarJogo = () => {
     const pulo = Math.floor(agora * 4) % 2 * 3;
     setaPixel(x - 40 - pulo, y + bh / 2 + 18, 7, -1, '#ffd35a');
     setaPixel(x + bw + 40 + pulo, y + bh / 2 + 18, 7, 1, '#ffd35a');
-    dicas([['lados', 'trocar'], ['ok', 'confirmar'], ['voltar', 'voltar']], W / 2, y + bh + 104, 26);
+    dicas([['lados', 'trocar'], ['ok', 'confirmar'], ['voltar', 'voltar'], ['menu', 'voltar ao menu']], W / 2, y + bh + 104, 26);
   }
   // toque/clique na grade: escolhe quem está naquela caixa
   function selecaoToque(x, y) {
@@ -2661,9 +2666,9 @@ window.iniciarJogo = () => {
   // escolhe o lutador, depois a torre; sobe luta por luta contra a IA (cada vez mais difícil).
   // No topo da torre lendária ficam os bosses (caixas pretas até eles entrarem no jogo)
   const TORRES = [
-    { id: 'novato', nome: 'NOVATO', lutas: 3, ia: ['lil-baby', 'lil-baby', 'thugg'] },
-    { id: 'guerreiro', nome: 'GUERREIRO', lutas: 5, ia: ['lil-baby', 'thugg', 'thugg', 'og-gangsta', 'og-gangsta'] },
-    { id: 'lenda', nome: 'LENDA', lutas: 99, ia: ['thugg', 'og-gangsta'], bosses: 3 },
+    { id: 'novato', nome: 'LIL BABY', lutas: 3, ia: ['lil-baby', 'lil-baby', 'thugg'] },
+    { id: 'guerreiro', nome: 'THUGG', lutas: 5, ia: ['lil-baby', 'thugg', 'thugg', 'og-gangsta', 'og-gangsta'] },
+    { id: 'lenda', nome: 'OG GANGSTA', lutas: 99, ia: ['thugg', 'og-gangsta'], bosses: 3 },
   ];
   const torre = { escolha: 0, def: null, adv: [], pos: 0, resultado: null, tSubiu: -9, tResultado: -9 };
   function torresVencidas() { try { return JSON.parse(localStorage.getItem('legado-torres') || '{}'); } catch (_) { return {}; } }
@@ -2730,20 +2735,21 @@ window.iniciarJogo = () => {
       if (vencidas.includes(t.id)) desenharEnfeite('coroa', cx, base - andares * alt - 34 - pulo, 44);
       else desenharEnfeite('estrela', cx, base - andares * alt - 30 - pulo, 40, escolhida ? 1 : 0.5);
       ctx.save(); if (!escolhida) ctx.globalAlpha = 0.6;
-      textoFonte('ouro', t.nome, cx, 580, 30);
+      textoFonte('ouro', t.nome, cx, 580, Math.min(30, 30 * (larg - 40) / Math.max(1, larguraFonte('ouro', t.nome, 30))));
       textoFonte('roxa', lutas + ' lutas' + (t.bosses ? ' + bosses' : ''), cx, 616, 17);
       ctx.restore();
       if (escolhida) { ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 3; ctx.strokeRect(cx - larg / 2 + 14, 140, larg - 28, 500); }
     });
-    dicas([['lados', 'escolher'], ['ok', 'entrar'], ['voltar', 'voltar']], W / 2, 700, 26);
+    dicas([['lados', 'escolher'], ['ok', 'entrar'], ['voltar', 'voltar'], ['menu', 'voltar ao menu']], W / 2, 700, 26);
   }
   function desenharTorre() {
     const agora = performance.now() / 1000, t = torre, eu = selP1.value;
     fundoTelas(agora);
     textoFonte('ouro', 'TORRE ' + t.def.nome, W / 2, 62, 34);
     const total = t.adv.length + (t.def.bosses || 0);
-    const L = Math.min(78, Math.floor((560 - (total - 1) * 8) / total)), passo = L + 8, base = 668;
-    const yDe = k => base - (k + 1) * passo + 8;
+    const base = 690, topo = 150;   // embaixo das dicas e do título
+    const L = Math.min(78, Math.floor((base - topo - (total - 1) * 6) / total)), passo = L + 6;
+    const yDe = k => base - (k + 1) * passo + 6;
     // andares (de baixo pra cima)
     for (let k = 0; k < total; k++) {
       const x = W / 2 - L / 2, y = yDe(k), boss = k >= t.adv.length;
@@ -2793,9 +2799,9 @@ window.iniciarJogo = () => {
         dicas([['ok', 'voltar ao menu']], W / 2, 452, 24);
       } else {
         textoFonte('ouro', 'PERDEU', W / 2, 360, 54);
-        dicas([['ok', 'tentar de novo'], ['voltar', 'desistir']], W / 2, 430, 26);
+        dicas([['ok', 'tentar de novo'], ['menu', 'voltar ao menu']], W / 2, 430, 26);
       }
-    } else dicas([['ok', 'lutar'], ['voltar', 'desistir']], W / 2, 116, 24);
+    } else dicas([['ok', 'lutar'], ['menu', 'voltar ao menu']], W / 2, 116, 24);
   }
 
   // ---------- tela de VS (enquanto os lutadores carregam) ----------
@@ -3581,7 +3587,7 @@ window.iniciarJogo = () => {
   const bInfinita = document.getElementById('bInfinita');
   bInfinita.onclick = () => alternar('infinita', bInfinita);
   bLenta.onclick = () => alternar('lenta', bLenta);
-  bPausa.onclick = () => alternarMenu();
+  bPausa.onclick = () => TELAS_MODO.includes(jogo.tela) ? menuDaTela() : alternarMenu();
   bCaixas.onclick = () => alternar('caixas', bCaixas);
   bDefende.onclick = () => alternar('defende', bDefende);
   document.getElementById('bReset').onclick = reiniciar;
