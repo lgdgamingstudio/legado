@@ -1,0 +1,17 @@
+{
+  "efeito": true,
+  "verde": true,
+  "borda": 4,
+  "saida": "../../efeitos/fumaca-puff-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/especial 3.jpg",
+      "corte": [
+        1153,
+        37,
+        183,
+        93
+      ]
+    }
+  ]
+}

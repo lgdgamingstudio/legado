@@ -1,0 +1,35 @@
+{
+  "efeito": true,
+  "verde": true,
+  "borda": 4,
+  "saida": "../../efeitos/fumaca-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/especial 3.jpg",
+      "corte": [
+        146,
+        294,
+        200,
+        106
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 3.jpg",
+      "corte": [
+        479,
+        300,
+        211,
+        116
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 3.jpg",
+      "corte": [
+        825,
+        311,
+        208,
+        118
+      ]
+    }
+  ]
+}

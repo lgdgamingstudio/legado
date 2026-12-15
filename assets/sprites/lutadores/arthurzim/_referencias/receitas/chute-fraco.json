@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/chute-fraco/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/chute fraco.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/defesa-agachado/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/defesa agachado.jpg",
+      "corte": [
+        0,
+        112,
+        1376,
+        606
+      ],
+      "tirarVerde": true
+    }
+  ]
+}

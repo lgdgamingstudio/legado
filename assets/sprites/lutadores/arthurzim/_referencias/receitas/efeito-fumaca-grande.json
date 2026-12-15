@@ -1,0 +1,26 @@
+{
+  "efeito": true,
+  "verde": true,
+  "borda": 4,
+  "saida": "../../efeitos/fumaca-grande-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/especial 3.jpg",
+      "corte": [
+        120,
+        530,
+        247,
+        177
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 3.jpg",
+      "corte": [
+        477,
+        524,
+        262,
+        196
+      ]
+    }
+  ]
+}

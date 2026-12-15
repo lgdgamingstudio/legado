@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/chute-forte/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/chute forte.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

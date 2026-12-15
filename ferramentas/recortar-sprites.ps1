@@ -20,6 +20,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$So = @($So | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 $raiz = Split-Path $PSScriptRoot -Parent
 $dirPersonagem = @("lutadores", "bosses") |
   ForEach-Object { Join-Path $raiz "assets\sprites\$_\$Personagem" } |

@@ -31,3 +31,7 @@ aguia.mp3  <-  bald eagle scre_2026-12-15T14_07_30.mp3
 urso.mp3  <-  enormous grizzl_2026-12-15T14_07_35.mp3
 chave.mp3  <-  car key fob loc_2026-12-15T14_07_29.mp3
 derrota.mp3  <-  short pained ma_2026-12-15T14_10_18.mp3
+fumaca-tiro.mp3  <-  smoke grenade l_2026-12-15T17_16_54.mp3
+fumaca.mp3  <-  thick smoke bil_2026-12-15T17_16_54.mp3
+dash-frente.mp3  <-  fast forward da_2026-12-15T18_43_04.mp3
+dash-tras.mp3  <-  quick backward _2026-12-15T18_43_04.mp3

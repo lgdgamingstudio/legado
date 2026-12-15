@@ -1,0 +1,16 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/levantar/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/k.o.jpg",
+      "corte": [
+        262,
+        90,
+        565,
+        465
+      ],
+      "tirarVerde": true
+    }
+  ]
+}

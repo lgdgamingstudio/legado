@@ -1,0 +1,26 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/dano/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/knockdown.jpg",
+      "corte": [
+        44,
+        186,
+        157,
+        295
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/knockdown.jpg",
+      "corte": [
+        200,
+        190,
+        165,
+        292
+      ],
+      "tirarVerde": true
+    }
+  ]
+}

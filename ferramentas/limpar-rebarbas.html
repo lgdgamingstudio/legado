@@ -17,7 +17,8 @@ Rode DEPOIS do <code>recortar-sprites.ps1</code> (recortar de novo apaga a limpe
 <pre id="log"></pre>
 <script>
 const log = t => (document.getElementById('log').textContent += t + '\n');
-const LUTADORES = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie', 'kenai', 'bcart'];
+// ?ch=arthurzim: só esse lutador (a limpeza completa é uma vez só por recorte)
+const LUTADORES = new URLSearchParams(location.search).get('ch')?.split(',') || ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie', 'kenai', 'bcart'];
 async function abrir(u) {
   const im = new Image(); im.src = u + '?' + Date.now();
   try { await im.decode(); } catch (_) { return null; }

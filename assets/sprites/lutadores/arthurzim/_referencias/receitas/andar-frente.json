@@ -1,0 +1,18 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/andar-frente/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/andar pra frente.jpg",
+      "tirarVerde": true,
+      "apagar": [
+        [
+          0,
+          600,
+          1344,
+          156
+        ]
+      ]
+    }
+  ]
+}
