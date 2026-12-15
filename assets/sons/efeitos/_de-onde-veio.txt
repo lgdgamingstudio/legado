@@ -1,0 +1,33 @@
+Pack de efeitos (ElevenLabs, 15/12/2026): nome no jogo <- arquivo original
+acerto-forte.mp3  <-  retro arcade fi_2026-12-15T13_40_43 (1).mp3
+soco-fraco.mp3  <-  8-bit retro arc_2026-12-15T13_40_43.mp3
+acerto.mp3  <-  retro arcade fi_2026-12-15T13_40_43.mp3
+vento.mp3  <-  retro fighting _2026-12-15T13_40_44.mp3
+golpe-forte.mp3  <-  16-bit arcade f_2026-12-15T13_40_47.mp3
+menu.mp3  <-  retro arcade fi_2026-12-15T13_41_07.mp3
+defesa-antiga.mp3  <-  retro fighting _2026-12-15T13_42_05 (1).mp3
+queda.mp3  <-  16-bit fighting_2026-12-15T13_42_05.mp3
+carga.mp3  <-  retro arcade fi_2026-12-15T13_42_05.mp3
+carga-super.mp3  <-  retro fighting _2026-12-15T13_42_05.mp3
+ko.mp3  <-  arcade fighting_2026-12-15T13_42_13.mp3
+critico.mp3  <-  16-bit fighting_2026-12-15T13_42_20.mp3
+arrancada.mp3  <-  retro fighting _2026-12-15T13_42_32.mp3
+torcida.mp3  <-  retro fighting _2026-12-15T13_42_47.mp3
+rajada.mp3  <-  retro fighting _2026-12-15T13_48_21 (1).mp3
+explosao.mp3  <-  retro fighting _2026-12-15T13_48_21.mp3
+dragao.mp3  <-  dragon attack, _2026-12-15T13_48_22.mp3
+chao.mp3  <-  massive ground _2026-12-15T13_48_22.mp3
+corrente.mp3  <-  heavy metal cha_2026-12-15T13_48_28.mp3
+dragao-2.mp3  <-  dragon attack, _2026-12-15T13_48_32.mp3
+explosao-2.mp3  <-  retro fighting _2026-12-15T13_48_34.mp3
+laser-rajada.mp3  <-  retro sci-fi la_2026-12-15T13_48_41.mp3
+corrente-2.mp3  <-  heavy metal cha_2026-12-15T13_48_43.mp3
+carro.mp3  <-  sports car pass_2026-12-15T13_48_43.mp3
+laser.mp3  <-  retro sci-fi la_2026-12-15T13_48_50.mp3
+carro-2.mp3  <-  sports car pass_2026-12-15T13_48_51.mp3
+defesa.mp3  <-  martial arts bl_2026-12-15T14_07_29.mp3
+tiros.mp3  <-  three rapid gun_2026-12-15T14_07_30.mp3
+aguia.mp3  <-  bald eagle scre_2026-12-15T14_07_30.mp3
+urso.mp3  <-  enormous grizzl_2026-12-15T14_07_35.mp3
+chave.mp3  <-  car key fob loc_2026-12-15T14_07_29.mp3
+derrota.mp3  <-  short pained ma_2026-12-15T14_10_18.mp3

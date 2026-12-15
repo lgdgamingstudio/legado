@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>LEGADO - ouvir o pack de sons</title>
+<style>
+  body { background: #120a1e; color: #e8dcff; font: 15px system-ui; padding: 18px; max-width: 980px; margin: auto; }
+  h2 { margin: 0 0 6px; } p { color: #b9a8d8; }
+  .som { display: grid; grid-template-columns: 46px 64px 1fr 150px; gap: 10px; align-items: center; padding: 8px; border-bottom: 1px solid #2c1d44; }
+  .som:hover { background: #1c1130; }
+  .n { font-weight: bold; font-size: 18px; color: #ffd35a; }
+  button { background: #a46bff; color: #fff; border: 0; border-radius: 6px; padding: 8px 12px; font-size: 15px; cursor: pointer; }
+  button.tocando { background: #ffd35a; color: #222; }
+  .palpite { font-weight: 600; } .por { color: #9c8bbd; font-size: 13px; }
+  .certeza { font-size: 13px; padding: 3px 8px; border-radius: 10px; text-align: center; }
+  .alta { background: #1f5a33; } .media { background: #5a4a1f; } .baixa { background: #5a1f2a; }
+</style>
+<h2>Pack de sons (ElevenLabs): palpite de cada um</h2>
+<p>Clique em ▶ pra ouvir. Os arquivos estão em <code>assets/sons/efeitos/</code> (o nome de cada um aparece do lado; a lista de onde veio cada um está em <code>_de-onde-veio.txt</code>).
+Os de "certeza alta" vêm do nome que a ElevenLabs deixou no arquivo + o desenho do som; os outros são pelo som só (duração, grave/agudo, ataque).</p>
+<div id="lista"></div>
+<script>
+const ARQ = {"27":"defesa","28":"tiros","29":"aguia","30":"urso","31":"chave","32":"derrota","10":"carga-super","11":"ko","12":"critico","13":"arrancada","14":"torcida","15":"rajada","16":"explosao","17":"dragao","18":"chao","19":"corrente","20":"dragao-2","21":"explosao-2","22":"laser-rajada","23":"corrente-2","24":"carro","25":"laser","26":"carro-2","02":"soco-fraco","05":"golpe-forte","03":"acerto","01":"acerto-forte","04":"vento","06":"menu","07":"defesa-antiga","08":"queda","09":"carga"};
+const SONS = [
+  ['27', 'Defesa (bloqueio de arte marcial)', 'arquivo "martial arts block"', 'alta'],
+  ['28', 'Três tiros rápidos — Breno Bala', 'arquivo "three rapid gunshots"', 'alta'],
+  ['29', 'Grito de águia — super do Bcart', 'arquivo "bald eagle scream"', 'alta'],
+  ['30', 'Urso rosnando — Kenai', 'arquivo "enormous grizzly"', 'alta'],
+  ['31', 'Chave do carro (piu-piu) — especial do Bcart', 'arquivo "car key fob lock"', 'alta'],
+  ['32', 'Gemido de derrota (K.O.)', 'arquivo "short pained man"', 'alta'],
+  ['01', 'Golpe forte com eco (pancada grave)', 'batida instantânea, grave forte, some em 1,1 s', 'media'],
+  ['02', 'Soco fraco (tapa curto 8-bit)', 'o mais curto de todos: 0,13 s, agudo', 'media'],
+  ['03', 'Golpe acertando (impacto médio)', 'batida instantânea que some em 1,1 s', 'media'],
+  ['04', 'Vento do golpe (whoosh / soco no ar)', 'cresce até 0,4 s e some: não tem pancada', 'media'],
+  ['05', 'Soco forte / chute no corpo (baque grave)', 'curto (0,24 s) e 67% grave', 'media'],
+  ['06', 'Seletor do menu (bip)', 'curto (0,2 s) e com tom, não é pancada', 'media'],
+  ['07', 'Defesa (estalo seco)', 'estalo agudo rápido e depois um grave', 'baixa'],
+  ['08', 'Queda no chão (corpo caindo)', 'pancada + um segundo baque no fim (quique)', 'baixa'],
+  ['09', 'Carregando energia (loop contínuo)', 'volume igual por 2,7 s, pulsando no grave', 'baixa'],
+  ['10', 'Carregando o super (sobe no fim)', '3,5 s contínuo com um tom subindo no final', 'media'],
+  ['11', 'Impacto pesado / K.O. (estrondo)', 'batida instantânea muito grave que some devagar', 'media'],
+  ['12', 'Golpe crítico (faísca + baque)', 'começa com estalo agudo e termina num grave', 'baixa'],
+  ['13', 'Arrancada / vento forte', 'chiado que cresce e some em 2 s', 'baixa'],
+  ['14', 'Torcida ou fogo queimando', 'chiado longo (2,8 s) com pico no meio', 'baixa'],
+  ['15', 'Rajada de energia (projétil)', 'estouro agudo com brilho; mesma leva dos especiais', 'baixa'],
+  ['16', 'Explosão', 'estouro forte que some em 1,7 s; mesma leva dos especiais', 'media'],
+  ['17', 'Dragão (rugido) — super do Natsu', 'arquivo "dragon attack"', 'alta'],
+  ['18', 'Impacto gigante no chão — Kenai esmagando', 'arquivo "massive ground"; estrondo bem grave', 'alta'],
+  ['19', 'Corrente de metal — especial do Guie', 'arquivo "heavy metal chain"; pancada + chocalho', 'alta'],
+  ['20', 'Dragão (rugido com fogo) — super do Natsu', 'arquivo "dragon attack" (2ª versão, começa com estouro)', 'alta'],
+  ['21', 'Explosão de fogo / estouro', 'mesma leva dos especiais; estouro com grave', 'media'],
+  ['22', 'Laser em rajada (piu-piu) — Aimê', 'arquivo "retro sci-fi laser"; 4 varridas descendo', 'alta'],
+  ['23', 'Corrente de metal (2ª versão) — Guie', 'arquivo "heavy metal chain"', 'alta'],
+  ['24', 'Carro passando — Lancer do Bcart', 'arquivo "sports car pass"; motor sobe e desce', 'alta'],
+  ['25', 'Laser contínuo (um tiro longo) — Aimê', 'arquivo "retro sci-fi laser"; uma varrida longa', 'alta'],
+  ['26', 'Carro passando (2ª versão, mais longa) — Bcart', 'arquivo "sports car pass"', 'alta'],
+];
+const lista = document.getElementById('lista');
+let tocando = null;
+for (const [n, palpite, por, certeza] of SONS) {
+  const d = document.createElement('div'); d.className = 'som';
+  d.innerHTML = `<span class="n">${n}</span><button>▶</button><span><span class="palpite">${palpite}</span> <code>${ARQ[n]}</code><br><span class="por">${por}</span></span>
+    <span class="certeza ${certeza}">certeza ${certeza === 'alta' ? 'alta' : certeza === 'media' ? 'média' : 'baixa'}</span>`;
+  const b = d.querySelector('button'), a = new Audio(`../assets/sons/efeitos/${ARQ[n]}.mp3`);
+  b.onclick = () => {
+    if (tocando && tocando !== a) { tocando.pause(); tocando.currentTime = 0; }
+    a.currentTime = 0; a.play(); tocando = a;
+    document.querySelectorAll('button').forEach(x => x.classList.remove('tocando')); b.classList.add('tocando');
+  };
+  a.onended = () => b.classList.remove('tocando');
+  lista.appendChild(d);
+}
+</script>

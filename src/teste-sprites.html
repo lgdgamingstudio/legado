@@ -425,7 +425,7 @@ window.iniciarJogo = () => {
     },
     'dedos-magicos': {
       nome: 'DEDOS MÁGICOS', superNome: 'PUNHOS MÁGICOS!', corSuper: '#4fc8ff',
-      tamanho: 1.03,       // ele todo 3% maior (estava baixinho perto dos outros)
+      tamanho: 1.03,
       // tamanho por animação: medido pela camiseta e conferido lado a lado com o parado
       animKo: 'ko',        // nocaute usa a sheet do K.O. (a "queda" é a do knockdown)
       // punhos gigantes do super (voam até o oponente) e as explosões azuis
@@ -553,7 +553,7 @@ window.iniciarJogo = () => {
     },
     'kenai': {
       nome: 'KENAI', superNome: 'ABRAÇO DO URSO!', corSuper: '#4dffb0',
-      tamanho: 1.2,        // ele todo 20% maior: mesma altura dos outros, mas magro (parecia pequeno na luta)
+      tamanho: 1.07,       // um pouco maior que os outros (é magro), mas sem ficar alto demais
       animKo: 'ko', koNoChao: 'ko',
       // garra de urso verde (especial): a garra que voa e ela se desfazendo quando acerta
       efeitos: {
@@ -618,7 +618,7 @@ window.iniciarJogo = () => {
     },
     'bcart': {
       nome: 'BCART', superNome: 'BLUE EAGLE KAMEHAMEHA!', corSuper: '#a070ff',
-      tamanho: 1.15,       // ele todo 15% maior (parecia pequeno na luta)
+      tamanho: 1.03,       // um pouco maior que os outros, sem ficar alto demais
       animKo: 'ko', koNoChao: 'ko',
       // Lancer Attack: o carro (quadro a quadro, acelerando) e a explosão quando ele bate
       // Super: a águia de energia (quadro a quadro, batendo as asas) e a explosão roxa
@@ -646,8 +646,8 @@ window.iniciarJogo = () => {
         // não veio sheet de tomar dano: usa os 2 primeiros quadros do knockdown
         'dano':         { ms: [110, 160] },
         'queda':        { ms: [80, 90, 100, 110, 120, 130, 140, 500], prox: 'levantar',
-                          desloca: [0, 0, 0, 0, 70, 70, 70, 70] },   // deitado (espelhado: cai de costas) mais perto de onde estava
-        'levantar':     { ms: [200, 170, 150], desloca: [-60, -25, 0] },   // de quatro → ajoelhado → em pé (k.o. de trás pra frente)
+                          desloca: [0, 0, 0, 0, 2, -8, -169, -172] },   // deitado (espelhado: cai de costas), cada vez mais pra trás
+        'levantar':     { ms: [200, 170, 150], desloca: [-157, -83, -37] },   // continua de onde a queda deixou e volta pro lugar   // de quatro → ajoelhado → em pé (k.o. de trás pra frente)
         'ko':           { ms: [120, 140, 170, 170, 200, 1000], segura: true },
         'vitoria':      { ms: [180, 180, 180, 180, 180, 180, 200, 1000], segura: true },
         'derrota':      { ms: [200, 200, 220, 260, 1000], segura: true },
@@ -658,7 +658,7 @@ window.iniciarJogo = () => {
         // acelerando) → dá o mortal pra trás no lugar (os quadros do mortal de sempre) enquanto o carro
         // passa por baixo → o carro segue reto e explode no oponente
         'especial':   { ms: [80, 90, 90, 100, 110, 160], custo: 50, prox: 'especial-2',
-                        projetil: { frame: 5, img: 'carro', explosao: 'explosao', x: -812, y: 154, vel: 1700, dano: 13, aparece: 0.1, atravessa: true,
+                        projetil: { frame: 5, img: 'carro', explosao: 'explosao', x: -812, y: 170, vel: 1700, dano: 13, aparece: 0.1, atravessa: true,
                                     escala: 2.8, msVoo: 70, loopVoo: 3, solido: true, escalaExplosao: 1.1, msExplosao: 60 } },
         'especial-2': { ms: [70, 110, 130, 130, 130, 120, 90, 110], semGanho: true, tamanho: [1, 1, 1, 1, 1.18, 1, 1, 1],
                         alturas: { 1: [0, 200], 2: [200, 275], 3: [275, 290], 4: [290, 245], 5: [245, 0] } },
@@ -924,7 +924,7 @@ window.iniciarJogo = () => {
       if (this.dash && !anim.startsWith('andar')) { if (this.y < 0 && !this.lancado) this.y = 0; this.dash = null; }
       this.anim = anim; this.f = 0; this.t = 0; this.rep = 0;
       this.acertou = false; this.acertos = new Set();
-      this.disparou = false; this.esperaProj = false; this.tEspera = 0;
+      this.disparou = false; this.esperaProj = false; this.tEspera = 0; this.sonsTocados = null;
       this.tLaser = 0; this.explodiu = false; this.punhosSaiu = null; this.corr = null;
       this.corrido = 0; this.arremessou = false;
       this.fasePulo = this.cfg.salto ? 'prep' : null;
@@ -940,6 +940,7 @@ window.iniciarJogo = () => {
     }
     // corrida rápida: arrancada pra frente ou pulinho pra trás (usa o andar como animação)
     correr(lado) {
+      tocarSom('arrancada', 0.35, 1.3);
       const d = DASH[lado];
       this.dash = { lado, v: d.vel, t: 0, dur: d.t, alt: d.alt || 0 };
       this.set(lado === 'frente' ? 'andar-frente' : 'andar-tras', true);
@@ -1014,6 +1015,7 @@ window.iniciarJogo = () => {
                 this.presoEm !== a.golpeId && !this.ko);
     }
     quebrarGuarda() {
+      tocarSom('critico');
       this.guarda = 0; this.tontoAte = jogo.t + GUARDA.tonto; this.travadoPor = null;
       this.set('dano', true); this.empurrao = 40; jogo.tremer = Math.max(jogo.tremer, 0.2);
       jogo.textos.push({ dono: this, total: 0, x: this.x, y: CHAO + this.y - 340, txt: 'GUARDA QUEBRADA', cor: '#ff8a5a', t: 0, grande: true });
@@ -1102,6 +1104,7 @@ window.iniciarJogo = () => {
           // projétil que sai num frame do meio (não segura a animação)
           const pj = cfg.projetil;
           if (pj && pj.frame != null && !this.disparou && this.f >= pj.frame) this.disparar(outro, !!pj.segura);
+          this.passoSom();
           this.passoLaser(dt, outro, cfg);
           this.passoPunhos(outro, cfg);
           this.passoCorrente(dt, outro, cfg);
@@ -1232,13 +1235,24 @@ window.iniciarJogo = () => {
       outro.f = Math.min(1, outro.n - 1); outro.t = 0; outro.empurrao = 0;
       outro.y = 0; outro.vy = 0; outro.lancado = null;
     }
+    // efeito sonoro preso a um quadro (SONS_ANIM) e o vento dos golpes fortes (no 1º quadro)
+    passoSom() {
+      const lista = SONS_ANIM[this.ch]?.[this.anim];
+      this.sonsTocados = this.sonsTocados || new Set();
+      if (lista) lista.forEach(([q, nome, vol], i) => {
+        if (this.f >= q && !this.sonsTocados.has(i)) { this.sonsTocados.add(i); tocarSom(nome, vol ?? 1); }
+      });
+      if (!this.sonsTocados.has('vento') && /^(soco-forte|chute-forte|uppercut|rasteira)/.test(this.anim)) {
+        this.sonsTocados.add('vento'); tocarSom('vento', 0.45, 1.15);
+      }
+    }
     // explosão desenhada num ponto do golpe (soco de fogo do Guie)
     passoExplode(outro, cfg) {
       const ex = cfg.explode;
       if (!ex || this.f < ex.frame || this.explodiu) return;
-      this.explodiu = true;
+      this.explodiu = true; tocarSom('explosao');
       jogo.projeteis.push({ dono: this, alvo: outro, dir: this.dir, fase: 'explosao', t: 0,
-                            ex: this.x + this.dir * ex.x * ESCALA, ey: CHAO + this.y - ex.y * ESCALA,
+                            ex: this.x + this.dir * ex.x * ESCALA * (this.pers.tamanho || 1), ey: CHAO + this.y - ex.y * ESCALA * (this.pers.tamanho || 1),
                             explosao: efeitos[this.ch][ex.img], cfg: { escalaExplosao: ex.escala, msExplosao: ex.ms } });
       jogo.tremer = 0.35;
     }
@@ -1299,7 +1313,7 @@ window.iniciarJogo = () => {
     desenharLaser() {
       const lz = this.cfg.laser;
       if (!lz || this.f < lz.de || this.f > lz.ate || !this.alvo) return;
-      const x0 = this.x + this.dir * lz.x * ESCALA, y0 = CHAO + this.y - lz.y * ESCALA;
+      const kz = this.pers.tamanho || 1, x0 = this.x + this.dir * lz.x * ESCALA * kz, y0 = CHAO + this.y - lz.y * ESCALA * kz;
       const alvo = this.alvo, naFrente = (alvo.x - this.x) * this.dir > 0;
       const x1 = alvo.ko || !naFrente ? (this.dir > 0 ? W + 40 : -40) : alvo.x - this.dir * 20;
       const forte = this.f >= lz.forteEm;
@@ -1505,6 +1519,7 @@ window.iniciarJogo = () => {
         this.hp = Math.max(1, this.hp - (especial ? Math.ceil(g.dano * 0.2) : 1)); this.empurrao = especial ? 35 : 25;
         this.ganhar(GANHO.defender);
         jogo.faiscas.push({ x: this.x - this.dir * 40, y: CHAO + this.y - 230, t: 0 });
+        tocarSom('defesa', 0.8);
         if (this.guarda >= GUARDA.max) this.quebrarGuarda();
         return;                           // sem texto de defesa na tela
       }
@@ -1512,6 +1527,8 @@ window.iniciarJogo = () => {
       const dano = especial && atacante.golpeSuper ? Math.round(g.dano * DANO_SUPER) : g.dano;
       this.hp = Math.max(0, this.hp - dano);
       this.flash = 0.12;   // piscada curta (branco/vermelho)
+      if (especial) tocarSom(g.forte ? 'acerto-forte' : 'acerto', g.forte ? 0.9 : 0.45);
+      else tocarSom(g.forte ? 'golpe-forte' : 'soco-fraco', g.forte ? 1 : 0.8);
       if (especial && atacante.golpeId) this.presoEm = atacante.golpeId;
       // especial/super não devolvem barra pra quem soltou (senão a barra "volta" depois de gastar)
       if (!atacante.cfg.custo && !atacante.cfg.semGanho) atacante.ganhar(g.dano * GANHO.acertar);
@@ -1525,6 +1542,7 @@ window.iniciarJogo = () => {
         this.ko = true; this.set(this.pers.animKo && this.tem(this.pers.animKo) ? this.pers.animKo : 'queda', true);
         if (queda === 'voa') this.lancar(atacante);
         jogo.mensagem('K.O.', '#ff5050');
+        tocarSom('ko'); tocarSom('derrota', 0.9);
         contarKO(atacante);
         // comemora só no chão: se ainda estiver pulando/caindo, espera pousar (e o pouso acabar)
         const comemorar = () => {
@@ -1535,7 +1553,7 @@ window.iniciarJogo = () => {
         setTimeout(comemorar, 900);
       } else if (queda) {
         this.fortesSeguidos = 0;
-        this.set('queda', true);
+        this.set('queda', true); tocarSom('queda', 0.8);
         if (queda === 'voa') this.lancar(atacante);
       } else {
         // golpe forte que não derrubou: cambaleia (empurra mais) e a próxima chance de cair sobe
@@ -1720,8 +1738,9 @@ window.iniciarJogo = () => {
       const faca = mu.faca && mu.faca.frame === this.f;
       const ox = faca ? mu.faca.x : mu.tiroX ?? (m.largura - m.ancoraX) * 0.92;
       const oy = faca ? mu.faca.y : mu.tiroY;
-      const x0 = this.x + this.dir * ox * ESCALA;
-      const y0 = CHAO + this.y - oy * ESCALA;
+      const kt = this.pers.tamanho || 1;
+      const x0 = this.x + this.dir * ox * ESCALA * kt;
+      const y0 = CHAO + this.y - oy * ESCALA * kt;
       const x1 = this.alvo.ko ? (this.dir > 0 ? W : 0) : this.alvo.x;
       if ((x1 - x0) * this.dir <= 0) return;
       ctx.save();
@@ -1781,7 +1800,7 @@ window.iniciarJogo = () => {
     fr.t -= dt;
     if (fr.goat && !fr.avisouGoat && fr.t < 2.4) { fr.avisouGoat = true; jogo.mensagem('GOAT', '#ffd84a', fr.campeao ? 1.2 : 1.9, true); }
     const tVenceu = fr.goat ? 1.15 : 1.8;   // no GOAT, o VENCEU! vem depois
-    if (fr.campeao && !fr.avisou && fr.t < tVenceu) { fr.avisou = true; jogo.mensagem(`${fr.campeao.pers.nome} VENCEU!`, '#ffd84a', tVenceu); }
+    if (fr.campeao && !fr.avisou && fr.t < tVenceu) { fr.avisou = true; tocarSom('torcida', 0.7); jogo.mensagem(`${fr.campeao.pers.nome} VENCEU!`, '#ffd84a', tVenceu); }
     if (fr.t > 0) return;
     if (fr.campeao) { fimDaPartida(fr.campeao); return; }
     // próximo round: a barra de SWAG continua de um round pro outro
@@ -1941,7 +1960,7 @@ window.iniciarJogo = () => {
     if (m.pag === 'dev') {
       const lista = animsP1(), anim = lista[animDev.i % lista.length];
       return [
-        { txt: '‹ Voltar', f: () => { m.pag = 'principal'; m.sel = jogo.modo === 'torre' ? 3 : m.doTitulo ? 6 : 7; } },
+        { txt: '‹ Voltar', f: () => { m.pag = 'principal'; m.sel = jogo.modo === 'torre' ? 4 : m.doTitulo ? 7 : 8; } },
         { txt: 'Camera lenta ' + simNao(jogo.lenta), f: () => el('bLenta').click() },
         { txt: 'Caixas e ancora ' + simNao(jogo.caixas), f: () => el('bCaixas').click() },
         { txt: 'Boneco P2 defende ' + simNao(jogo.defende), f: () => el('bDefende').click() },
@@ -1966,6 +1985,7 @@ window.iniciarJogo = () => {
       { txt: 'Continuar', f: fecharMenu },
       { txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } },
       { txt: '‹ ' + textoVolume() + ' ›', lado: d => mudarVolume(d * 0.1), f: () => mudarVolume(musica.vol >= 1 ? -1 : 0.1) },
+      { txt: '‹ ' + textoEfeitos() + ' ›', lado: d => mudarEfeitos(d * 0.1), f: () => mudarEfeitos(SOM.vol >= 1 ? -1 : 0.1) },
       { txt: 'Modo dev ›', f: () => { m.pag = 'dev'; m.sel = 3; } },
       { txt: 'Tela cheia', f: () => { window.LEGADO_CHEIA?.(); } },
       { txt: 'Voltar ao menu', f: () => { fecharMenu(); voltarAoTitulo(); } },
@@ -1979,6 +1999,7 @@ window.iniciarJogo = () => {
                : { txt: '‹ IA ' + (IA_NIVEIS[iaNivel]?.nome || 'desligada') + ' ›', lado: d => trocarIA(d), f: () => trocarIA(1) },
       ...(doTitulo ? [] : [{ txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } }]),
       { txt: '‹ ' + textoVolume() + ' ›', lado: d => mudarVolume(d * 0.1), f: () => mudarVolume(musica.vol >= 1 ? -1 : 0.1) },
+      { txt: '‹ ' + textoEfeitos() + ' ›', lado: d => mudarEfeitos(d * 0.1), f: () => mudarEfeitos(SOM.vol >= 1 ? -1 : 0.1) },
       { txt: 'Modo dev ›', f: () => { m.pag = 'dev'; m.sel = doTitulo ? 6 : 7; } },
       { txt: 'Tela cheia', f: () => { window.LEGADO_CHEIA?.(); } },
       ...(doTitulo ? [] : [{ txt: 'Voltar ao menu', f: () => { fecharMenu(); voltarAoTitulo(); } }]),
@@ -1992,12 +2013,13 @@ window.iniciarJogo = () => {
   function alternarMenu() { jogo.menu ? fecharMenu() : abrirMenu(); }
   function menuApertou(cmd) {
     const m = jogo.menu, ops = opcoesMenu(), o = ops[Math.min(m.sel, ops.length - 1)];
+    if (['cima', 'baixo', 'esq', 'dir'].includes(cmd)) tocarSom('menu', 0.7); else if (ehOk(cmd)) tocarSom('menu', 1, 1.5);
     if (cmd === 'cima') m.sel = (m.sel + ops.length - 1) % ops.length;
     else if (cmd === 'baixo') m.sel = (m.sel + 1) % ops.length;
     else if (cmd === 'esq' || cmd === 'dir') o.lado?.(cmd === 'dir' ? 1 : -1);
     else if (['ok', 'soco-fraco', 'chute-fraco'].includes(cmd)) o.f();
     else if (['soco-forte', 'chute-forte', 'voltar'].includes(cmd)) {
-      if (m.pag === 'dev') { m.pag = 'principal'; m.sel = jogo.modo === 'torre' ? 3 : m.doTitulo ? 6 : 7; } else fecharMenu();
+      if (m.pag === 'dev') { m.pag = 'principal'; m.sel = jogo.modo === 'torre' ? 4 : m.doTitulo ? 7 : 8; } else fecharMenu();
     }
   }
   // onde cada opção fica na tela (desenho e toque/clique usam o mesmo): tudo no meio da tela,
@@ -2053,6 +2075,7 @@ window.iniciarJogo = () => {
     musica.el.src = window.comVersao(MUSICAS.titulo);
   }
   function liberarSom() {
+    ligarEfeitos();
     if (musica.liberada) return;
     musica.liberada = true;
     if (musica.atual) musica.el.play().catch(() => { musica.liberada = false; });
@@ -2072,6 +2095,66 @@ window.iniciarJogo = () => {
     if (musica.vol === 0 && !musica.el.paused) musica.el.pause();
     else if (musica.vol > 0 && musica.liberada && musica.el.paused && !document.hidden) musica.el.play().catch(() => {});
   }
+  // ---------- efeitos sonoros (pack ElevenLabs em assets/sons/efeitos) ----------
+  // Web Audio: toca na hora (sem o atraso do <audio>) e vários ao mesmo tempo. Os arquivos baixam
+  // junto com a página; a decodificação começa no primeiro toque/tecla (o navegador só libera o som aí).
+  // "nome-2" = outra versão do mesmo som: sorteia entre as duas
+  const SONS_ARQ = ['soco-fraco', 'golpe-forte', 'acerto', 'acerto-forte', 'vento', 'menu', 'defesa', 'queda', 'carga',
+    'carga-super', 'ko', 'critico', 'arrancada', 'torcida', 'rajada', 'explosao', 'explosao-2', 'dragao', 'dragao-2', 'chao',
+    'corrente', 'corrente-2', 'laser-rajada', 'laser', 'carro', 'carro-2',
+    'tiros', 'aguia', 'urso', 'chave', 'derrota'];
+  const SOM = { ctx: null, buf: {}, ini: {}, vol: 0.8, ultimo: {} };
+  const SOM_MAX = { urso: 2.5 };   // duração máxima (s) de quem é comprido demais
+  try { const v = parseFloat(localStorage.getItem('legado-efeitos')); if (v >= 0 && v <= 1) SOM.vol = v; } catch (_) {}
+  const sonsBrutos = {};
+  for (const n of SONS_ARQ) sonsBrutos[n] = fetch(window.comVersao(`../assets/sons/efeitos/${n}.mp3`)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  function ligarEfeitos() {
+    if (SOM.ctx) { if (SOM.ctx.state === 'suspended') SOM.ctx.resume().catch(() => {}); return; }
+    try { SOM.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { return; }
+    for (const n of SONS_ARQ) sonsBrutos[n].then(ab => ab && SOM.ctx.decodeAudioData(ab)).then(b => {
+      if (!b) return;
+      SOM.buf[n] = b;
+      // pula o silêncio do começo do arquivo (alguns começam até 0,7 s mudos)
+      const d = b.getChannelData(0); let pk = 0;
+      for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > pk) pk = Math.abs(d[i]);
+      let i0 = 0; while (i0 < d.length && Math.abs(d[i0]) < pk * 0.03) i0++;
+      SOM.ini[n] = Math.max(0, i0 / b.sampleRate - 0.01);
+    }).catch(() => {});
+  }
+  // toca um efeito (vol: 0-1 em cima do volume dos efeitos; taxa: 1 = normal, >1 mais agudo e rápido)
+  function tocarSom(nome, vol = 1, taxa = 1) {
+    if (!SOM.ctx || SOM.vol === 0 || document.hidden) return;
+    const versoes = [nome, nome + '-2'].filter(n => SOM.buf[n]); if (!versoes.length) return;
+    const agora = SOM.ctx.currentTime;
+    // o mesmo som 2x no mesmo instante toca uma vez; o acerto repetido (laser, rajada) no máximo ~4 por segundo
+    if (agora - (SOM.ultimo[nome] ?? -9) < (nome === 'acerto' ? 0.25 : 0.05)) return;
+    SOM.ultimo[nome] = agora;
+    const n = versoes[Math.floor(Math.random() * versoes.length)];
+    try {
+      const src = SOM.ctx.createBufferSource(), g = SOM.ctx.createGain();
+      src.buffer = SOM.buf[n]; src.playbackRate.value = taxa; g.gain.value = SOM.vol * vol;
+      src.connect(g); g.connect(SOM.ctx.destination); src.start(0, SOM.ini[n] || 0);
+      // som longo demais pro golpe: some aos poucos e para (o rosnado do urso tem 7 s)
+      const max = SOM_MAX[nome];
+      if (max) { g.gain.setValueAtTime(SOM.vol * vol, agora + max - 0.4); g.gain.linearRampToValueAtTime(0, agora + max); src.stop(agora + max + 0.05); }
+    } catch (_) {}
+  }
+  function mudarEfeitos(passo) {
+    SOM.vol = Math.round(Math.min(1, Math.max(0, SOM.vol + passo)) * 10) / 10;
+    try { localStorage.setItem('legado-efeitos', String(SOM.vol)); } catch (_) {}
+    tocarSom('menu', 1, 1.2);
+  }
+  const textoEfeitos = () => SOM.vol === 0 ? 'Efeitos desligados' : 'Efeitos ' + Math.round(SOM.vol * 100) + '%';
+  // som de cada golpe especial/super: [quadro, efeito, volume]
+  const SONS_ANIM = {
+    'natsu':         { 'especial': [[1, 'dragao', 0.6]], 'super': [[0, 'carga-super'], [6, 'dragao']] },
+    'breno-bala':    { 'especial': [[4, 'vento']], 'especial-3': [[2, 'tiros']], 'super': [[0, 'carga-super'], [14, 'tiros']] },
+    'aime':          { 'especial': [[0, 'carga', 0.6]], 'especial-3': [[0, 'rajada']], 'super': [[0, 'carga-super']], 'super-3': [[0, 'laser']] },
+    'dedos-magicos': { 'especial': [[3, 'arrancada']], 'super': [[0, 'carga-super']], 'super-3': [[1, 'rajada'], [5, 'rajada'], [10, 'rajada']] },
+    'guie':          { 'especial': [[1, 'corrente']], 'super': [[0, 'carga-super']], 'super-2': [[0, 'laser-rajada', 0.8]] },
+    'kenai':         { 'especial': [[2, 'urso', 0.8], [4, 'rajada', 0.6]], 'super': [[0, 'carga-super'], [1, 'urso']], 'super-3': [[1, 'chao']] },
+    'bcart':         { 'especial': [[4, 'chave'], [5, 'carro']], 'super': [[0, 'carga-super']], 'super-3': [[4, 'aguia'], [6, 'rajada', 0.6]] },
+  };
   // aba escondida / app em segundo plano: para a música
   document.addEventListener('visibilitychange', () => { if (document.hidden) musica.el.pause(); });
   function mudarVolume(passo) {
@@ -2124,11 +2207,12 @@ window.iniciarJogo = () => {
     if (titulo.confirmou) return;
     const n = TIT.opcoes.length, agora = performance.now() / 1000;
     if (cmd === 'cima' || cmd === 'baixo') {
+      tocarSom('menu', 0.7);
       titulo.de = titulo.sel;
       titulo.sel = (titulo.sel + (cmd === 'baixo' ? 1 : n - 1)) % n;
       titulo.tTroca = agora;
     } else if (['ok', 'soco-fraco', 'chute-fraco', 'especial', 'super'].includes(cmd)) {
-      titulo.confirmou = { i: titulo.sel, t: agora };
+      titulo.confirmou = { i: titulo.sel, t: agora }; tocarSom('menu', 1, 1.5);
     }
   }
   // o que cada opção faz (roda depois da barra piscar)
@@ -2780,11 +2864,11 @@ window.iniciarJogo = () => {
     ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 3; ctx.strokeRect(xM, yM, L, L);
     setaPixel(xM + L + 4 + Math.floor(agora * 4) % 2 * 3, yM + L / 2, 4, 1, '#ffd35a');
     // lados: eu e o próximo oponente
-    desenharRetratoGrande(eu, 205, 640, 480, 340);
+    if (!desenharIdle(eu, 205, 640, 1.15)) desenharRetratoGrande(eu, 205, 640, 480, 340);
     textoFonte('ouro', nomeDe(eu), 205, 690, 28);
     if (t.resultado !== 'campeao') {
       const op = t.adv[Math.min(t.pos, t.adv.length - 1)];
-      desenharRetratoGrande(op, W - 205, 640, 480, 340, true);
+      if (!desenharIdle(op, W - 205, 640, 1.15, true)) desenharRetratoGrande(op, W - 205, 640, 480, 340, true);
       textoFonte('ouro', nomeDe(op), W - 205, 690, 28);
       textoFonte('roxa', 'luta ' + (t.pos + 1) + ' de ' + t.adv.length, W - 205, 116, 20);
       textoFonte('roxa', 'ia ' + (IA_NIVEIS[t.def.ia[Math.min(t.pos, t.def.ia.length - 1)]]?.nome || '').toLowerCase(), W - 205, 146, 15);
@@ -2823,8 +2907,8 @@ window.iniciarJogo = () => {
     ctx.restore();
     // fotos entram dos lados em degraus
     const entra = Math.min(1, Math.floor(t / 0.06) / 5), dx = (1 - entra) * 300;
-    desenharRetratoGrande(selP1.value, 300 - dx, 690, 600, 420);
-    desenharRetratoGrande(selP2.value, W - 300 + dx, 690, 600, 420, true);
+    if (!desenharIdle(selP1.value, 300 - dx, 690, 1.35)) desenharRetratoGrande(selP1.value, 300 - dx, 690, 600, 420);
+    if (!desenharIdle(selP2.value, W - 300 + dx, 690, 1.35, true)) desenharRetratoGrande(selP2.value, W - 300 + dx, 690, 600, 420, true);
     textoFonte('ouro', nomeDe(selP1.value), 300 - dx, 74, 36);
     textoFonte('ouro', nomeDe(selP2.value), W - 300 + dx, 74, 36);
     if (t > 0.35) {
@@ -2854,6 +2938,7 @@ window.iniciarJogo = () => {
     else if (jogo.tela === 'vs') desenharVS();
   }
   function telaApertou(lado, cmd) {
+    if (jogo.tela !== 'titulo' && jogo.tela !== 'vs') { if (['cima', 'baixo', 'esq', 'dir'].includes(cmd)) tocarSom('menu', 0.7); else if (ehOk(cmd)) tocarSom('menu', 1, 1.5); }
     if (jogo.tela === 'titulo') { if (lado === 1 || ehOk(cmd)) tituloApertou(cmd); }
     else if (jogo.tela === 'selecao') selecaoApertou(lado, cmd);
     else if (jogo.tela === 'torres') { if (lado === 1) torresApertou(cmd); }
@@ -3372,14 +3457,14 @@ window.iniciarJogo = () => {
         }
         // atropela (carro do Bcart): acerta e segue reto até sair da tela, sem explodir nem sumir
         if (chegou && pr.cfg.atravessa) {
-          chegou = false; pr.passou = true;
+          chegou = false; pr.passou = true; tocarSom('explosao', 0.9);
           if (!pr.alvo.ko) pr.alvo.receber({ dano: pr.cfg.dano, forte: true, projetil: true }, pr.dono);
           jogo.tremer = 0.45;
           if (pr.explosao) jogo.projeteis.push({ dono: pr.dono, alvo: pr.alvo, dir: pr.dir, fase: 'explosao', t: 0, ex: pr.alvo.x,
             explosao: pr.explosao, cfg: { escalaExplosao: pr.cfg.escalaExplosao, msExplosao: pr.cfg.msExplosao, solido: pr.cfg.solido } });
         }
         if (chegou) {
-          pr.fase = 'explosao'; pr.t = 0; pr.ex = pr.alvo.x;
+          pr.fase = 'explosao'; pr.t = 0; pr.ex = pr.alvo.x; tocarSom('explosao');
           if (!pr.alvo.ko) pr.alvo.receber({ dano: pr.cfg.dano, forte: pr.cfg.forte ?? true, multi: pr.cfg.multi, projetil: true }, pr.dono);
           jogo.tremer = 0.45;
           pr.dono.esperaProj = false;     // quem soltou continua (volta pro normal)

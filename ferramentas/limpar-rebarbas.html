@@ -1,0 +1,149 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>LEGADO - limpar rebarbas dos sprites</title>
+<style>body{background:#222;color:#ddd;font:14px system-ui;padding:16px} pre{white-space:pre-wrap}</style>
+<h2>Limpar rebarbas dos quadros recortados</h2>
+<p><b>Atenção:</b> rode a limpeza completa uma vez só por recorte (cada vez tira mais um pixel do contorno).</p>
+<p>Abra com o servidor (<code>ferramentas\servidor.ps1</code>) em <code>http://localhost:8080/ferramentas/limpar-rebarbas.html</code>.
+Rode DEPOIS do <code>recortar-sprites.ps1</code> (recortar de novo apaga a limpeza). Três passos em cada quadro:</p>
+<ol>
+  <li><b>fiapos</b>: pedacinhos soltos, separados do corpo (menos de 40 px), somem. Especial/super ficam de fora (faíscas de propósito).</li>
+  <li><b>contorno com a cor do fundo</b>: pixel da borda (encostado no transparente) com a cor do fundo da sheet (cinza/branco/verde) some.
+    Sheet de fundo preto e especial/super ficam de fora (o contorno preto é desenho; as auras têm a cor do fundo).</li>
+  <li><b>furinhos</b>: buraco transparente de até 4 px dentro do corpo é tapado com a cor dos vizinhos.</li>
+  <li><b>pedaços de outro quadro</b> (botão próprio): lasca fina ou encostada na borda que veio do quadro vizinho no recorte.</li>
+</ol>
+<button onclick="rodar(false)">Só contar</button> <button onclick="rodar(true)">Limpar e salvar</button> <button onclick="rodar(true, true)">Só tirar pedaços de outro quadro</button>
+<pre id="log"></pre>
+<script>
+const log = t => (document.getElementById('log').textContent += t + '\n');
+const LUTADORES = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie', 'kenai', 'bcart'];
+async function abrir(u) {
+  const im = new Image(); im.src = u + '?' + Date.now();
+  try { await im.decode(); } catch (_) { return null; }
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  return { c, x, w: c.width, h: c.height, dados: x.getImageData(0, 0, c.width, c.height) };
+}
+async function salvar(rel, canvas, tipo, q) {
+  const blob = await new Promise(ok => canvas.toBlob(ok, tipo, q));
+  const r = await fetch('/__salvar/' + rel, { method: 'POST', body: blob });
+  if (!r.ok) throw new Error('não salvou ' + rel);
+}
+// cor do fundo da sheet usada no recorte (mediana dos cantos)
+async function fundoDe(ch, a) {
+  for (const e of ['png', 'jpg']) {
+    const s = await abrir(`../assets/sprites/lutadores/${ch}/frames/${a}/_sheet.${e}`); if (!s) continue;
+    const d = s.dados.data, cs = [];
+    for (const [i, j] of [[2, 2], [s.w - 3, 2], [2, s.h - 3], [s.w - 3, s.h - 3], [s.w >> 1, 2], [2, s.h >> 1]]) { const p = (j * s.w + i) * 4; cs.push([d[p], d[p + 1], d[p + 2]]); }
+    const med = k => cs.map(c => c[k]).sort((p, q) => p - q)[3];
+    return [med(0), med(1), med(2)];
+  }
+  return null;
+}
+// 4) pedaço de outro quadro que veio junto no recorte: pedaço solto, pequeno, fino ou encostado na
+// borda do quadro (golpe normal: menos de 150 px; especial/super: só encostado na borda e menor que 8% do corpo)
+function pedacosDeOutro(q, efeitos) {
+  const d = q.dados.data, w = q.w, h = q.h, N = w * h, A = i => d[i * 4 + 3];
+  const lab = new Int32Array(N).fill(-1), comps = [];
+  for (let i = 0; i < N; i++) {
+    if (lab[i] >= 0 || A(i) < 40) continue;
+    const id = comps.length, st = [i], lista = [i]; lab[i] = id;
+    let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    while (st.length) {
+      const p = st.pop(), px = p % w, py = (p - px) / w;
+      if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+        const nx = px + dx, ny = py + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const r = ny * w + nx; if (lab[r] < 0 && A(r) >= 40) { lab[r] = id; st.push(r); lista.push(r); }
+      }
+    }
+    comps.push({ lista, x0, x1, y0, y1 });
+  }
+  comps.sort((a, b) => b.lista.length - a.lista.length);
+  const corpo = comps[0]?.lista.length || 0; let tirou = 0;
+  for (const c of comps.slice(1)) {
+    const n = c.lista.length, borda = c.x0 <= 3 || c.x1 >= w - 4 || c.y0 <= 3;
+    const fino = Math.min(c.x1 - c.x0 + 1, c.y1 - c.y0 + 1) <= 12;
+    const sai = efeitos ? (borda && n < corpo * 0.08) : (n < 150 && (fino || borda));
+    if (sai) { for (const p of c.lista) d[p * 4 + 3] = 0; tirou += n; }
+  }
+  return tirou;
+}
+function limpar(q, bg, efeitos) {
+  const d = q.dados.data, w = q.w, h = q.h, N = w * h, A = i => d[i * 4 + 3];
+  const viz4 = p => { const x = p % w, y = (p - x) / w, o = []; if (x > 0) o.push(p - 1); if (x < w - 1) o.push(p + 1); if (y > 0) o.push(p - w); if (y < h - 1) o.push(p + w); return o; };
+  let fiapos = 0, borda = 0, furos = 0;
+  // 1) fiapos soltos
+  if (!efeitos) {
+    const lab = new Int32Array(N).fill(-1), tam = [];
+    for (let i = 0; i < N; i++) {
+      if (lab[i] >= 0 || A(i) < 40) continue;
+      const id = tam.length, st = [i], lista = [i]; lab[i] = id;
+      while (st.length) { const p = st.pop(); for (const r of viz4(p)) if (lab[r] < 0 && A(r) >= 40) { lab[r] = id; st.push(r); lista.push(r); } }
+      tam.push(lista);
+    }
+    const maior = Math.max(0, ...tam.map(l => l.length));
+    for (const l of tam) if (l.length < 40 && l.length < maior * 0.02) { for (const p of l) d[p * 4 + 3] = 0; fiapos += l.length; }
+  }
+  // 2) contorno com a cor do fundo (não em fundo preto)
+  const escuro = bg && Math.max(...bg) < 40, verde = bg && bg[1] > bg[0] + 40 && bg[1] > bg[2] + 40;
+  if (bg && !escuro && !efeitos) {   // especial/super: as auras têm a cor do fundo (roxo do Natsu, verde do Kenai)
+    const tirar = [];
+    for (let p = 0; p < N; p++) {
+      if (A(p) < 40) continue;
+      if (!viz4(p).some(r => A(r) < 40) && p % w > 0 && p % w < w - 1) continue;
+      const r = d[p * 4], g = d[p * 4 + 1], b = d[p * 4 + 2];
+      const perto = (r - bg[0]) ** 2 + (g - bg[1]) ** 2 + (b - bg[2]) ** 2 < 30 * 30;
+      const esverdeado = verde && g > r + 25 && g > b + 20;
+      if (perto || esverdeado) tirar.push(p);
+    }
+    for (const p of tirar) d[p * 4 + 3] = 0;
+    borda = tirar.length;
+  }
+  // 3) furinhos (até 4 px) dentro do corpo
+  const fora = new Uint8Array(N), st = [];
+  for (let x = 0; x < w; x++) for (const p of [x, (h - 1) * w + x]) if (A(p) < 40 && !fora[p]) { fora[p] = 1; st.push(p); }
+  for (let y = 0; y < h; y++) for (const p of [y * w, y * w + w - 1]) if (A(p) < 40 && !fora[p]) { fora[p] = 1; st.push(p); }
+  while (st.length) { const p = st.pop(); for (const r of viz4(p)) if (!fora[r] && A(r) < 40) { fora[r] = 1; st.push(r); } }
+  const visto = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    if (fora[i] || visto[i] || A(i) >= 40) continue;
+    const lista = [i], s2 = [i]; visto[i] = 1;
+    while (s2.length) { const p = s2.pop(); for (const r of viz4(p)) if (!visto[r] && !fora[r] && A(r) < 40) { visto[r] = 1; s2.push(r); lista.push(r); } }
+    if (lista.length > 4) continue;
+    for (const p of lista) {
+      let sr = 0, sg = 0, sb = 0, n = 0;
+      for (const r of viz4(p)) if (A(r) >= 200) { sr += d[r * 4]; sg += d[r * 4 + 1]; sb += d[r * 4 + 2]; n++; }
+      if (n) { d[p * 4] = sr / n; d[p * 4 + 1] = sg / n; d[p * 4 + 2] = sb / n; d[p * 4 + 3] = 255; furos++; }
+    }
+  }
+  return { fiapos, borda, furos, mudou: fiapos + borda + furos > 0 };
+}
+async function rodar(salvarTambem, soPedacos = false) {
+  document.getElementById('log').textContent = '';
+  const sprites = {};
+  for (const ch of LUTADORES) sprites[ch] = await (await fetch(`../assets/sprites/lutadores/${ch}/frames/${ch}.json?` + Date.now())).json();
+  const total = {};
+  for (const ch of LUTADORES) {
+    const t = { fiapos: 0, borda: 0, furos: 0, quadros: 0 };
+    for (const [a, m] of Object.entries(sprites[ch])) {
+      const bg = await fundoDe(ch, a), efeitos = /^(especial|super)/.test(a);
+      for (let f = 1; f <= m.frames; f++) {
+        const rel = `assets/sprites/lutadores/${ch}/frames/${a}/${ch}_${a}_${String(f).padStart(2, '0')}`;
+        const q = await abrir('../' + rel + '.png'); if (!q) continue;
+        const r = soPedacos ? (n => ({ fiapos: n, borda: 0, furos: 0, mudou: n > 0 }))(pedacosDeOutro(q, efeitos)) : limpar(q, bg, efeitos);
+        t.fiapos += r.fiapos; t.borda += r.borda; t.furos += r.furos;
+        if (r.mudou) {
+          t.quadros++;
+          if (salvarTambem) { q.x.putImageData(q.dados, 0, 0); await salvar(rel + '.png', q.c, 'image/png'); await salvar(rel + '.webp', q.c, 'image/webp', 0.9); }
+        }
+      }
+    }
+    total[ch] = t;
+    log(`${ch}: ${t.quadros} quadros mexidos · fiapos ${t.fiapos} px · contorno ${t.borda} px · furinhos ${t.furos} px`);
+  }
+  log(salvarTambem ? 'pronto (salvo)' : 'só contagem (nada salvo)');
+  return total;
+}
+</script>

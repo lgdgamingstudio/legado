@@ -14,7 +14,9 @@
 #>
 param(
   [Parameter(Mandatory = $true)][string]$Personagem,
-  [int]$Tolerancia = 60
+  [int]$Tolerancia = 60,
+  # -So queda,levantar: refaz só essas animações (as outras ficam como estão, inclusive a limpeza de rebarbas)
+  [string[]]$So = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -1132,9 +1134,16 @@ if (Test-Path $arqEscala) { Get-Content $arqEscala | Where-Object { $_ -match '^
 if (Test-Path $arqEscala) { Get-Content $arqEscala | Where-Object { $_ -match '^\s*ordem-([\w-]+)\s*=\s*([\d,\s]+)$' } | ForEach-Object { $ordens[$Matches[1]] = @($Matches[2] -split ',' | ForEach-Object { [int]$_.Trim() }) } }
 
 $meta = [ordered]@{}
+# com -So: as animações que não são refeitas ficam com as medidas de antes
+$metaAntes = $null
+if ($So.Count -and (Test-Path (Join-Path $dirFrames "$Personagem.json"))) { $metaAntes = Get-Content (Join-Path $dirFrames "$Personagem.json") -Raw -Encoding UTF8 | ConvertFrom-Json }
 $primeiros = @()
 Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | ForEach-Object {
   $anim = $_.Name
+  if ($So.Count -and $So -notcontains $anim) {
+    if ($metaAntes -and $metaAntes.$anim) { $meta[$anim] = $metaAntes.$anim; $primeiros += "$dirFrames\$anim\$Personagem`_$anim`_01.png" }
+    return
+  }
   $sheet = Get-ChildItem $_.FullName -File | Where-Object { $_.BaseName -eq "_sheet" } | Select-Object -First 1
   if (-not $sheet) { return }
   Get-ChildItem $_.FullName -Filter "$Personagem`_$anim`_*.png" | Remove-Item -Confirm:$false
@@ -1227,7 +1236,8 @@ Get-ChildItem $dirFrames -Directory | Where-Object { $_.Name -ne "_preview" } | 
       $src = [Drawing.Bitmap]::FromFile($arqQ)
       $bmp = New-Object Drawing.Bitmap $src.Width, $src.Height, ([Drawing.Imaging.PixelFormat]::Format32bppArgb)
       $gr = [Drawing.Graphics]::FromImage($bmp); $gr.InterpolationMode = 'NearestNeighbor'; $gr.PixelOffsetMode = 'Half'
-      $gr.TranslateTransform(2 * $ax + 1, 0); $gr.ScaleTransform(-1, 1); $gr.DrawImage($src, 0, 0, $src.Width, $src.Height)
+      # espelha pela largura inteira (em volta da âncora cortava o que passava da borda); a posição se acerta no jogo (desloca)
+      $gr.TranslateTransform($src.Width, 0); $gr.ScaleTransform(-1, 1); $gr.DrawImage($src, 0, 0, $src.Width, $src.Height)
       $gr.Dispose(); $src.Dispose(); $bmp.Save($arqQ, [Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
     }
     "{0,-14} espelhados: {1}" -f $anim, ($espelhos[$anim] -join ',')
