@@ -1,0 +1,154 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>LEGADO - preparar retratos e fontes</title>
+<style>body{background:#222;color:#ddd;font:14px system-ui;padding:16px} canvas{background:#3a3a50;margin:4px;max-height:300px} pre{white-space:pre-wrap}</style>
+<h2>Retratos da tela de seleção + medidas das tipografias</h2>
+<p>Abra com o servidor (<code>ferramentas\servidor.ps1</code>) em <code>http://localhost:8080/ferramentas/preparar-retratos.html</code>.
+Pega <code>retrato/_original.*</code> de cada lutador, tira o fundo (a cor das bordas, ligada à borda),
+corta no boneco e salva <code>retrato/retrato.png</code> + <code>.webp</code>. Depois mede as letras das fontes.</p>
+<button onclick="retratos()">Fazer os retratos</button> <button onclick="fontes()">Medir as fontes</button> <button onclick="grafiteRoxa().then(t => log(JSON.stringify(t)))">Separar a grafite roxa</button>
+<div id="saida"></div><pre id="log"></pre>
+<script>
+const log = t => (document.getElementById('log').textContent += t + '\n');
+// sombra: também tira cinza neutro (sombra no chão em fundo cinza)
+const RETRATOS = { natsu: 'webp', 'breno-bala': 'jpg', aime: 'png', 'dedos-magicos': 'png', guie: 'png', kenai: 'png', bcart: 'png' };
+const SOMBRA = { 'breno-bala': true };
+async function abrir(url) { const im = new Image(); im.src = url + '?' + Date.now(); await im.decode(); return im; }
+async function salvar(rel, canvas, tipo, q) {
+  const blob = await new Promise(ok => canvas.toBlob(ok, tipo, q));
+  const r = await fetch('/__salvar/' + rel, { method: 'POST', body: blob });
+  if (!r.ok) throw new Error('não salvou ' + rel);
+}
+function tirarFundo(im, sombra) {
+  const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const dados = x.getImageData(0, 0, w, h), d = dados.data;
+  // cor do fundo: mediana das bordas
+  const bordas = [];
+  for (let i = 0; i < w; i += 3) bordas.push(i, i + (h - 1) * w);
+  for (let j = 0; j < h; j += 3) bordas.push(j * w, j * w + w - 1);
+  const med = k => { const v = bordas.map(p => d[p * 4 + k]).sort((a, b) => a - b); return v[v.length >> 1]; };
+  const fr = med(0), fg = med(1), fb = med(2);
+  const dist = p => Math.hypot(d[p * 4] - fr, d[p * 4 + 1] - fg, d[p * 4 + 2] - fb);
+  const verde = fg > fr + 60 && fg > fb + 60;
+  const TOL = 46;
+  const ehFundo = p => {
+    if (dist(p) < TOL) return true;
+    const r = d[p * 4], g = d[p * 4 + 1], b = d[p * 4 + 2];
+    if (verde && g > r + 40 && g > b + 40) return true;
+    if (sombra) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 14 && mx > 95 && mx < 230) return true; }
+    return false;
+  };
+  const fora = new Uint8Array(w * h), fila = [];
+  for (const p of bordas) if (!fora[p] && ehFundo(p)) { fora[p] = 1; fila.push(p); }
+  for (let i = 0; i < w; i++) for (const p of [i, i + (h - 1) * w]) if (!fora[p] && ehFundo(p)) { fora[p] = 1; fila.push(p); }
+  for (let j = 0; j < h; j++) for (const p of [j * w, j * w + w - 1]) if (!fora[p] && ehFundo(p)) { fora[p] = 1; fila.push(p); }
+  while (fila.length) {
+    const p = fila.pop(), px = p % w, py = (p - px) / w;
+    for (const q of [px > 0 ? p - 1 : -1, px < w - 1 ? p + 1 : -1, py > 0 ? p - w : -1, py < h - 1 ? p + w : -1])
+      if (q >= 0 && !fora[q] && ehFundo(q)) { fora[q] = 1; fila.push(q); }
+  }
+  // contorno: pixel do boneco encostado no fundo e ainda parecido com ele fica meio transparente
+  for (let p = 0; p < w * h; p++) {
+    if (fora[p]) { d[p * 4 + 3] = 0; continue; }
+    const px = p % w;
+    const encosta = (px > 0 && fora[p - 1]) || (px < w - 1 && fora[p + 1]) || fora[p - w] || fora[p + w];
+    if (encosta) { const k = dist(p); if (k < TOL * 2.2) d[p * 4 + 3] = Math.round(255 * Math.max(0.15, (k - TOL) / (TOL * 1.2))); }
+    if (verde) { const r = d[p * 4], g = d[p * 4 + 1], b = d[p * 4 + 2]; if (g > Math.max(r, b)) d[p * 4 + 1] = Math.max(r, b); }
+  }
+  x.putImageData(dados, 0, 0);
+  // corta no boneco
+  let x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 60) { x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
+  const m = 4, out = document.createElement('canvas'); out.width = x1 - x0 + 1 + 2 * m; out.height = y1 - y0 + 1 + 2 * m;
+  out.getContext('2d').drawImage(c, x0 - m, y0 - m, out.width, out.height, 0, 0, out.width, out.height);
+  return out;
+}
+async function retratos() {
+  for (const [ch, ext] of Object.entries(RETRATOS)) {
+    const base = `assets/sprites/lutadores/${ch}/retrato/`;
+    const im = await abrir(`../${base}_original.${ext}`);
+    const c = tirarFundo(im, SOMBRA[ch]);
+    await salvar(base + 'retrato.png', c, 'image/png');
+    await salvar(base + 'retrato.webp', c, 'image/webp', 0.92);
+    c.title = ch; document.getElementById('saida').appendChild(c);
+    log(`${ch}: ${c.width}x${c.height}`);
+  }
+  log('retratos prontos');
+}
+// letras: pedaços claros no fundo preto; junta os que ficam na mesma coluna (pingo do i, j)
+async function medir(url, x0, x1, linhas) {
+  const im = await abrir(url), w = im.naturalWidth, h = im.naturalHeight;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, w, h).data, cheio = (i, j) => Math.max(d[(j * w + i) * 4], d[(j * w + i) * 4 + 1], d[(j * w + i) * 4 + 2]) > 70;
+  const visto = new Uint8Array(w * h), comps = [];
+  for (let j = 0; j < h; j++) for (let i = x0; i < x1; i++) {
+    const p = j * w + i; if (visto[p] || !cheio(i, j)) continue;
+    const fila = [p]; visto[p] = 1; let a = i, b = i, t = j, u = j, n = 0;
+    while (fila.length) {
+      const q = fila.pop(), qx = q % w, qy = (q - qx) / w; n++;
+      a = Math.min(a, qx); b = Math.max(b, qx); t = Math.min(t, qy); u = Math.max(u, qy);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = qx + dx, ny = qy + dy; if (nx < x0 || nx >= x1 || ny < 0 || ny >= h) continue;
+        const r = ny * w + nx; if (!visto[r] && cheio(nx, ny)) { visto[r] = 1; fila.push(r); }
+      }
+    }
+    if (n > 30) comps.push({ a, b, t, u, n });
+  }
+  return { comps, w, h };
+}
+async function fontes() {
+  for (const [nome, x0, x1] of [['grafite-ouro', 0, 1536], ['roxa', 820, 1536], ['roxa', 0, 760]]) {
+    const { comps } = await medir(`../assets/hud/fontes/${nome}.webp`, x0, x1);
+    log(nome + ' ' + x0 + '-' + x1 + ': ' + comps.length + ' pedaços');
+    log(JSON.stringify(comps.map(c => [c.a, c.t, c.b - c.a + 1, c.u - c.t + 1, c.n])));
+  }
+}
+// separa as letras da grafite roxa (lado esquerdo de roxa.webp) numa folha nova, uma por quadro
+const SEMENTES = {
+  A: [[120, 110]], B: [[240, 110]], C: [[320, 90]], D: [[420, 120]], E: [[530, 110]], F: [[630, 80]],
+  G: [[110, 240]], H: [[420, 250]], I: [[315, 270], [295, 220]], J: [[350, 250]], K: [[230, 250]], L: [[510, 250]], M: [[650, 250]],
+  N: [[120, 340]], O: [[235, 345]], P: [[330, 370]], Q: [[420, 350]], R: [[520, 390]], S: [[650, 370]],
+  T: [[100, 460]], U: [[200, 460]], V: [[300, 540]], W: [[380, 530]], X: [[470, 520]], Y: [[540, 540]], Z: [[660, 530]],
+  0: [[110, 660]], 1: [[240, 660]], 2: [[400, 660]], 3: [[510, 650]], 4: [[650, 650]],
+  5: [[150, 800]], 6: [[330, 800]], 7: [[440, 790]], 8: [[550, 780]], 9: [[660, 800]],
+};
+async function grafiteRoxa() {
+  const im = new Image(); im.src = '../assets/hud/fontes/roxa.webp?' + Date.now(); await im.decode();
+  const w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, w, h).data;
+  const br = p => Math.max(d[p * 4], d[p * 4 + 1], d[p * 4 + 2]);
+  const X1 = 770, LIM = 110;
+  const pedaco = (sx, sy) => {   // pedaço claro que contém o ponto (ou o mais perto dele)
+    let p0 = -1;
+    for (let r = 0; r < 30 && p0 < 0; r++) for (let dy = -r; dy <= r && p0 < 0; dy++) for (let dx = -r; dx <= r; dx++) { const p = (sy + dy) * w + sx + dx; if (br(p) > LIM) { p0 = p; break; } }
+    const m = new Set([p0]), f = [p0];
+    while (f.length) { const q = f.pop(), qx = q % w, qy = (q - qx) / w;
+      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + ax, ny = qy + ay; if (nx < 0 || nx >= X1 || ny < 0 || ny >= h) continue; const r = ny * w + nx; if (!m.has(r) && br(r) > LIM) { m.add(r); f.push(r); } } }
+    return m;
+  };
+  const CEL = 300, COLS = 8, letras = Object.keys(SEMENTES);
+  const out = document.createElement('canvas'); out.width = CEL * COLS; out.height = CEL * Math.ceil(letras.length / COLS);
+  const ox = out.getContext('2d'), od = ox.createImageData(out.width, out.height);
+  const tabela = {}, R = 7;
+  letras.forEach((l, k) => {
+    const m = new Set(); for (const [sx, sy] of SEMENTES[l]) for (const p of pedaco(sx, sy)) m.add(p);
+    // contorno escuro e sombra: o que fica até R px da letra e não é fundo preto
+    const cheio = new Set(m);
+    for (const p of m) { const px = p % w, py = (p - px) / w;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const nx = px + dx, ny = py + dy; if (nx < 0 || nx >= X1 || ny < 0 || ny >= h || dx * dx + dy * dy > R * R) continue; const r = ny * w + nx; if (!cheio.has(r) && br(r) > 14) cheio.add(r); } }
+    let a = w, b = 0, t = h, u = 0;
+    for (const p of cheio) { const px = p % w, py = (p - px) / w; a = Math.min(a, px); b = Math.max(b, px); t = Math.min(t, py); u = Math.max(u, py); }
+    const cx = (k % COLS) * CEL + 4, cy = Math.floor(k / COLS) * CEL + 4;
+    for (const p of cheio) { const px = p % w, py = (p - px) / w, q = ((cy + py - t) * out.width + cx + px - a) * 4;
+      od.data[q] = d[p * 4]; od.data[q + 1] = d[p * 4 + 1]; od.data[q + 2] = d[p * 4 + 2]; od.data[q + 3] = Math.min(255, br(p) * 4); }
+    tabela[l] = [cx, cy, b - a + 1, u - t + 1];
+  });
+  ox.putImageData(od, 0, 0);
+  const blob = await new Promise(ok => out.toBlob(ok, 'image/png'));
+  await fetch('/__salvar/assets/hud/fontes/grafite-roxa.png', { method: 'POST', body: blob });
+  const wb = await new Promise(ok => out.toBlob(ok, 'image/webp', 0.95));
+  await fetch('/__salvar/assets/hud/fontes/grafite-roxa.webp', { method: 'POST', body: wb });
+  return tabela;
+}
+</script>

@@ -1783,7 +1783,7 @@ window.iniciarJogo = () => {
     const tVenceu = fr.goat ? 1.15 : 1.8;   // no GOAT, o VENCEU! vem depois
     if (fr.campeao && !fr.avisou && fr.t < tVenceu) { fr.avisou = true; jogo.mensagem(`${fr.campeao.pers.nome} VENCEU!`, '#ffd84a', tVenceu); }
     if (fr.t > 0) return;
-    if (fr.campeao) { reiniciar(); return; }
+    if (fr.campeao) { fimDaPartida(fr.campeao); return; }
     // próximo round: a barra de SWAG continua de um round pro outro
     const barras = [p1.barra, p2.barra];
     p1.reset(); p2.reset(); [p1.barra, p2.barra] = barras;
@@ -1828,7 +1828,7 @@ window.iniciarJogo = () => {
     recalcular(c);
     if (desce && !repetida) {
       if (jogo.menu) { menuApertou(cmd); return true; }
-      if (jogo.tela === 'titulo') { tituloApertou(cmd); return true; }
+      if (jogo.tela !== 'luta') { telaApertou(c === ctrl2 ? 2 : 1, cmd); return true; }
       if (c.p.demo && LIVRES.includes(c.p.anim)) c.p.demo = false;
       apertou(c, cmd);
     }
@@ -1840,7 +1840,7 @@ window.iniciarJogo = () => {
   function soltarTeclas() { for (const c of [ctrl1, ctrl2]) { c.fontes = {}; recalcular(c); c.entrada = null; } }
   // 2º jogador entra no lugar da IA / sai e a IA volta
   function entrarP2(dev) {
-    if (p2Humano) return false;
+    if (p2Humano || jogo.modo === 'torre') return false;
     soltarAparelho(dev);
     dono[dev] = 2; p2Humano = dev; p2.controlado = true; ia.acao = null;
     if (p2.livre && !p2.demo) p2.set('parado');
@@ -1862,7 +1862,7 @@ window.iniciarJogo = () => {
         else { if (cmd === 'pausa' && !p2Humano && jogo.tela !== 'titulo') entrarP2(dev); return; }
       }
       if (!dono[dev]) return;
-      if (cmd === 'pausa' && jogo.tela === 'titulo' && !jogo.menu) { if (desce) tituloApertou('ok'); return; }
+      if (cmd === 'pausa' && jogo.tela !== 'luta' && !jogo.menu) { if (desce) telaApertou(dono[dev], 'ok'); return; }
       if (cmd === 'pausa') { if (desce) alternarMenu(); return; }
       if (cmd === 'reiniciar') { if (desce && !jogo.menu) reiniciar(); return; }
       comandoDe(dev, cmd, desce);
@@ -1889,6 +1889,7 @@ window.iniciarJogo = () => {
       e.preventDefault(); if (e.repeat) return;
       if (jogo.tela === 'titulo' && !jogo.menu) { tituloApertou('ok'); return; }
       if (!dono.numpad) { entrarP2('numpad'); return; }
+      if (jogo.tela !== 'luta' && !jogo.menu) { telaApertou(dono.numpad, 'ok'); return; }
       if (jogo.menu) menuApertou('ok'); else alternarMenu();
       return;
     }
@@ -1896,15 +1897,15 @@ window.iniciarJogo = () => {
     if (k === 'enter') {
       if (e.repeat) return;
       if (jogo.menu) { e.preventDefault(); menuApertou('ok'); return; }
-      if (jogo.tela === 'titulo') { e.preventDefault(); tituloApertou('ok'); return; }
+      if (jogo.tela !== 'luta') { e.preventDefault(); telaApertou(dono.teclado || 1, 'ok'); return; }
       if (!p2Humano && dono.teclado === 1 && temControleNoP1()) { e.preventDefault(); entrarP2('teclado'); return; }
     }
     const [dev, cmd] = teclaDe(e);
     if (dev && comandoDe(dev, cmd, true, e.repeat)) e.preventDefault();
     if (e.repeat) return;
-    if (k === 'p' && jogo.tela !== 'titulo') alternarMenu();
+    if (k === 'p' && jogo.tela === 'luta') alternarMenu();
     if (k === 'h') alternar('caixas', bCaixas);
-    if (k === 'r' && !jogo.menu && jogo.tela !== 'titulo') reiniciar();
+    if (k === 'r' && !jogo.menu && jogo.tela === 'luta') reiniciar();
     if (k === '.' && jogo.pausa) for (const p of [p1, p2]) { p.f = (p.f + 1) % p.n; p.t = 0; }
   });
   addEventListener('keyup', e => { const [dev, cmd] = teclaDe(e); if (dev) comandoDe(dev, cmd, false); });
@@ -1939,7 +1940,7 @@ window.iniciarJogo = () => {
     if (m.pag === 'dev') {
       const lista = animsP1(), anim = lista[animDev.i % lista.length];
       return [
-        { txt: '‹ Voltar', f: () => { m.pag = 'principal'; m.sel = m.doTitulo ? 6 : 7; } },
+        { txt: '‹ Voltar', f: () => { m.pag = 'principal'; m.sel = jogo.modo === 'torre' ? 3 : m.doTitulo ? 6 : 7; } },
         { txt: 'Camera lenta ' + simNao(jogo.lenta), f: () => el('bLenta').click() },
         { txt: 'Caixas e ancora ' + simNao(jogo.caixas), f: () => el('bCaixas').click() },
         { txt: 'Boneco P2 defende ' + simNao(jogo.defende), f: () => el('bDefende').click() },
@@ -1953,7 +1954,21 @@ window.iniciarJogo = () => {
         { txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } },
       ];
     }
+    if (m.pag === 'jogar') return [
+      { txt: 'Modo torres', f: () => abrirSelecao('torre') },
+      { txt: 'Luta livre contra a IA', f: () => abrirSelecao('livre') },
+      { txt: '‹ Voltar', f: fecharMenu },
+    ];
     const doTitulo = m.doTitulo;
+    // na torre: sem trocar lutador, mapa ou IA (é a torre que escolhe)
+    if (jogo.modo === 'torre' && !doTitulo) return [
+      { txt: 'Continuar', f: fecharMenu },
+      { txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } },
+      { txt: '‹ ' + textoVolume() + ' ›', lado: d => mudarVolume(d * 0.1), f: () => mudarVolume(musica.vol >= 1 ? -1 : 0.1) },
+      { txt: 'Modo dev ›', f: () => { m.pag = 'dev'; m.sel = 3; } },
+      { txt: 'Tela cheia', f: () => { window.LEGADO_CHEIA?.(); } },
+      { txt: 'Desistir da torre', f: () => { fecharMenu(); voltarAoTitulo(); } },
+    ];
     return [
       { txt: doTitulo ? '‹ Voltar' : 'Continuar', f: fecharMenu },
       { txt: '‹ P1 ' + PERSONAGENS[el('selP1').value].nome + ' ›', lado: d => trocarLutador(el('selP1'), d), f: () => trocarLutador(el('selP1'), 1) },
@@ -1978,32 +1993,45 @@ window.iniciarJogo = () => {
     else if (cmd === 'esq' || cmd === 'dir') o.lado?.(cmd === 'dir' ? 1 : -1);
     else if (['ok', 'soco-fraco', 'chute-fraco'].includes(cmd)) o.f();
     else if (['soco-forte', 'chute-forte', 'voltar'].includes(cmd)) {
-      if (m.pag === 'dev') { m.pag = 'principal'; m.sel = m.doTitulo ? 6 : 7; } else fecharMenu();
+      if (m.pag === 'dev') { m.pag = 'principal'; m.sel = jogo.modo === 'torre' ? 3 : m.doTitulo ? 6 : 7; } else fecharMenu();
     }
   }
-  // onde cada opção fica na tela (desenho e toque/clique usam o mesmo)
-  const MENU_Y0 = 178, MENU_PASSO = 56, MENU_ALT = 38;
+  // onde cada opção fica na tela (desenho e toque/clique usam o mesmo): tudo no meio da tela,
+  // título com a grafite dourada e as opções com a gótica roxa
+  function layoutMenu(n) {
+    const alt = 22, passo = 42, altTitulo = 44;
+    const bloco = altTitulo + 46 + n * passo + 30;
+    const topo = Math.round((H - bloco) / 2);
+    return { alt, passo, altTitulo, yTitulo: topo + altTitulo, y0: topo + altTitulo + 46 + alt + 8, topo, bloco };
+  }
   function desenharMenu() {
     const ops = opcoesMenu(), m = jogo.menu; m.sel = Math.min(m.sel, ops.length - 1);
-    const titulo = m.pag === 'dev' ? 'Modo dev' : m.doTitulo ? 'Ajustes' : 'Pausa';
+    const titulo = m.pag === 'dev' ? 'MODO DEV' : m.pag === 'jogar' ? 'JOGAR' : m.doTitulo ? 'AJUSTES' : 'PAUSA';
+    const L = layoutMenu(ops.length);
+    const dica = [['mover', 'escolher'], ['ok', 'confirmar'], ['voltar', 'voltar']];
+    const larg = Math.max(460, dicas(dica, 0, 0, 22, true) + 60, ...ops.map(o => larguraFonte('roxa', o.txt, L.alt) + 120));
     ctx.save();
-    ctx.fillStyle = 'rgba(8,4,18,0.74)'; ctx.fillRect(0, 0, W, H);
-    for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 4]]) escreverGotico(titulo, W / 2 + dx, 62 + dy, 86, 'center', '#1a0a2a');
-    escreverGotico(titulo, W / 2, 62, 86, 'center', '#f3e6c8');
+    ctx.fillStyle = 'rgba(8,4,18,0.6)'; ctx.fillRect(0, 0, W, H);
+    // painel no meio
+    ctx.fillStyle = 'rgba(14,7,28,0.92)'; ctx.fillRect(W / 2 - larg / 2, L.topo - 24, larg, L.bloco + 36);
+    ctx.strokeStyle = '#4a3770'; ctx.lineWidth = 3; ctx.strokeRect(W / 2 - larg / 2, L.topo - 24, larg, L.bloco + 36);
+    textoFonte('ouro', titulo, W / 2, L.yTitulo, L.altTitulo);
     const pulso = 0.5 + 0.5 * Math.sin(performance.now() / 180);
     ops.forEach((o, i) => {
-      const y = MENU_Y0 + i * MENU_PASSO, sel = i === m.sel;
-      if (sel) {
-        ctx.fillStyle = `rgba(164,107,255,${0.25 + 0.15 * pulso})`;
-        ctx.fillRect(W / 2 - 360, y - 8, 720, MENU_ALT + 16);
+      const y = L.y0 + i * L.passo, selec = i === m.sel;
+      if (selec) {
+        const w = larguraFonte('roxa', o.txt, L.alt) + 60;
+        ctx.fillStyle = `rgba(164,107,255,${0.22 + 0.14 * pulso})`;
+        ctx.fillRect(W / 2 - w / 2, y - L.alt * 1.45, w, L.passo - 4);
+        setaPixel(W / 2 - w / 2 - 14, y - L.alt * 0.5, 4, 1, '#ffd35a');
       }
-      for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 3]]) escreverGotico(o.txt, W / 2 + dx, y + dy, MENU_ALT, 'center', '#12061f');
-      escreverGotico(o.txt, W / 2, y, MENU_ALT, 'center', sel ? '#ffd35a' : '#cfc3e6');
+      ctx.save(); if (!selec) ctx.globalAlpha = 0.72;
+      textoFonte('roxa', o.txt, W / 2, y, L.alt);
+      ctx.restore();
     });
-    ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#bfb3d6';
-    ctx.fillText('cima/baixo escolhe · esquerda/direita troca ‹ › · soco, chute ou ENTER confirma · START / P volta pra luta',
-                 W / 2, MENU_Y0 + ops.length * MENU_PASSO + 22);
-    if (jogo.carregando) { ctx.fillStyle = '#c79bff'; ctx.fillText('CARREGANDO LUTADOR…', W / 2, MENU_Y0 + ops.length * MENU_PASSO + 46); }
+    const yDica = L.y0 + (ops.length - 1) * L.passo + 34;
+    dicas(dica, W / 2, yDica + 10, 22);
+    if (jogo.carregando) textoFonte('roxa', 'carregando lutador...', W / 2, yDica + 22, 12);
     ctx.restore();
   }
   // ---------- trilha sonora ----------
@@ -2028,7 +2056,7 @@ window.iniciarJogo = () => {
   for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, liberarSom, { capture: true });
   // troca de música quando muda de tela; na pausa abaixa
   function atualizarMusica() {
-    const quer = jogo.tela === 'titulo' ? 'titulo' : 'luta';
+    const quer = jogo.tela === 'luta' ? 'luta' : 'titulo';
     if (musica.atual !== quer) {
       musica.atual = quer;
       musica.el.src = window.comVersao(MUSICAS[quer]);
@@ -2102,16 +2130,12 @@ window.iniciarJogo = () => {
   // o que cada opção faz (roda depois da barra piscar)
   function escolherNoTitulo(i) {
     const iaAntes = localStorage.getItem('legado-ia');
-    if (i === 0) {             // iniciar jogo: contra a IA
-      if (iaNivel === 'off') iaNivel = IA_NIVEIS[iaAntes] ? iaAntes : 'thugg';
-      sairP2(); jogo.infinita = false; entrarNaLuta();
-    } else if (i === 1) {      // versus: o P2 entra com START / ENTER do numérico
-      sairP2(); iaNivel = 'off'; jogo.infinita = false; entrarNaLuta();
-      jogo.mensagem('P2: START OU ENTER DO NUMERICO', '#9fd8ff', 2.5);
-    } else if (i === 2) {      // treinamento: sala de treino, boneco parado, barra infinita
-      sairP2(); iaNivel = 'off'; jogo.infinita = true;
-      const sc = el('selCenario'); sc.value = 'treino'; sc.onchange();
-      entrarNaLuta();
+    if (i === 0) {             // iniciar jogo: direto pro modo torres
+      abrirSelecao('torre');
+    } else if (i === 1) {      // versus: seleção dos dois (o P2 entra com START / ENTER do numérico)
+      abrirSelecao('versus');
+    } else if (i === 2) {      // treinamento: escolhe o lutador e o boneco; sala de treino, barra infinita
+      sairP2(); abrirSelecao('treino');
     } else if (i === 3) {      // configurações: o mesmo menu da pausa (lutadores, mapa, IA, modo dev)
       abrirMenu(); jogo.menu.doTitulo = true;
     } else {                   // sair: sai da tela cheia e tenta fechar a janela
@@ -2122,7 +2146,7 @@ window.iniciarJogo = () => {
     el('bInfinita')?.classList.toggle('on', jogo.infinita);
   }
   function entrarNaLuta() { jogo.tela = 'luta'; reiniciar(); }
-  function voltarAoTitulo() { jogo.tela = 'titulo'; titulo.confirmou = null; titulo.tTroca = -9; soltarTeclas(); }
+  function voltarAoTitulo() { jogo.modo = null; jogo.tela = 'titulo'; titulo.confirmou = null; titulo.tTroca = -9; soltarTeclas(); }
   // estrela de 4 pontas feita de pixels (cresce e diminui em degraus)
   function estrelaPixel(x, y, tam, cor) {
     const p = 3;
@@ -2190,11 +2214,660 @@ window.iniciarJogo = () => {
     if (i !== titulo.sel) { titulo.de = titulo.sel; titulo.sel = i; titulo.tTroca = performance.now() / 1000; }
     tituloApertou('ok');
   });
+  // ---------- fontes novas: grafite dourada (maiúsculas) e gótica roxa (minúsculas e números) ----------
+  // letras claras no fundo preto: o brilho vira a transparência (a cor da letra fica)
+  const FONTE_OURO_IMG = carregar('../assets/hud/fontes/grafite-ouro-2.webp', cargaCenarios);
+  const FONTE_ROXA_IMG = carregar('../assets/hud/fontes/roxa.webp', cargaCenarios);
+  // [x, y, largura, altura] na imagem; a base de todas é o pé do quadro (estilo grafite)
+  // grafite dourada (assets/hud/fontes/grafite-ouro-2.webp): [x, y, largura, altura], o pé do quadro na linha de base
+  const GLIFOS_OURO = {
+    A: [111, 128, 181, 163], B: [320, 122, 169, 163], C: [538, 128, 122, 162], D: [703, 122, 145, 163], E: [876, 128, 140, 170],
+    F: [119, 360, 174, 168], G: [306, 386, 143, 150], H: [468, 360, 123, 176], I: [612, 360, 110, 171], J: [742, 360, 101, 176],
+    K: [844, 360, 191, 176], L: [111, 602, 162, 162], M: [314, 609, 169, 168], N: [531, 621, 141, 156], O: [715, 609, 127, 161],
+    P: [896, 615, 120, 155], Q: [104, 848, 142, 169], R: [320, 842, 163, 175], S: [538, 854, 128, 158], T: [696, 848, 166, 163],
+    U: [863, 848, 154, 163], V: [111, 1107, 115, 166], W: [278, 1107, 171, 167], X: [511, 1100, 127, 181], Y: [670, 1088, 146, 193],
+    Z: [849, 1113, 167, 166],
+  };
+  // [x, y, largura, altura, linha de base] (a gótica tem letras que sobem e descem da linha)
+  const GLIFOS_ROXA = {
+    a: [852, 65, 98, 117, 182], b: [950, 27, 96, 157, 182], c: [1047, 66, 86, 122, 182], d: [1135, 30, 93, 148, 182],
+    e: [1230, 66, 74, 116, 182], f: [1306, 24, 82, 153, 182], g: [1366, 65, 99, 153, 182],
+    h: [830, 200, 105, 158, 358], i: [944, 200, 50, 158, 358], j: [1012, 200, 46, 188, 358], k: [1066, 200, 104, 158, 358],
+    l: [1172, 200, 59, 158, 358], m: [1235, 240, 148, 118, 358], n: [1384, 240, 104, 118, 358],
+    o: [848, 394, 86, 116, 512], p: [940, 394, 94, 150, 512], q: [1040, 395, 96, 145, 512], r: [1138, 397, 87, 118, 512],
+    s: [1220, 394, 78, 119, 512], t: [1306, 359, 61, 156, 512], u: [1370, 399, 105, 116, 512],
+    v: [860, 539, 104, 117, 655], w: [978, 539, 154, 116, 655], x: [1136, 539, 108, 115, 655], y: [1249, 539, 95, 143, 655],
+    z: [1352, 540, 91, 105, 655],
+    0: [852, 685, 112, 90, 778], 1: [980, 685, 104, 95, 778], 2: [1093, 685, 109, 90, 778], 3: [1213, 685, 101, 91, 778],
+    4: [1331, 685, 125, 95, 778], 5: [859, 782, 105, 101, 888], 6: [978, 786, 109, 102, 888], 7: [1098, 787, 102, 101, 888],
+    8: [1214, 787, 104, 100, 888], 9: [1332, 787, 114, 107, 888],
+    '!': [1254, 907, 22, 73, 978], '?': [1291, 910, 42, 70, 978], '.': [1341, 954, 21, 21, 976], ',': [1380, 951, 21, 29, 976],
+    ':': [1417, 920, 22, 55, 976], ';': [1456, 917, 24, 63, 976],
+  };
+  // enfeites da grafite roxa: estrela e coroa
+  const ENFEITE = { estrela: [58, 872, 109, 109], coroa: [363, 889, 99, 80] };
+  let ouroAlfa = null, roxaAlfa = null;
+  function semFundoCor(img) {   // como semFundoPreto, mas de outra cor (só a transparência muda)
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    try {
+      const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+      for (let i = 0; i < d.length; i += 4) d[i + 3] = Math.min(255, Math.max(d[i], d[i + 1], d[i + 2]) * 3);
+      x.putImageData(im, 0, 0);
+    } catch (_) {}
+    return c;
+  }
+  const fonteOuro = () => ouroAlfa || (FONTE_OURO_IMG.naturalWidth ? ouroAlfa = semFundoCor(FONTE_OURO_IMG) : null);
+  const fonteRoxa = () => roxaAlfa || (FONTE_ROXA_IMG.naturalWidth ? roxaAlfa = semFundoCor(FONTE_ROXA_IMG) : null);
+  const auxFonte = document.createElement('canvas');
+  // escreve com uma das fontes novas. y = linha de base; alt = altura da letra na tela
+  // (ouro: altura das maiúsculas; roxa: altura das minúsculas sem haste). cor: pinta tudo dessa cor
+  // (sombra/contorno); sem cor, usa a cor da arte. Sinais que a fonte não tem saem numa serifada
+  function larguraFonte(fonte, txt, alt) { return escreverFonte(fonte, txt, 0, 0, alt, 'left', null, true); }
+  function escreverFonte(fonte, txt, x, y, alt, alinhar = 'left', cor = null, soMedir = false) {
+    const ouro = fonte === 'ouro', img = ouro ? fonteOuro() : fonteRoxa();
+    if (!img) return 0;
+    const ref = ouro ? 165 : 117, s = alt / ref, junta = (ouro ? -16 : -4) * s, espaco = (ouro ? 70 : 46) * s;
+    let letras = [...String(txt).normalize('NFD').replace(/[̀-ͯ]/g, '')];
+    letras = letras.map(l => ouro ? l.toUpperCase() : l.toLowerCase());
+    const glifo = l => ouro ? (GLIFOS_OURO[l] ? [...GLIFOS_OURO[l], 'o'] : GLIFOS_ROXA[l] ? [...GLIFOS_ROXA[l], 'r'] : null)
+                            : (GLIFOS_ROXA[l] ? [...GLIFOS_ROXA[l], 'r'] : null);
+    // números na fonte dourada: usa os da roxa um pouco maiores
+    const sDe = g => g && g[g.length - 1] === 'r' && ouro ? alt / 100 : s;
+    const extra = `bold ${Math.round(alt * (ouro ? 0.8 : 1.15))}px Georgia, 'Times New Roman', serif`;
+    ctx.save(); ctx.font = extra;
+    const largDe = l => { const g = glifo(l); return g ? g[2] * sDe(g) + junta : l === ' ' ? espaco : ctx.measureText(l).width + 2 * s; };
+    const largs = letras.map(largDe), larg = largs.reduce((t, v) => t + v, -junta);
+    ctx.restore();
+    if (soMedir) return larg;
+    let px = alinhar === 'right' ? x - larg : alinhar === 'center' ? x - larg / 2 : x;
+    const alto = alt * 2.2, folga = Math.ceil(alt * 0.6);
+    auxFonte.width = Math.ceil(larg + 2 * folga); auxFonte.height = Math.ceil(alto + 2 * folga);
+    const a = auxFonte.getContext('2d'), ox = px - folga, topo = y - alt * 1.5 - folga;
+    a.clearRect(0, 0, auxFonte.width, auxFonte.height);
+    a.imageSmoothingEnabled = true; a.imageSmoothingQuality = 'high';
+    a.font = extra; a.textBaseline = 'alphabetic'; a.fillStyle = ouro ? '#ffd23a' : '#d9c8ff';
+    let n = 0;
+    for (const l of letras) {
+      const g = glifo(l);
+      if (g) {
+        const fonteG = g[g.length - 1] === 'o' ? img : fonteRoxa(), k = sDe(g);
+        // ouro: pé do quadro na linha de base; roxa: a linha de base da fileira da letra
+        const yTopo = g[g.length - 1] === 'o' ? y - g[3] * k : y - (g[4] - g[1]) * k;
+        a.drawImage(fonteG, g[0], g[1], g[2], g[3], px - ox, yTopo - topo, g[2] * k, g[3] * k);
+      } else if (l !== ' ') a.fillText(l, px - ox, y - topo);
+      px += largs[n++];
+    }
+    if (cor) { a.globalCompositeOperation = 'source-in'; a.fillStyle = cor; a.fillRect(0, 0, auxFonte.width, auxFonte.height); a.globalCompositeOperation = 'source-over'; }
+    ctx.drawImage(auxFonte, Math.round(ox), Math.round(topo));
+    return larg;
+  }
+  // com contorno escuro (lê em cima de qualquer fundo)
+  function textoFonte(fonte, txt, x, y, alt, alinhar = 'center', contorno = '#12061f') {
+    const e = Math.max(2, Math.round(alt / 14));
+    for (const [dx, dy] of [[-e, 0], [e, 0], [0, -e], [0, e + 1], [e, e + 1]]) escreverFonte(fonte, txt, x + dx, y + dy, alt, alinhar, contorno);
+    return escreverFonte(fonte, txt, x, y, alt, alinhar);
+  }
+  function desenharEnfeite(tipo, cx, cy, alt, alfa = 1) {
+    const f = fonteRoxa(); if (!f) return;
+    const [sx, sy, sw, sh] = ENFEITE[tipo], s = alt / sh;
+    ctx.save(); ctx.globalAlpha *= alfa;
+    ctx.drawImage(f, sx, sy, sw, sh, Math.round(cx - sw * s / 2), Math.round(cy - alt / 2), sw * s, alt);
+    ctx.restore();
+  }
+
+  // ---------- retratos (fotos da tela de seleção) ----------
+  const RETRATO_IMG = {};
+  for (const ch of NOMES) RETRATO_IMG[ch] = carregar(`../assets/sprites/lutadores/${ch}/retrato/retrato.png`, cargaCenarios, true);
+  // cabeça recortada da foto (quadrado), pra grade e pro HUD
+  const cabecas = {};
+  function cabeca(ch) {
+    if (cabecas[ch]) return cabecas[ch];
+    const img = RETRATO_IMG[ch]; if (!img?.naturalWidth) return null;
+    const w = img.naturalWidth, h = img.naturalHeight;
+    let cx = w / 2, topo = 0;
+    try {
+      const a = document.createElement('canvas'); a.width = w; a.height = h;
+      const ax = a.getContext('2d'); ax.drawImage(img, 0, 0);
+      const d = ax.getImageData(0, 0, w, h).data, cheio = (i, j) => d[(j * w + i) * 4 + 3] > 100;
+      const linha = j => { for (let i = 0; i < w; i++) if (cheio(i, j)) return true; return false; };
+      while (topo < h - 1 && !linha(topo)) topo++;
+      // meio da cabeça: média dos pixels do topo da figura
+      let soma = 0, n = 0;
+      for (let j = topo; j < topo + h * 0.12; j++) for (let i = 0; i < w; i++) if (cheio(i, j)) { soma += i; n++; }
+      if (n) cx = soma / n;
+    } catch (_) {}
+    const lado = h * 0.25;
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = lado > 128; x.imageSmoothingQuality = 'high';
+    x.drawImage(img, cx - lado / 2, topo - lado * 0.08, lado, lado, 0, 0, 128, 128);
+    return cabecas[ch] = c;
+  }
+  // foto inteira, de pé com o pé em "base"; espelhar = olhando pra esquerda (lado do P2)
+  // animação de parado (idle) do lutador, grande, com o pé em "base"; enquanto os quadros não
+  // chegaram, pede pra baixar e devolve false (aí vai a foto no lugar)
+  function desenharIdle(ch, cx, base, escala, espelhar = false, brilho = 0) {
+    if (!pronto(ch)) return false;
+    carregarPersonagem(ch);
+    const quadros = imgs[ch]?.parado, m = SPRITES[ch]?.parado;
+    if (!quadros?.length || !m || !quadros.every(q => q.complete && q.naturalWidth)) return false;
+    const cfg = PERSONAGENS[ch].anim?.parado || {}, ms = cfg.ms ?? 150, n = quadros.length;
+    const dur = f => (Array.isArray(ms) ? ms[Math.min(f, ms.length - 1)] : ms) / 1000;
+    let total = 0; for (let f = 0; f < n; f++) total += dur(f);
+    let t = (performance.now() / 1000) % total, f = 0;
+    while (f < n - 1 && t >= dur(f)) { t -= dur(f); f++; }
+    const tam = cfg.tamanho, k = escala * (PERSONAGENS[ch].tamanho || 1) * (tam == null ? 1 : Array.isArray(tam) ? (tam[f] ?? tam[tam.length - 1]) : tam);
+    const des = (cfg.desloca?.[f] || 0) * escala, img = quadros[f], dir = espelhar ? -1 : 1;
+    // sombra no chão e brilho atrás
+    const g = ctx.createRadialGradient(cx, base - 220, 10, cx, base - 220, 300);
+    g.addColorStop(0, 'rgba(150,90,255,0.30)'); g.addColorStop(1, 'rgba(150,90,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(cx - 320, base - 560, 640, 600);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(cx, base, 120, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(cx + dir * des), Math.round(base)); ctx.scale(dir * k, k);
+    ctx.drawImage(img, -m.ancoraX, -m.ancoraY);
+    if (brilho > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = brilho; ctx.drawImage(img, -m.ancoraX, -m.ancoraY); }
+    ctx.restore();
+    return true;
+  }
+  function desenharRetratoGrande(ch, cx, base, altMax, largMax, espelhar = false, brilho = 0) {
+    const img = RETRATO_IMG[ch];
+    // brilho no chão atrás
+    const g = ctx.createRadialGradient(cx, base - altMax * 0.45, 10, cx, base - altMax * 0.45, altMax * 0.6);
+    g.addColorStop(0, 'rgba(150,90,255,0.30)'); g.addColorStop(1, 'rgba(150,90,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(cx - altMax, base - altMax * 1.1, altMax * 2, altMax * 1.2);
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(cx, base, largMax * 0.42, 14, 0, 0, Math.PI * 2); ctx.fill();
+    if (!pronto(ch) || !img?.naturalWidth) {
+      // ainda não entrou no jogo: caixa preta com interrogação
+      const bw = largMax * 0.7, bh = altMax * 0.8;
+      ctx.fillStyle = '#000'; ctx.fillRect(cx - bw / 2, base - bh, bw, bh);
+      ctx.strokeStyle = '#2b2140'; ctx.lineWidth = 3; ctx.strokeRect(cx - bw / 2, base - bh, bw, bh);
+      textoFonte('roxa', '?', cx, base - bh / 2 + 40, 90);
+      return;
+    }
+    const s = Math.min(altMax / img.naturalHeight, largMax / img.naturalWidth);
+    const w = img.naturalWidth * s, h = img.naturalHeight * s;
+    ctx.save();
+    ctx.imageSmoothingEnabled = s < 1; ctx.imageSmoothingQuality = 'high';
+    ctx.translate(cx, base); if (espelhar) ctx.scale(-1, 1);
+    ctx.drawImage(img, -w / 2, -h, w, h);
+    if (brilho > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = brilho; ctx.drawImage(img, -w / 2, -h, w, h); }
+    ctx.restore();
+  }
+  // fundo das telas de menu: roxo escuro com listras em diagonal e cantos escuros
+  function fundoTelas(t) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#140825'); g.addColorStop(1, '#06030c');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.strokeStyle = 'rgba(164,107,255,0.06)'; ctx.lineWidth = 14;
+    const des = (t * 30) % 60;
+    for (let x = -H; x < W + H; x += 60) { ctx.beginPath(); ctx.moveTo(x + des, 0); ctx.lineTo(x + des - H, H); ctx.stroke(); }
+    ctx.restore();
+    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.7)');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  }
+  // seta de pixel (triângulo em degraus)
+  function setaPixel(x, y, tam, dir, cor) {
+    ctx.fillStyle = cor;
+    for (let i = 0; i < tam; i++) ctx.fillRect(dir > 0 ? x + i * 3 : x - i * 3 - 3, y - (tam - i) * 3, 3, (tam - i) * 6);
+  }
+  const ehOk = cmd => ['ok', 'soco-fraco', 'chute-fraco', 'especial', 'super'].includes(cmd);
+  const ehVoltar = cmd => ['soco-forte', 'chute-forte', 'voltar'].includes(cmd);
+
+  // ---------- dicas com os botões (Xbox com controle ligado, teclas do teclado sem controle) ----------
+  const ICONES_IMG = carregar('../assets/hud/botoes-xbox.webp', cargaCenarios);
+  const ICONE = {
+    L: [167, 254, 135, 144], R: [401, 254, 142, 143], LT: [641, 244, 161, 153], RT: [872, 244, 160, 153],
+    LB: [1065, 265, 214, 113], RB: [1311, 265, 216, 113], dpad: [100, 545, 166, 168], A: [336, 547, 159, 162],
+    B: [554, 546, 158, 162], X: [774, 548, 160, 160], Y: [993, 548, 159, 160], menu: [1208, 548, 156, 160], view: [1423, 548, 160, 160],
+  };
+  let iconesAlfa = null;
+  const iconesPad = () => iconesAlfa || (ICONES_IMG.naturalWidth ? iconesAlfa = semFundoCor(ICONES_IMG) : null);
+  const usandoControle = () => document.body.classList.contains('controle') || temControleNoP1();
+  // cada ação: o botão do controle (A confirma = chute fraco, B volta = chute forte) e a tecla do teclado
+  const BOTAO_ACAO = {
+    mover: { pad: ['dpad'], tecla: ['wasd'] }, lados: { pad: ['dpad'], tecla: ['a d'] },
+    ok: { pad: ['A'], tecla: ['j'] }, voltar: { pad: ['B'], tecla: ['i'] },
+    p2: { pad: ['menu'], tecla: ['enter num'], sempre: true },
+  };
+  // tecla do teclado no mesmo jeito dos botões: dourada com a letra escura
+  function teclaDesenho(txt, x, y, alt, medir = false) {
+    ctx.save(); ctx.font = `bold ${Math.round(alt * 0.55)}px system-ui, sans-serif`;
+    const w = Math.max(alt, ctx.measureText(txt.toUpperCase()).width + alt * 0.5);
+    if (!medir) {
+      const topo = y - alt;
+      ctx.fillStyle = '#3a2200'; ctx.fillRect(x, topo + 2, w, alt);
+      ctx.fillStyle = '#e8b420'; ctx.fillRect(x, topo, w, alt - 2);
+      ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + 2, topo + 2, w - 4, alt * 0.35);
+      ctx.strokeStyle = '#5a3500'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, topo + 1, w - 2, alt - 3);
+      ctx.fillStyle = '#2a1600'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt.toUpperCase(), x + w / 2, topo + alt / 2);
+    }
+    ctx.restore();
+    return w;
+  }
+  function iconeDesenho(nome, x, y, alt, medir = false) {
+    const g = ICONE[nome], img = iconesPad(); if (!g) return 0;
+    const w = g[2] * alt / g[3];
+    if (!medir && img) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, g[0], g[1], g[2], g[3], x, y - alt, w, alt); ctx.restore(); }
+    return w;
+  }
+  // itens: [[ação, texto], ...]; desenha centralizado em cx, com a base em y; alt = altura do botão
+  function dicas(itens, cx, y, alt = 26, medir = false) {
+    const pad = usandoControle(), vao = alt * 0.3, entre = alt * 0.9, altTxt = alt * 0.5;
+    const pedacos = itens.map(([acao, txt]) => {
+      const b = BOTAO_ACAO[acao], lista = b.sempre ? [['pad', b.pad[0]], ['tecla', b.tecla[0]]] : pad ? b.pad.map(n => ['pad', n]) : b.tecla.map(n => ['tecla', n]);
+      const largs = lista.map(([tipo, n]) => tipo === 'pad' ? iconeDesenho(n, 0, 0, alt, true) : teclaDesenho(n, 0, 0, alt * 0.85, true));
+      const wTxt = larguraFonte('roxa', txt, altTxt);
+      return { lista, largs, txt, wTxt, w: largs.reduce((a, v) => a + v, 0) + vao * (lista.length - 1) + vao + wTxt };
+    });
+    const total = pedacos.reduce((a, p) => a + p.w, 0) + entre * (pedacos.length - 1);
+    if (medir) return total;
+    let x = cx - total / 2;
+    for (const p of pedacos) {
+      p.lista.forEach(([tipo, n], i) => {
+        if (tipo === 'pad') iconeDesenho(n, x, y, alt); else teclaDesenho(n, x, y - alt * 0.08, alt * 0.85);
+        x += p.largs[i] + vao;
+      });
+      textoFonte('roxa', p.txt, x, y - alt * 0.28, altTxt, 'left');
+      x += p.wTxt + entre;
+    }
+    return total;
+  }
+
+  // ---------- tela de seleção de personagens ----------
+  // os 13 do elenco: os que já estão no jogo e caixas pretas pros que ainda vão entrar
+  const ELENCO_FUTURO = { 'vet-edu': 'VET EDU', arthurzim: 'ARTHURZIM', crivin: 'CRIVIN', matutue: 'MATUTUE', xvictor: 'XVICTOR', yungsat: 'YUNGSAT' };
+  const ELENCO = [...NOMES, ...Object.keys(ELENCO_FUTURO).filter(c => !NOMES.includes(c))];
+  const pronto = ch => NOMES.includes(ch);
+  const nomeDe = ch => PERSONAGENS[ch]?.nome || ELENCO_FUTURO[ch] || ch.toUpperCase();
+  const MODOS = { torre: 'modo torres', versus: 'versus', livre: 'luta livre', treino: 'treinamento' };
+  // grade: fileiras de 5 e 4 alternadas, no meio da tela
+  const GRADE = { lado: 92, vao: 10, y0: 136 };
+  function posGrade() {
+    const out = []; let k = 0, li = 0;
+    while (k < ELENCO.length) {
+      const n = Math.min(li % 2 ? 4 : 5, ELENCO.length - k);
+      const larg = n * GRADE.lado + (n - 1) * GRADE.vao, x0 = W / 2 - larg / 2;
+      for (let i = 0; i < n; i++, k++) out.push({ ch: ELENCO[k], x: x0 + i * (GRADE.lado + GRADE.vao), y: GRADE.y0 + li * (GRADE.lado + GRADE.vao), linha: li });
+      li++;
+    }
+    return out;
+  }
+  function moverNaGrade(i, cmd) {
+    const ps = posGrade(), p = ps[i], nLin = ps[ps.length - 1].linha + 1;
+    if (cmd === 'esq' || cmd === 'dir') {
+      const fila = ps.filter(q => q.linha === p.linha), j = fila.indexOf(p);
+      return ps.indexOf(fila[(j + (cmd === 'dir' ? 1 : -1) + fila.length) % fila.length]);
+    }
+    const alvo = (p.linha + (cmd === 'baixo' ? 1 : -1) + nLin) % nLin;
+    const fila = ps.filter(q => q.linha === alvo);
+    let melhor = fila[0];
+    for (const q of fila) if (Math.abs(q.x - p.x) < Math.abs(melhor.x - p.x)) melhor = q;
+    return ps.indexOf(melhor);
+  }
+  const sel = { modo: null, etapa: 'escolha', i: [0, 1], ok: [false, false], tOk: [-9, -9], nega: [-9, -9], mapa: 0 };
+  const MAPAS = () => Object.keys(CENARIOS).filter(k => k !== 'treino');
+  const precisaP2 = () => sel.modo !== 'torre';
+  function abrirSelecao(modo) {
+    jogo.menu = null; jogo.pausa = false; bPausa.classList.remove('on');
+    jogo.modo = modo; jogo.tela = 'selecao'; sel.modo = modo; sel.etapa = 'escolha';
+    sel.ok = [false, false];
+    const i1 = ELENCO.indexOf(selP1.value), i2 = ELENCO.indexOf(selP2.value);
+    sel.i = [Math.max(0, i1), Math.max(0, i2 >= 0 && i2 !== i1 ? i2 : (i1 + 1) % NOMES.length)];
+    if (modo === 'torre') sairP2();
+    sel.mapa = Math.max(0, MAPAS().indexOf(cenarioAtual));
+    soltarTeclas();
+  }
+  function selecaoApertou(lado, cmd) {
+    const agora = performance.now() / 1000;
+    if (sel.etapa === 'mapa') {
+      if (lado === 2 && p2Humano && !ehOk(cmd)) return;
+      const n = MAPAS().length;
+      if (cmd === 'esq' || cmd === 'dir') sel.mapa = (sel.mapa + (cmd === 'dir' ? 1 : -1) + n) % n;
+      else if (ehOk(cmd)) comecarLuta();
+      else if (ehVoltar(cmd)) { sel.etapa = 'escolha'; sel.ok[1] = false; }
+      return;
+    }
+    // sem P2 de verdade, o P1 escolhe os dois (o P2 depois que ele confirmar o dele)
+    let k = lado - 1;
+    if (k === 1 && !p2Humano) return;
+    if (k === 0 && sel.ok[0] && precisaP2() && !p2Humano) k = 1;
+    if (['esq', 'dir', 'cima', 'baixo'].includes(cmd)) {
+      if (!sel.ok[k]) sel.i[k] = moverNaGrade(sel.i[k], cmd);
+    } else if (ehOk(cmd)) {
+      if (sel.ok[k]) return;
+      if (!pronto(ELENCO[sel.i[k]])) { sel.nega[k] = agora; return; }
+      sel.ok[k] = true; sel.tOk[k] = agora;
+      avancarSelecao();
+    } else if (ehVoltar(cmd)) {
+      if (sel.ok[k]) sel.ok[k] = false;
+      else if (k === 1 && lado === 1) sel.ok[0] = false;          // o P1 desfaz a escolha dele
+      else if (k === 0) voltarAoTitulo();
+    }
+  }
+  function avancarSelecao() {
+    if (sel.modo === 'torre') { if (sel.ok[0]) abrirTorres(); return; }
+    if (!sel.ok[0] || !sel.ok[1]) return;
+    if (sel.modo === 'treino') comecarLuta(); else sel.etapa = 'mapa';
+  }
+  // escolheu tudo: troca os lutadores e mostra a tela de VS enquanto carrega
+  function comecarLuta() {
+    selP1.value = ELENCO[sel.i[0]]; selP2.value = ELENCO[sel.i[1]];
+    const sc = el('selCenario');
+    if (sel.modo === 'treino') {
+      sc.value = 'treino'; iaNivel = 'off'; jogo.infinita = true;
+    } else {
+      sc.value = MAPAS()[sel.mapa]; jogo.infinita = false;
+      if (!p2Humano) { const s = localStorage.getItem('legado-ia'); iaNivel = IA_NIVEIS[s] ? s : 'thugg'; }
+    }
+    sc.onchange();
+    mostrarVS();
+  }
+  function desenharGrade(agora, cursores) {
+    posGrade().forEach((p, i) => {
+      const L = GRADE.lado;
+      ctx.fillStyle = '#000'; ctx.fillRect(p.x, p.y, L, L);
+      if (pronto(p.ch)) {
+        const c = cabeca(p.ch);
+        if (c) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(c, p.x + 2, p.y + 2, L - 4, L - 4); ctx.restore(); }
+        ctx.strokeStyle = '#4a3770';
+      } else {
+        // ainda não entrou: caixa preta
+        ctx.save(); ctx.globalAlpha = 0.22; escreverFonte('roxa', '?', p.x + L / 2, p.y + L / 2 + 22, 44, 'center'); ctx.restore();
+        ctx.strokeStyle = '#1e1630';
+      }
+      ctx.lineWidth = 2; ctx.strokeRect(p.x + 1, p.y + 1, L - 2, L - 2);
+      // cursores (P1 dourado, P2 roxo); os dois na mesma caixa: o do P2 por fora
+      for (const [k, cor, tag] of cursores) {
+        if (sel.i[k] !== i) continue;
+        const piscar = sel.ok[k] ? 1 : 0.65 + 0.35 * Math.sin(agora * 8);
+        const fora = k === 1 && sel.i[0] === i ? 5 : 0;
+        ctx.save(); ctx.globalAlpha = piscar; ctx.strokeStyle = cor; ctx.lineWidth = 5;
+        ctx.strokeRect(p.x - 3 - fora, p.y - 3 - fora, L + 6 + 2 * fora, L + 6 + 2 * fora);
+        ctx.restore();
+        ctx.fillStyle = cor; ctx.fillRect(p.x - 3 - fora + (k ? L - 30 + 2 * fora : 0), p.y - 22 - fora, 36, 20);
+        escreverFonte('roxa', tag, p.x - 3 - fora + (k ? L - 12 + 2 * fora : 15), p.y - 7 - fora, 13, 'center', '#12061f');
+        // tentou escolher quem ainda não está no jogo
+        if (agora - sel.nega[k] < 0.5) { ctx.fillStyle = 'rgba(255,60,60,0.35)'; ctx.fillRect(p.x, p.y, L, L); }
+      }
+    });
+  }
+  function desenharSelecao() {
+    const agora = performance.now() / 1000;
+    fundoTelas(agora);
+    textoFonte('ouro', 'ESCOLHA SEU LUTADOR', W / 2, 64, 36);
+    textoFonte('roxa', MODOS[sel.modo] || '', W / 2, 104, 18);
+    const p2Ativo = precisaP2() && (sel.ok[0] || p2Humano);
+    desenharGrade(agora, [[0, '#ffd35a', '1p'], ...(precisaP2() ? [[1, '#a46bff', p2Humano ? '2p' : 'cpu']] : [])]);
+    // fotos grandes dos dois lados
+    const ch1 = ELENCO[sel.i[0]], ch2 = ELENCO[sel.i[1]];
+    const flash = k => Math.max(0, 0.6 - (agora - sel.tOk[k]) * 2);
+    if (!desenharIdle(ch1, 205, 650, 1.2, false, flash(0))) desenharRetratoGrande(ch1, 205, 650, 520, 360, false, flash(0));
+    textoFonte('ouro', nomeDe(ch1), 205, 700, 30);
+    if (!pronto(ch1)) textoFonte('roxa', 'em breve', 205, 620, 18);
+    if (precisaP2()) {
+      ctx.save(); if (!p2Ativo) ctx.globalAlpha = 0.35;
+      if (!desenharIdle(ch2, W - 205, 650, 1.2, true, flash(1))) desenharRetratoGrande(ch2, W - 205, 650, 520, 360, true, flash(1));
+      textoFonte('ouro', nomeDe(ch2), W - 205, 700, 30);
+      if (!pronto(ch2)) textoFonte('roxa', 'em breve', W - 205, 620, 18);
+      ctx.restore();
+    } else {
+      textoFonte('roxa', 'escolha seu lutador', W - 205, 360, 20);
+      textoFonte('roxa', 'e suba a torre', W - 205, 392, 20);
+      desenharEnfeite('coroa', W - 205, 290, 70);
+    }
+    // embaixo da grade: quem está escolhendo e os comandos
+    const yInfo = GRADE.y0 + 3 * (GRADE.lado + GRADE.vao) + 34;
+    const fala = !sel.ok[0] ? 'p1 escolhe' : precisaP2() && !sel.ok[1] ? (p2Humano ? 'p2 escolhe' : 'escolha o oponente') : '';
+    if (fala) textoFonte('roxa', fala, W / 2, yInfo, 20);
+    dicas([['mover', 'escolher'], ['ok', 'confirmar'], ['voltar', 'voltar']], W / 2, yInfo + 46, 26);
+    if (sel.modo === 'versus' && !p2Humano) dicas([['p2', 'segundo jogador entra']], W / 2, yInfo + 86, 24);
+    if (sel.etapa === 'mapa') desenharEscolhaMapa(agora);
+  }
+  function desenharEscolhaMapa(agora) {
+    ctx.fillStyle = 'rgba(6,3,12,0.82)'; ctx.fillRect(0, 0, W, H);
+    textoFonte('ouro', 'ESCOLHA O LUGAR', W / 2, 120, 34);
+    const k = MAPAS()[sel.mapa], c = CENARIOS[k], bw = 640, bh = 360, x = W / 2 - bw / 2, y = 160;
+    ctx.fillStyle = '#000'; ctx.fillRect(x - 6, y - 6, bw + 12, bh + 12);
+    if (c.imagem?.naturalWidth) ctx.drawImage(c.imagem, x, y, bw, bh);
+    else { ctx.fillStyle = '#1b1430'; ctx.fillRect(x, y, bw, bh); }
+    ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 4; ctx.strokeRect(x - 4, y - 4, bw + 8, bh + 8);
+    const nome = c.nome.replace(/\s*\(.*\)/, '');
+    textoFonte('roxa', nome, W / 2, y + bh + 56, 26);
+    const pulo = Math.floor(agora * 4) % 2 * 3;
+    setaPixel(x - 40 - pulo, y + bh / 2 + 18, 7, -1, '#ffd35a');
+    setaPixel(x + bw + 40 + pulo, y + bh / 2 + 18, 7, 1, '#ffd35a');
+    dicas([['lados', 'trocar'], ['ok', 'confirmar'], ['voltar', 'voltar']], W / 2, y + bh + 104, 26);
+  }
+  // toque/clique na grade: escolhe quem está naquela caixa
+  function selecaoToque(x, y) {
+    if (sel.etapa === 'mapa') {
+      if (x < W / 2 - 330) selecaoApertou(1, 'esq'); else if (x > W / 2 + 330) selecaoApertou(1, 'dir'); else selecaoApertou(1, 'ok');
+      return;
+    }
+    const ps = posGrade(), i = ps.findIndex(p => x >= p.x && x <= p.x + GRADE.lado && y >= p.y && y <= p.y + GRADE.lado);
+    if (i < 0) return;
+    const k = sel.ok[0] && precisaP2() && !p2Humano ? 1 : 0;
+    if (sel.ok[k]) return;
+    sel.i[k] = i; selecaoApertou(1, 'ok');
+  }
+
+  // ---------- modo torres ----------
+  // escolhe o lutador, depois a torre; sobe luta por luta contra a IA (cada vez mais difícil).
+  // No topo da torre lendária ficam os bosses (caixas pretas até eles entrarem no jogo)
+  const TORRES = [
+    { id: 'novato', nome: 'NOVATO', lutas: 3, ia: ['lil-baby', 'lil-baby', 'thugg'] },
+    { id: 'guerreiro', nome: 'GUERREIRO', lutas: 5, ia: ['lil-baby', 'thugg', 'thugg', 'og-gangsta', 'og-gangsta'] },
+    { id: 'lenda', nome: 'LENDA', lutas: 99, ia: ['thugg', 'og-gangsta'], bosses: 3 },
+  ];
+  const torre = { escolha: 0, def: null, adv: [], pos: 0, resultado: null, tSubiu: -9, tResultado: -9 };
+  function torresVencidas() { try { return JSON.parse(localStorage.getItem('legado-torres') || '{}'); } catch (_) { return {}; } }
+  function venceuTorre(ch, id) { const v = torresVencidas(); (v[ch] = v[ch] || []).includes(id) || v[ch].push(id); try { localStorage.setItem('legado-torres', JSON.stringify(v)); } catch (_) {} }
+  function abrirTorres() { jogo.tela = 'torres'; soltarTeclas(); }
+  function torresApertou(cmd) {
+    const n = TORRES.length;
+    if (cmd === 'esq' || cmd === 'dir') torre.escolha = (torre.escolha + (cmd === 'dir' ? 1 : -1) + n) % n;
+    else if (ehOk(cmd)) comecarTorre(TORRES[torre.escolha]);
+    else if (ehVoltar(cmd)) { sel.ok[0] = false; jogo.tela = 'selecao'; }
+  }
+  function comecarTorre(def) {
+    const eu = ELENCO[sel.i[0]];
+    const outros = NOMES.filter(c => c !== eu).sort(() => Math.random() - 0.5);
+    const n = Math.min(def.lutas, def.lutas >= 99 ? outros.length : def.lutas);
+    const adv = []; for (let i = 0; i < n; i++) adv.push(outros[i % outros.length]);
+    Object.assign(torre, { def, adv, pos: 0, resultado: null, tSubiu: -9, tResultado: -9 });
+    selP1.value = eu;
+    jogo.tela = 'torre'; soltarTeclas();
+  }
+  function lutarTorre() {
+    const i = torre.pos, ias = torre.def.ia;
+    selP2.value = torre.adv[i];
+    iaNivel = ias[Math.min(i, ias.length - 1)];
+    sairP2(); jogo.infinita = false;
+    // cenário sorteado a cada luta (nunca o mesmo da luta anterior)
+    const sc = el('selCenario'), m = MAPAS(), outros = m.filter(k => k !== torre.ultimoMapa), lista = outros.length ? outros : m;
+    sc.value = torre.ultimoMapa = lista[Math.floor(Math.random() * lista.length)]; sc.onchange();
+    torre.resultado = null;
+    mostrarVS();
+  }
+  function torreApertou(cmd) {
+    if (ehOk(cmd)) { if (torre.resultado === 'campeao') voltarAoTitulo(); else lutarTorre(); }
+    else if (ehVoltar(cmd)) voltarAoTitulo();
+  }
+  // fim de uma luta da torre: sobe um andar, perde (pode tentar de novo) ou termina a torre
+  function torreFimDaLuta(venceu) {
+    const agora = performance.now() / 1000;
+    jogo.tela = 'torre'; soltarTeclas();
+    if (venceu) {
+      torre.pos++; torre.tSubiu = agora;
+      if (torre.pos >= torre.adv.length) { torre.resultado = 'campeao'; torre.tResultado = agora; venceuTorre(selP1.value, torre.def.id); }
+    } else { torre.resultado = 'perdeu'; torre.tResultado = agora; }
+  }
+  function desenharTorres() {
+    const agora = performance.now() / 1000, eu = ELENCO[sel.i[0]], vencidas = torresVencidas()[eu] || [];
+    fundoTelas(agora);
+    textoFonte('ouro', 'ESCOLHA A TORRE', W / 2, 70, 38);
+    textoFonte('roxa', 'com ' + nomeDe(eu).toLowerCase(), W / 2, 112, 18);
+    const larg = 300, x0 = W / 2 - (TORRES.length * larg) / 2;
+    TORRES.forEach((t, k) => {
+      const cx = x0 + k * larg + larg / 2, escolhida = k === torre.escolha;
+      const lutas = t.lutas >= 99 ? NOMES.length - 1 : t.lutas, andares = lutas + (t.bosses || 0);
+      // a torre: uma caixa por andar, de baixo pra cima, afinando no topo
+      const base = 520, alt = Math.min(34, 330 / andares), pulo = escolhida ? Math.floor(agora * 3) % 2 * 2 : 0;
+      for (let a = 0; a < andares; a++) {
+        const bw = 120 - a * (50 / andares), y = base - (a + 1) * alt - pulo;
+        const boss = a >= lutas;
+        ctx.fillStyle = boss ? '#000' : escolhida ? '#3a2266' : '#22163a';
+        ctx.fillRect(cx - bw / 2, y + 2, bw, alt - 4);
+        ctx.strokeStyle = boss ? '#3d1020' : escolhida ? '#ffd35a' : '#4a3770'; ctx.lineWidth = 2;
+        ctx.strokeRect(cx - bw / 2, y + 2, bw, alt - 4);
+      }
+      if (vencidas.includes(t.id)) desenharEnfeite('coroa', cx, base - andares * alt - 34 - pulo, 44);
+      else desenharEnfeite('estrela', cx, base - andares * alt - 30 - pulo, 40, escolhida ? 1 : 0.5);
+      ctx.save(); if (!escolhida) ctx.globalAlpha = 0.6;
+      textoFonte('ouro', t.nome, cx, 580, 30);
+      textoFonte('roxa', lutas + ' lutas' + (t.bosses ? ' + bosses' : ''), cx, 616, 17);
+      ctx.restore();
+      if (escolhida) { ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 3; ctx.strokeRect(cx - larg / 2 + 14, 140, larg - 28, 500); }
+    });
+    dicas([['lados', 'escolher'], ['ok', 'entrar'], ['voltar', 'voltar']], W / 2, 700, 26);
+  }
+  function desenharTorre() {
+    const agora = performance.now() / 1000, t = torre, eu = selP1.value;
+    fundoTelas(agora);
+    textoFonte('ouro', 'TORRE ' + t.def.nome, W / 2, 62, 34);
+    const total = t.adv.length + (t.def.bosses || 0);
+    const L = Math.min(78, Math.floor((560 - (total - 1) * 8) / total)), passo = L + 8, base = 668;
+    const yDe = k => base - (k + 1) * passo + 8;
+    // andares (de baixo pra cima)
+    for (let k = 0; k < total; k++) {
+      const x = W / 2 - L / 2, y = yDe(k), boss = k >= t.adv.length;
+      ctx.fillStyle = '#000'; ctx.fillRect(x, y, L, L);
+      if (!boss) {
+        const c = cabeca(t.adv[k]);
+        ctx.save(); if (k < t.pos) ctx.globalAlpha = 0.35;
+        if (c) ctx.drawImage(c, x + 2, y + 2, L - 4, L - 4);
+        ctx.restore();
+        if (k < t.pos) desenharEnfeite('estrela', x + L / 2, y + L / 2, L * 0.6);
+      } else {
+        ctx.save(); ctx.globalAlpha = 0.3; escreverFonte('roxa', '?', x + L / 2, y + L / 2 + L * 0.2, L * 0.42, 'center'); ctx.restore();
+        textoFonte('roxa', 'boss', x + L + 34, y + L / 2 + 6, 13);
+      }
+      const atual = k === t.pos && t.resultado !== 'campeao';
+      ctx.strokeStyle = atual ? '#ffd35a' : boss ? '#3d1020' : '#4a3770'; ctx.lineWidth = atual ? 4 : 2;
+      ctx.strokeRect(x, y, L, L);
+    }
+    // marcador do jogador: sobe em degraus até o andar atual
+    const de = Math.max(0, t.pos - 1), ate = Math.min(t.pos, total - 1);
+    const passoAnim = Math.min(4, Math.floor((agora - t.tSubiu) / 0.12)) / 4;
+    const yM = yDe(de) + (yDe(ate) - yDe(de)) * passoAnim;
+    const xM = W / 2 - L / 2 - 26 - L;
+    const c1 = cabeca(eu);
+    ctx.fillStyle = '#000'; ctx.fillRect(xM, yM, L, L);
+    if (c1) ctx.drawImage(c1, xM + 2, yM + 2, L - 4, L - 4);
+    ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 3; ctx.strokeRect(xM, yM, L, L);
+    setaPixel(xM + L + 4 + Math.floor(agora * 4) % 2 * 3, yM + L / 2, 4, 1, '#ffd35a');
+    // lados: eu e o próximo oponente
+    desenharRetratoGrande(eu, 205, 640, 480, 340);
+    textoFonte('ouro', nomeDe(eu), 205, 690, 28);
+    if (t.resultado !== 'campeao') {
+      const op = t.adv[Math.min(t.pos, t.adv.length - 1)];
+      desenharRetratoGrande(op, W - 205, 640, 480, 340, true);
+      textoFonte('ouro', nomeDe(op), W - 205, 690, 28);
+      textoFonte('roxa', 'luta ' + (t.pos + 1) + ' de ' + t.adv.length, W - 205, 116, 20);
+      textoFonte('roxa', 'ia ' + (IA_NIVEIS[t.def.ia[Math.min(t.pos, t.def.ia.length - 1)]]?.nome || '').toLowerCase(), W - 205, 146, 15);
+    }
+    // resultado no meio, por cima
+    if (t.resultado) {
+      const p = Math.min(1, (agora - t.tResultado) * 3);
+      ctx.fillStyle = `rgba(6,3,12,${0.6 * p})`; ctx.fillRect(0, 250, W, 210);
+      if (t.resultado === 'campeao') {
+        desenharEnfeite('coroa', W / 2, 300, 70);
+        textoFonte('ouro', 'CAMPEAO DA TORRE', W / 2, 392, 44);
+        if (t.def.bosses) textoFonte('roxa', 'os bosses do topo chegam em breve', W / 2, 428, 17);
+        dicas([['ok', 'voltar ao menu']], W / 2, 452, 24);
+      } else {
+        textoFonte('ouro', 'PERDEU', W / 2, 360, 54);
+        dicas([['ok', 'tentar de novo'], ['voltar', 'desistir']], W / 2, 430, 26);
+      }
+    } else dicas([['ok', 'lutar'], ['voltar', 'desistir']], W / 2, 116, 24);
+  }
+
+  // ---------- tela de VS (enquanto os lutadores carregam) ----------
+  const vs = { t0: 0, pronto: false };
+  function mostrarVS() {
+    jogo.tela = 'vs'; soltarTeclas();
+    el('selIA').value = iaNivel; el('bInfinita')?.classList.toggle('on', jogo.infinita);
+    vs.t0 = performance.now() / 1000; vs.pronto = false;
+    aplicarEscolha().then(() => { vs.pronto = true; });
+  }
+  function desenharVS() {
+    const agora = performance.now() / 1000, t = agora - vs.t0;
+    fundoTelas(agora);
+    // faixa em diagonal: P1 dourado, P2 roxo
+    ctx.save(); ctx.globalAlpha = 0.35;
+    ctx.fillStyle = '#3a2a08'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W / 2 + 80, 0); ctx.lineTo(W / 2 - 80, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = '#2a1050'; ctx.beginPath(); ctx.moveTo(W / 2 + 80, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(W / 2 - 80, H); ctx.fill();
+    ctx.restore();
+    // fotos entram dos lados em degraus
+    const entra = Math.min(1, Math.floor(t / 0.06) / 5), dx = (1 - entra) * 300;
+    desenharRetratoGrande(selP1.value, 300 - dx, 690, 600, 420);
+    desenharRetratoGrande(selP2.value, W - 300 + dx, 690, 600, 420, true);
+    textoFonte('ouro', nomeDe(selP1.value), 300 - dx, 74, 36);
+    textoFonte('ouro', nomeDe(selP2.value), W - 300 + dx, 74, 36);
+    if (t > 0.35) {
+      const alt = t < 0.5 ? 150 : 120;
+      textoFonte('ouro', 'VS', W / 2, 420, alt);
+    }
+    if (jogo.modo === 'torre') textoFonte('roxa', 'torre ' + torre.def.nome.toLowerCase() + ' · luta ' + (torre.pos + 1) + ' de ' + torre.adv.length, W / 2, 470, 17);
+    if (!vs.pronto && t > 1.6) textoFonte('roxa', 'carregando...', W / 2, 700, 15);
+    if (t > 1.8 && vs.pronto) {
+      jogo.tela = 'luta'; reiniciar();
+      if (jogo.modo === 'versus' && !p2Humano) jogo.mensagem('P2: START OU ENTER DO NUMERICO', '#9fd8ff', 2.5);
+      else jogo.mensagem('ROUND 1', '#f3e6c8', 1.2);
+    }
+  }
+  // fim da partida (alguém ganhou 2 rounds): torre sobe/perde; versus e luta livre voltam pra seleção
+  function fimDaPartida(campeao) {
+    if (jogo.modo === 'torre') return torreFimDaLuta(campeao === p1);
+    if (jogo.modo === 'versus' || jogo.modo === 'livre') { abrirSelecao(jogo.modo); return; }
+    reiniciar();
+  }
+  // telas de menu (fora da luta): desenho, comandos e toque
+  function desenharTelaMenu() {
+    if (jogo.tela === 'titulo') desenharTitulo();
+    else if (jogo.tela === 'selecao') desenharSelecao();
+    else if (jogo.tela === 'torres') desenharTorres();
+    else if (jogo.tela === 'torre') desenharTorre();
+    else if (jogo.tela === 'vs') desenharVS();
+  }
+  function telaApertou(lado, cmd) {
+    if (jogo.tela === 'titulo') { if (lado === 1 || ehOk(cmd)) tituloApertou(cmd); }
+    else if (jogo.tela === 'selecao') selecaoApertou(lado, cmd);
+    else if (jogo.tela === 'torres') { if (lado === 1) torresApertou(cmd); }
+    else if (jogo.tela === 'torre') { if (lado === 1) torreApertou(cmd); }
+  }
+  cv.addEventListener('pointerdown', e => {
+    if (jogo.menu || !['selecao', 'torres', 'torre'].includes(jogo.tela)) return;
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height;
+    e.preventDefault();
+    if (jogo.tela === 'selecao') selecaoToque(x, y);
+    else if (jogo.tela === 'torres') {
+      const larg = 300, x0 = W / 2 - (TORRES.length * larg) / 2, k = Math.floor((x - x0) / larg);
+      if (k >= 0 && k < TORRES.length) { if (k === torre.escolha) torresApertou('ok'); else torre.escolha = k; }
+    } else torreApertou('ok');
+  });
+
   // toque / clique numa opção do menu
   cv.addEventListener('pointerdown', e => {
     if (!jogo.menu) return;
     const r = cv.getBoundingClientRect(), y = (e.clientY - r.top) * cv.height / r.height;
-    const i = Math.floor((y - MENU_Y0 + 10) / MENU_PASSO), ops = opcoesMenu();
+    const ops = opcoesMenu(), L = layoutMenu(ops.length), i = Math.floor((y - (L.y0 - L.alt * 1.45)) / L.passo);
     if (i < 0 || i >= ops.length) return;
     e.preventDefault(); jogo.menu.sel = i;
     // opção com ‹ ›: tocar na ponta esquerda volta, na direita avança
@@ -2499,6 +3172,7 @@ window.iniciarJogo = () => {
   // retrato: cabeça do lutador (1º quadro parado), recortada uma vez e guardada
   const retratos = {};
   function retrato(ch) {
+    const foto = cabeca(ch); if (foto) return foto;
     if (retratos[ch]) return retratos[ch];
     const img = imgs[ch]?.parado?.[0]; if (!img?.naturalWidth) return null;
     const w = img.naturalWidth, h = img.naturalHeight;
@@ -2754,7 +3428,7 @@ window.iniciarJogo = () => {
   let antes = performance.now();
   function quadroJogo(agora) {
     atualizarMusica();
-    if (jogo.tela === 'titulo') { antes = agora; desenharTitulo(); if (jogo.menu) desenharMenu(); return; }
+    if (jogo.tela !== 'luta') { antes = agora; desenharTelaMenu(); if (jogo.menu) desenharMenu(); return; }
     let dt = Math.min(0.05, (agora - antes) / 1000); antes = agora;
     if (jogo.pausa) dt = 0;
     if (jogo.lenta) dt *= 0.25;
@@ -2773,6 +3447,23 @@ window.iniciarJogo = () => {
         catch (e) {
           if (errosLaco++ < 5) console.error('erro no passo de ' + a.ch + ' (' + a.anim + '):', e);
           if (!a.ko) try { a.set('parado', true); a.demo = false; } catch (_) {}
+        }
+      }
+      // segurança geral: lutador parado no MESMO quadro de um especial/super por mais de 6 s (não acontece
+      // em golpe normal: o quadro mais longo dura ~1 s) = algo prendeu. Solta tudo e volta os dois pra
+      // guarda, pra luta nunca ficar travada pra sempre
+      for (const p of [p1, p2]) {
+        const k = p.anim + ':' + p.f;
+        if (!p.vigia || p.vigia.k !== k) p.vigia = { k, t: jogo.t };
+        else if (/^(especial|super)/.test(p.anim) && !p.ko && jogo.t - p.vigia.t > 6) {
+          console.warn('lutador preso no mesmo quadro, destravando:', p.ch, k);
+          const o = p === p1 ? p2 : p1;
+          if (jogo.superDe === p) jogo.superDe = null;
+          if (p.segurando) p.segurando.soltar();
+          p.esperaProj = false; p.vigia = null; p.set('parado', true);
+          o.travadoPor = null; o.presoEm = null;
+          if (!o.ko && !o.caido && o.anim === 'dano') o.set('parado', true);
+          jogo.projeteis = jogo.projeteis.filter(pr => pr.dono !== p);
         }
       }
       for (const p of [p1, p2]) p.seguirAgarrao();

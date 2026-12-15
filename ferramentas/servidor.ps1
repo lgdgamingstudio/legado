@@ -37,10 +37,10 @@ try {
       $rel = [Uri]::UnescapeDataString($c.Request.Url.AbsolutePath).TrimStart('/')
       if ($rel -match '\.\.') { $res.StatusCode = 403; continue }
       # conversor de sprites (ferramentas/converter-webp.html): grava o .webp feito pelo navegador.
-      # So aceita .webp dentro de assets/ e so de quem esta nesta maquina
+      # So aceita .webp e .png dentro de assets/ e so de quem esta nesta maquina (retratos: preparar-retratos.html)
       if ($c.Request.HttpMethod -eq 'POST' -and $rel.StartsWith('__salvar/')) {
         $alvo = $rel.Substring(9)
-        if (-not $c.Request.IsLocal -or -not $alvo.StartsWith('assets/') -or -not $alvo.EndsWith('.webp')) { $res.StatusCode = 403; continue }
+        if (-not $c.Request.IsLocal -or -not $alvo.StartsWith('assets/') -or -not ($alvo.EndsWith('.webp') -or $alvo.EndsWith('.png'))) { $res.StatusCode = 403; continue }
         $dest = '\\?\' + $raiz + '\' + ($alvo -replace '/', '\')
         $ms = New-Object IO.MemoryStream; $c.Request.InputStream.CopyTo($ms)
         [IO.File]::WriteAllBytes($dest, $ms.ToArray()); $res.StatusCode = 204; continue
