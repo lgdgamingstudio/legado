@@ -11,16 +11,6 @@
         295
       ],
       "tirarVerde": true
-    },
-    {
-      "arquivo": "../sheets-originais/knockdown.jpg",
-      "corte": [
-        200,
-        190,
-        165,
-        292
-      ],
-      "tirarVerde": true
     }
   ]
 }

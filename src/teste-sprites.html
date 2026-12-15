@@ -701,16 +701,18 @@ window.iniciarJogo = () => {
         // agachado + soco forte: sobe com o punho (os quadros do meio são no ar)
         'uppercut':     { ms: [60, 70, 90, 120, 120, 110, 110],  golpe: { frames: [3, 4], dano: 8, forte: true },
                           arco: { de: 3, ate: 5, alt: 110 } },
-        'rasteira':     { ms: [80, 90, 110, 220, 130, 110],      golpe: { frames: [3], dano: 6, forte: true } },
+        'rasteira':     { ms: [80, 90, 110, 220, 130, 110],      golpe: { frames: [3], dano: 6, forte: true },
+                          desloca: [3, -5, 35, -33, -17, -37] },   // desliza pra frente e volta pro lugar (sem pular de posição)
         'soco-fraco-ar':  { ms: [40, 60, 70, 150, 120],          ar: true, golpe: { frames: [3], dano: 3 } },
         'soco-forte-ar':  { ms: [40, 50, 60, 80, 170, 120],      ar: true, golpe: { frames: [4], dano: 6 } },
         'chute-fraco-ar': { ms: [40, 60, 70, 150, 120],          ar: true, golpe: { frames: [3], dano: 4 } },
         'chute-forte-ar': { ms: [40, 50, 60, 80, 170, 120],      ar: true, golpe: { frames: [4], dano: 7 } },
         // não veio sheet de tomar dano: os 2 primeiros quadros do knockdown
-        'dano':         { ms: [110, 160], tamanho: 1.2 },   // os quadros do knockdown vieram menores que o parado
-        'queda':        { ms: [90, 110, 130, 160, 500], prox: 'levantar', tamanho: 1.2 },
+        'dano':         { ms: [260], tamanho: 1.2 },   // só o tranco (o 2º quadro do knockdown já era ele voando)   // os quadros do knockdown vieram menores que o parado
+        'queda':        { ms: [90, 110, 130, 160, 500], prox: 'levantar', tamanho: 1.2,
+                          desloca: [13, 20, -71, -107, -104] },   // cai sempre pra trás
         // não veio sheet de levantar: o k.o. de trás pra frente (ajoelhado → em pé)
-        'levantar':     { ms: [220, 180], tamanho: 1.1 },
+        'levantar':     { ms: [220, 180], tamanho: 1.1, desloca: [-128, -63] },   // continua de onde a queda parou
         'ko':           { ms: [120, 160, 200, 1000], segura: true },
         'vitoria':      { ms: [160, 160, 160, 260, 160, 160, 1000], segura: true },
         'derrota':      { ms: [200, 200, 220, 260, 1000], segura: true },
@@ -1533,11 +1535,14 @@ window.iniciarJogo = () => {
       const a = this.caixa(), b = outro.caixa();
       const pertoDele = this.dir > 0 ? b.esq : b.dir;                     // lado do outro virado pra cá
       const encostou = (a.frente - pertoDele) * this.dir >= -FOLGA_ACERTO;
-      const mesmaAltura = a.pTopo <= b.base + FOLGA_ACERTO && a.pBase >= b.topo - FOLGA_ACERTO;
-      // agachado: golpe na altura da cintura pra cima passa por cima
-      // (golpe aéreo vem de cima: pega mesmo agachado, se encostar)
+      // agachado: vale o desenho (antes tudo acima da cintura passava por cima, até chute e uppercut).
+      // O golpe tem que entrar um pouco no corpo de quem agachou: soco alto passa raspando por cima,
+      // chute baixo, uppercut e golpe aéreo descendo acertam
+      // golpe aéreo vem de cima e pega quem agachou mesmo raspando (como nos jogos de luta clássicos)
+      const entra = cfg.ar ? -45 : outro.agachado ? 14 : -FOLGA_ACERTO;
+      const mesmaAltura = a.pTopo <= b.base + FOLGA_ACERTO && a.pBase >= b.topo + entra;
       const alturaPonta = cfg.ar ? 0 : CHAO - (a.pTopo + a.pBase) / 2;
-      const perto = dist > -40 && encostou && mesmaAltura && outro.pegaNaAltura(alturaPonta);
+      const perto = dist > -40 && encostou && mesmaAltura;
       const g = cfg.golpe;
       if (g && !this.acertou && this.frameDeGolpe(g) && perto) { this.acertou = true; outro.receber(g, this); }
       // golpe de vários acertos: acerta uma vez em cada frame da lista (e em cada repetição)

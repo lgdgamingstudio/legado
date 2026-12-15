@@ -50,10 +50,10 @@ window.LEGADO_SPRITES['arthurzim'] = {
                            "ancoraY":  405
                        },
     "dano":  {
-                 "frames":  2,
-                 "largura":  237,
+                 "frames":  1,
+                 "largura":  165,
                  "altura":  319,
-                 "ancoraX":  155,
+                 "ancoraX":  82,
                  "ancoraY":  318
              },
     "defesa":  {
@@ -135,7 +135,7 @@ window.LEGADO_SPRITES['arthurzim'] = {
               },
     "rasteira":  {
                      "frames":  6,
-                     "largura":  507,
+                     "largura":  528,
                      "altura":  402,
                      "ancoraX":  195,
                      "ancoraY":  401
