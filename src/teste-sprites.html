@@ -2431,6 +2431,9 @@ window.iniciarJogo = () => {
     x.drawImage(img, cx - lado / 2, topo - lado * 0.08, lado, lado, 0, 0, 128, 128);
     return cabecas[ch] = c;
   }
+  // rosto dos menus (grade, torre): a cabeça do sprite do jogo (do idle); enquanto o lutador
+  // não baixou, a foto
+  function rosto(ch) { if (!pronto(ch)) return null; carregarPersonagem(ch); return retrato(ch) || cabeca(ch); }
   // foto inteira, de pé com o pé em "base"; espelhar = olhando pra esquerda (lado do P2)
   // animação de parado (idle) do lutador, grande, com o pé em "base"; enquanto os quadros não
   // chegaram, pede pra baixar e devolve false (aí vai a foto no lugar)
@@ -2662,7 +2665,7 @@ window.iniciarJogo = () => {
       const L = GRADE.lado;
       ctx.fillStyle = '#000'; ctx.fillRect(p.x, p.y, L, L);
       if (pronto(p.ch)) {
-        const c = cabeca(p.ch);
+        const c = rosto(p.ch);
         if (c) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(c, p.x + 2, p.y + 2, L - 4, L - 4); ctx.restore(); }
         ctx.strokeStyle = '#4a3770';
       } else {
@@ -2840,7 +2843,7 @@ window.iniciarJogo = () => {
       const x = W / 2 - L / 2, y = yDe(k), boss = k >= t.adv.length;
       ctx.fillStyle = '#000'; ctx.fillRect(x, y, L, L);
       if (!boss) {
-        const c = cabeca(t.adv[k]);
+        const c = rosto(t.adv[k]);
         ctx.save(); if (k < t.pos) ctx.globalAlpha = 0.35;
         if (c) ctx.drawImage(c, x + 2, y + 2, L - 4, L - 4);
         ctx.restore();
@@ -2858,7 +2861,7 @@ window.iniciarJogo = () => {
     const passoAnim = Math.min(4, Math.floor((agora - t.tSubiu) / 0.12)) / 4;
     const yM = yDe(de) + (yDe(ate) - yDe(de)) * passoAnim;
     const xM = W / 2 - L / 2 - 26 - L;
-    const c1 = cabeca(eu);
+    const c1 = rosto(eu);
     ctx.fillStyle = '#000'; ctx.fillRect(xM, yM, L, L);
     if (c1) ctx.drawImage(c1, xM + 2, yM + 2, L - 4, L - 4);
     ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 3; ctx.strokeRect(xM, yM, L, L);
@@ -3264,7 +3267,6 @@ window.iniciarJogo = () => {
   // retrato: cabeça do lutador (1º quadro parado), recortada uma vez e guardada
   const retratos = {};
   function retrato(ch) {
-    const foto = cabeca(ch); if (foto) return foto;
     if (retratos[ch]) return retratos[ch];
     const img = imgs[ch]?.parado?.[0]; if (!img?.naturalWidth) return null;
     const w = img.naturalWidth, h = img.naturalHeight;
