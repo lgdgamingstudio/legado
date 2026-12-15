@@ -2735,7 +2735,8 @@ window.iniciarJogo = () => {
       if (vencidas.includes(t.id)) desenharEnfeite('coroa', cx, base - andares * alt - 34 - pulo, 44);
       else desenharEnfeite('estrela', cx, base - andares * alt - 30 - pulo, 40, escolhida ? 1 : 0.5);
       ctx.save(); if (!escolhida) ctx.globalAlpha = 0.6;
-      textoFonte('ouro', t.nome, cx, 580, Math.min(30, 30 * (larg - 40) / Math.max(1, larguraFonte('ouro', t.nome, 30))));
+      // nome da torre na gótica (a grafite deixava LIL BABY parecendo LIL DADY)
+      textoFonte('roxa', t.nome.toLowerCase(), cx, 584, Math.min(30, 30 * (larg - 40) / Math.max(1, larguraFonte('roxa', t.nome.toLowerCase(), 30))));
       textoFonte('roxa', lutas + ' lutas' + (t.bosses ? ' + bosses' : ''), cx, 616, 17);
       ctx.restore();
       if (escolhida) { ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 3; ctx.strokeRect(cx - larg / 2 + 14, 140, larg - 28, 500); }
@@ -2745,7 +2746,7 @@ window.iniciarJogo = () => {
   function desenharTorre() {
     const agora = performance.now() / 1000, t = torre, eu = selP1.value;
     fundoTelas(agora);
-    textoFonte('ouro', 'TORRE ' + t.def.nome, W / 2, 62, 34);
+    textoFonte('roxa', 'torre ' + t.def.nome.toLowerCase(), W / 2, 62, 34);
     const total = t.adv.length + (t.def.bosses || 0);
     const base = 690, topo = 150;   // embaixo das dicas e do título
     const L = Math.min(78, Math.floor((base - topo - (total - 1) * 6) / total)), passo = L + 6;
