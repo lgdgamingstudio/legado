@@ -51,10 +51,10 @@ window.LEGADO_SPRITES['xvictor'] = {
                        },
     "dano":  {
                  "frames":  1,
-                 "largura":  292,
-                 "altura":  396,
-                 "ancoraX":  147,
-                 "ancoraY":  395
+                 "largura":  250,
+                 "altura":  395,
+                 "ancoraX":  146,
+                 "ancoraY":  394
              },
     "defesa":  {
                    "frames":  4,

@@ -779,9 +779,9 @@ window.iniciarJogo = () => {
         'chute-forte-ar': { ms: [40, 50, 70, 170, 120],          ar: true, golpe: { frames: [3], dano: 7 } },
         'dano':         { ms: [260] },
         'queda':        { ms: [90, 100, 110, 120, 140, 160, 500], prox: 'levantar',
-                          desloca: [-24, -49, -59, -107, -144, -148, -159] },   // cai sempre pra trás
+                          desloca: [21, -15, -84, -116, -132, -156, -159] },   // cai sempre pra trás
         // não veio sheet de levantar: os 2 primeiros quadros do k.o. de trás pra frente
-        'levantar':     { ms: [220, 180], desloca: [-60, -28] },   // continua de onde a queda parou
+        'levantar':     { ms: [220, 180], desloca: [-93, -19] },   // continua de onde a queda parou
         'ko':           { ms: [120, 150, 180, 200, 1000], segura: true },
         'vitoria':      { ms: [140, 140, 160, 160, 140, 140, 140, 140, 160, 1000], segura: true },
         'derrota':      { ms: [200, 200, 220, 260, 1000], segura: true },
@@ -823,6 +823,10 @@ window.iniciarJogo = () => {
     },
   };
   const NOMES =Object.keys(PERSONAGENS).filter(c => SPRITES[c]);
+  // nível do golpe em andamento: 2 = super (todas as partes), 1 = especial, 0 = o resto
+  const nivelGolpe = p => p.ko ? 0 : /^super/.test(p.anim) ? 2 : /^especial/.test(p.anim) ? 1 : 0;
+  // nível de um acerto: projétil/objeto vale o golpe que soltou (o super já pode ter acabado)
+  const nivelDoAcerto = (g, a) => g.projetil ? (a.golpeSuper ? 2 : a.golpeId ? 1 : 0) : nivelGolpe(a);
 
   const BARRA_MAX = 150;      // 3 barras de 50: especial gasta 1, super gasta as 3
   const BARRA_UMA = 50;
@@ -1702,7 +1706,11 @@ window.iniciarJogo = () => {
     get intocavel() { return /^(especial|super)/.test(this.anim) && !this.ko; }
 
     receber(g, atacante) {
-      if (this.caido || this.intocavel) return;
+      if (this.caido) return;
+      // no meio de especial/super não pega golpe do mesmo nível ou abaixo: super só é anulado por super,
+      // especial só por especial (o super pega em quem está no especial); golpe normal não pega em nenhum
+      const nivel = nivelGolpe(this);
+      if (nivel > 0 && nivelDoAcerto(g, atacante) <= nivel) return;
       // defesa: especial é defendido como golpe normal (segurando a defesa na hora). No super o oponente
       // ficou travado: quem já estava defendendo quando ele saiu bloqueia; quem não estava, leva
       const especial = !!(atacante.cfg.custo || atacante.cfg.semGanho || g.projetil);
@@ -1712,9 +1720,11 @@ window.iniciarJogo = () => {
       // golpe normal: segurando a defesa (ou a IA defendendo no reflexo) segura o golpe
       const podeDefender = !this.ko && this.y === 0 && !this.tonto && (this.livre || this.anim === 'dano');
       const iaDefende = n && podeDefender && !especial && Math.random() < n.defesa * 0.6;
-      const defendendo = DEFESAS.includes(this.anim) && !this.tonto;
+      // golpe baixo (rasteira): só a defesa agachada segura; em pé leva
+      const baixo = g.baixo || atacante.anim === 'rasteira';
+      const defendendo = (this.anim === 'defesa-agachado' || (this.anim === 'defesa' && !baixo)) && !this.tonto;
       if (!preso && (defendendo || iaDefende)) {
-        if (iaDefende && !defendendo) this.set('defesa', true);
+        if (iaDefende && !defendendo) this.set(baixo ? 'defesa-agachado' : 'defesa', true);
         // cada golpe defendido enche a guarda; cheia = guarda quebrada (fica tonto, sem defesa)
         this.guarda += g.dano * (especial ? GUARDA.especial : g.forte ? GUARDA.forte : GUARDA.fraco);
         this.tGuarda = jogo.t;

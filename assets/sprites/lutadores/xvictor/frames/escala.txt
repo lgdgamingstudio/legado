@@ -47,7 +47,7 @@ soco-fraco-ar=0.76
 soco-forte-ar=0.925
 chute-fraco-ar=0.89
 chute-forte-ar=0.84
-dano=1.16
+dano=0.92
 queda=1.16
 ko=0.92
 levantar=0.92
@@ -58,8 +58,3 @@ super=0.756
 super-2=1.0
 super-3=0.9
 super-4=0.745
-# a sheet do knockdown e do k.o. veio com ele apanhando pelas costas (voando pra frente): espelhados
-espelhar-dano=1
-espelhar-queda=1,2,3,4,5,6,7
-espelhar-ko=1,2,3,4,5
-espelhar-levantar=1,2

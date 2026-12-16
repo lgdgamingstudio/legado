@@ -3,7 +3,74 @@
   "saida": "../../frames/queda/_sheet.png",
   "pecas": [
     {
+      "arquivo": "../sheets-originais/k.o.jpg",
+      "corte": [
+        20,
+        105,
+        292,
+        450
+      ],
+      "tirarVerde": true,
+      "escala": 0.793
+    },
+    {
       "arquivo": "../sheets-originais/kockdown.jpg",
+      "corte": [
+        320,
+        64,
+        347,
+        365
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/kockdown.jpg",
+      "corte": [
+        663,
+        81,
+        348,
+        311
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/kockdown.jpg",
+      "corte": [
+        1003,
+        147,
+        357,
+        276
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/kockdown.jpg",
+      "corte": [
+        100,
+        445,
+        389,
+        287
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/kockdown.jpg",
+      "corte": [
+        555,
+        482,
+        353,
+        248
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/kockdown.jpg",
+      "corte": [
+        925,
+        579,
+        424,
+        157
+      ],
       "tirarVerde": true
     }
   ]

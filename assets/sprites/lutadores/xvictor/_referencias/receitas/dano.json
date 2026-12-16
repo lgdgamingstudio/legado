@@ -3,12 +3,12 @@
   "saida": "../../frames/dano/_sheet.png",
   "pecas": [
     {
-      "arquivo": "../sheets-originais/kockdown.jpg",
+      "arquivo": "../sheets-originais/k.o.jpg",
       "corte": [
-        30,
-        60,
-        275,
-        360
+        20,
+        105,
+        292,
+        450
       ],
       "tirarVerde": true
     }
