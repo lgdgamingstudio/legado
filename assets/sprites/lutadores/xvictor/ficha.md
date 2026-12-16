@@ -12,9 +12,9 @@ Tipo: Jogável
 - Cores principais:
 
 ## Habilidades (preencher depois)
-- Golpe especial:
-- Super:
-- Estilo de luta (rápido / pesado / zoneamento):
+- Golpe especial: SKY HAMMER DOWNCUT (meia barra): salta, some pelo alto da tela e cai em diagonal com um soco no chão em cima de onde o oponente estava
+- Super: GIANT MAGIC BURGER (barra cheia): abre um portal dourado, o hambúrguer cresce, vai até o oponente e cai esmagando
+- Estilo de luta (rápido / pesado / zoneamento): pesado
 
 ## Checklist de arte
 - [ ] Fotos de referência em `_referencias/`

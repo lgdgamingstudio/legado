@@ -1,0 +1,44 @@
+{
+  "efeito": true,
+  "verde": true,
+  "borda": 3,
+  "saida": "../../efeitos/portal-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial 2.jpg",
+      "corte": [
+        85,
+        50,
+        275,
+        280
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 2.jpg",
+      "corte": [
+        405,
+        50,
+        275,
+        305
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 2.jpg",
+      "corte": [
+        713,
+        50,
+        277,
+        280
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 2.jpg",
+      "corte": [
+        1000,
+        20,
+        376,
+        345
+      ]
+    }
+  ]
+}

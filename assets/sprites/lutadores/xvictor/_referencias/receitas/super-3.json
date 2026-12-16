@@ -1,0 +1,30 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/super-3/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial 3.jpg",
+      "corte": [
+        0,
+        296,
+        1376,
+        472
+      ],
+      "tirarVerde": true,
+      "apagar": [
+        [
+          758,
+          296,
+          200,
+          40
+        ],
+        [
+          640,
+          296,
+          62,
+          22
+        ]
+      ]
+    }
+  ]
+}

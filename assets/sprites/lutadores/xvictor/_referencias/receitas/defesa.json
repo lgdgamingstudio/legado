@@ -1,0 +1,18 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/defesa/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/defesa.jpg",
+      "tirarVerde": true,
+      "apagar": [
+        [
+          0,
+          700,
+          1376,
+          68
+        ]
+      ]
+    }
+  ]
+}

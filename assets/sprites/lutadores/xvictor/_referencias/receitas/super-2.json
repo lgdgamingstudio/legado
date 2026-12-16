@@ -1,0 +1,16 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/super-2/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial sprites caso nmecessario.jpg",
+      "corte": [
+        45,
+        355,
+        310,
+        405
+      ],
+      "tirarVerde": true
+    }
+  ]
+}

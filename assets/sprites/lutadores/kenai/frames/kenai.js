@@ -107,9 +107,9 @@ window.LEGADO_SPRITES['kenai'] = {
                     },
     "parado":  {
                    "frames":  6,
-                   "largura":  173,
+                   "largura":  196,
                    "altura":  409,
-                   "ancoraX":  87,
+                   "ancoraX":  97,
                    "ancoraY":  408
                },
     "pular":  {

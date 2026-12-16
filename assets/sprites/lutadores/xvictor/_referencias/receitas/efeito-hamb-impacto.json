@@ -1,0 +1,57 @@
+{
+  "efeito": true,
+  "verde": true,
+  "borda": 3,
+  "saida": "../../efeitos/hamb-impacto-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial 4.jpg",
+      "corte": [
+        618,
+        280,
+        310,
+        355
+      ],
+      "apagar": [
+        [
+          618,
+          280,
+          62,
+          205
+        ],
+        [
+          618,
+          485,
+          22,
+          30
+        ]
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 4.jpg",
+      "corte": [
+        925,
+        388,
+        248,
+        236
+      ],
+      "apagar": [
+        [
+          925,
+          388,
+          22,
+          236
+        ]
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 4.jpg",
+      "corte": [
+        1168,
+        425,
+        190,
+        205
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "efeito": true,
+  "verde": true,
+  "borda": 3,
+  "saida": "../../efeitos/hamb-aura-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial 3.jpg",
+      "corte": [
+        380,
+        46,
+        258,
+        268
+      ]
+    }
+  ]
+}

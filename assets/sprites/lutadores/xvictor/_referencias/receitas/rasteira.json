@@ -1,0 +1,30 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/rasteira/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/rasteira.jpg",
+      "tirarVerde": true,
+      "apagar": [
+        [
+          100,
+          15,
+          1180,
+          66
+        ],
+        [
+          650,
+          436,
+          65,
+          58
+        ],
+        [
+          1005,
+          436,
+          70,
+          58
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+_tolerancia=60
+# ancora no meio do corpo: a base dele abre e fecha muito e o corpo "pulava" pro lado
+_quadril=1
+# quantos bonecos em cada sheet (alguns encostam um no outro)
+n-parado=12
+n-andar-frente=5
+n-andar-tras=8
+n-defesa=4
+n-defesa-agachado=4
+n-soco-fraco=5
+n-soco-forte=7
+n-rasteira=6
+n-super=5
+n-super-3=5
+n-vitoria=10
+linha-pular=1
+linha-mortal-frente=1
+linha-mortal-tras=1
+ordem-mortal-tras=7,6,5,4,3,2,1,0
+linha-uppercut=1
+linha-chute-forte=1
+linha-soco-fraco-ar=1
+linha-soco-forte-ar=1
+linha-chute-fraco-ar=1
+linha-chute-forte-ar=1
+linha-ko=1
+linha-especial=1
+# levantar = k.o. de tras pra frente (ajoelhado -> em pe)
+# levantar: os 2 primeiros quadros do k.o. de tras pra frente (receita propria)
+# escala: idle com ~400 px de altura; o resto pela altura da guarda no 1o quadro de cada sheet
+parado=1.23
+andar-frente=1.12
+andar-tras=1.21
+agachar=0.669
+defesa=0.75
+defesa-agachado=0.579
+soco-fraco=1.04
+soco-forte=1.075
+chute-fraco=0.976
+chute-forte=1.198
+uppercut=1.108
+rasteira=1.21
+pular=1.14
+mortal-frente=1.15
+mortal-tras=1.15
+soco-fraco-ar=0.76
+soco-forte-ar=0.925
+chute-fraco-ar=0.89
+chute-forte-ar=0.84
+dano=1.16
+queda=1.16
+ko=0.92
+levantar=0.92
+derrota=0.625
+vitoria=1.16
+especial=1.57
+super=0.756
+super-2=1.0
+super-3=0.9
+super-4=0.745
+# a sheet do knockdown e do k.o. veio com ele apanhando pelas costas (voando pra frente): espelhados
+espelhar-dano=1
+espelhar-queda=1,2,3,4,5,6,7
+espelhar-ko=1,2,3,4,5
+espelhar-levantar=1,2

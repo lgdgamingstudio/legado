@@ -1,0 +1,44 @@
+{
+  "efeito": true,
+  "verde": true,
+  "borda": 3,
+  "saida": "../../efeitos/hamb-chao-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial 7.jpg",
+      "corte": [
+        22,
+        225,
+        345,
+        460
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 7.jpg",
+      "corte": [
+        380,
+        255,
+        312,
+        428
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 7.jpg",
+      "corte": [
+        718,
+        205,
+        345,
+        490
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 7.jpg",
+      "corte": [
+        985,
+        290,
+        350,
+        400
+      ]
+    }
+  ]
+}
