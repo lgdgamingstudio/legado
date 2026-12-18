@@ -2365,7 +2365,10 @@ window.iniciarJogo = () => {
       jogo.fimRound = { t: 3, campeao: null, goat: vencedor.hp >= 100, transformar: true }; return;
     }
     // perfect: venceu o round sem perder nada de vida → GOAT
-    jogo.fimRound = { t: 3, campeao: jogo.boss || jogo.vitorias[i] >= ROUNDS_VENCER ? vencedor : null, goat: vencedor.hp >= 100 };
+    // boss: derrubar a 2ª forma ganha a luta; o boss precisa ganhar 2 rounds pra vencer (perdeu um round = tenta de novo)
+    const campeao = jogo.boss ? (vencedor === p1 || jogo.vitorias[i] >= ROUNDS_VENCER ? vencedor : null)
+                              : (jogo.vitorias[i] >= ROUNDS_VENCER ? vencedor : null);
+    jogo.fimRound = { t: 3, campeao, goat: vencedor.hp >= 100 };
   }
   function passoRound(dt) {
     const fr = jogo.fimRound; if (!fr) return;
