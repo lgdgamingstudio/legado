@@ -2390,7 +2390,7 @@ window.iniciarJogo = () => {
     }
     if (m.pag === 'jogar') return [
       { txt: 'Modo torres', f: () => abrirSelecao('torre') },
-      { txt: 'Luta livre contra a IA', f: () => abrirSelecao('livre') },
+      { txt: 'Luta livre', f: () => abrirSelecao('livre') },
       { txt: '‹ Voltar', f: fecharMenu },
     ];
     const doTitulo = m.doTitulo;
@@ -2405,13 +2405,18 @@ window.iniciarJogo = () => {
       { txt: 'Tela cheia', f: () => { window.LEGADO_CHEIA?.(); } },
       { txt: 'Voltar ao menu', f: () => { fecharMenu(); voltarAoTitulo(); } },
     ];
+    // trocar lutador, mapa e oponente: só no menu do treino (nos ajustes e nas outras lutas, não)
+    const treino = jogo.modo === 'treino' && !doTitulo;
+    const nomeOponente = () => IA_NIVEIS[iaNivel]?.nome.toLowerCase() || 'boneco parado';
     return [
       { txt: doTitulo ? '‹ Voltar' : 'Continuar', f: fecharMenu },
-      { txt: '‹ P1 ' + PERSONAGENS[el('selP1').value].nome + ' ›', lado: d => trocarLutador(el('selP1'), d), f: () => trocarLutador(el('selP1'), 1) },
-      { txt: '‹ P2 ' + PERSONAGENS[el('selP2').value].nome + ' ›', lado: d => trocarLutador(el('selP2'), d), f: () => trocarLutador(el('selP2'), 1) },
-      { txt: '‹ ' + CENARIOS[cenarioAtual].nome.replace(/\s*\(.*\)/, '') + ' ›', lado: d => trocarMapa(d), f: () => trocarMapa(1) },
-      p2Humano ? { txt: 'P2 volta pra IA', f: () => { sairP2(); } }
-               : { txt: '‹ IA ' + (IA_NIVEIS[iaNivel]?.nome || 'desligada') + ' ›', lado: d => trocarIA(d), f: () => trocarIA(1) },
+      ...(treino ? [
+        { txt: '‹ P1 ' + PERSONAGENS[el('selP1').value].nome + ' ›', lado: d => trocarLutador(el('selP1'), d), f: () => trocarLutador(el('selP1'), 1) },
+        { txt: '‹ P2 ' + PERSONAGENS[el('selP2').value].nome + ' ›', lado: d => trocarLutador(el('selP2'), d), f: () => trocarLutador(el('selP2'), 1) },
+        { txt: '‹ ' + CENARIOS[cenarioAtual].nome.replace(/\s*\(.*\)/, '') + ' ›', lado: d => trocarMapa(d), f: () => trocarMapa(1) },
+      ] : []),
+      p2Humano ? { txt: 'P2 sai da luta', f: () => { sairP2(); } }
+               : treino ? { txt: '‹ oponente ' + nomeOponente() + ' ›', lado: d => trocarIA(d), f: () => trocarIA(1) } : null,
       ...(doTitulo ? [] : [{ txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } }]),
       { txt: '‹ ' + textoVolume() + ' ›', lado: d => mudarVolume(d * 0.1), f: () => mudarVolume(musica.vol >= 1 ? -1 : 0.1) },
       { txt: '‹ ' + textoEfeitos() + ' ›', lado: d => mudarEfeitos(d * 0.1), f: () => mudarEfeitos(SOM.vol >= 1 ? -1 : 0.1) },
@@ -2420,7 +2425,7 @@ window.iniciarJogo = () => {
       ...(DEV ? [{ txt: 'Modo dev ›', f: () => abrirPagina('dev') }] : []),
       { txt: 'Tela cheia', f: () => { window.LEGADO_CHEIA?.(); } },
       ...(doTitulo ? [] : [{ txt: 'Voltar ao menu', f: () => { fecharMenu(); voltarAoTitulo(); } }]),
-    ];
+    ].filter(Boolean);
   }
   // telas dos modos (fora da luta): START / P volta direto pro menu principal
   const TELAS_MODO = ['selecao', 'torres', 'torre'];
