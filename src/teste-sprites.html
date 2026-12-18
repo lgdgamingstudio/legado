@@ -1058,6 +1058,42 @@ window.iniciarJogo = () => {
       luz: { mul: [1.05, 1.02, 0.95], soma: [6, 4, -2], sat: 1.05 },    // dia de sol, céu aberto
       sombra: 'rgba(70,55,40,0.36)', // sombra no chão (lajota)
     },
+    'barra-do-ceara': {
+      nome: 'Barra do Ceará', img: '../assets/cenarios/barra-do-ceara.jpg',
+      chaoY: 712,                    // calçadão de lajota, na frente do pergolado
+      luz: { mul: [1.05, 1.02, 0.96], soma: [6, 4, -2], sat: 1.05 },    // fim de tarde de céu limpo
+      sombra: 'rgba(60,40,30,0.38)',
+    },
+    'praia-de-iracema': {
+      nome: 'Praia de Iracema', img: '../assets/cenarios/praia-de-iracema.jpg',
+      chaoY: 716,                    // calçadão da estátua de Iracema
+      luz: { mul: [1.06, 1.02, 0.92], soma: [8, 5, -3], sat: 1.06 },    // sol de praia
+      sombra: 'rgba(60,45,40,0.38)',
+    },
+    'praca-do-ferreira': {
+      nome: 'Praça do Ferreira', img: '../assets/cenarios/praca-do-ferreira.jpg',
+      chaoY: 716,                    // pedra portuguesa da praça, na frente da Coluna da Hora
+      luz: { mul: [1.05, 1.02, 0.95], soma: [6, 4, -2], sat: 1.05 },    // dia de sol
+      sombra: 'rgba(70,55,35,0.38)',
+    },
+    'dragao-do-mar': {
+      nome: 'Dragão do Mar', img: '../assets/cenarios/dragao-do-mar.jpg',
+      chaoY: 722,                    // piso de concreto da praça
+      luz: { mul: [1.04, 1.02, 0.97], soma: [5, 3, 0], sat: 1.04 },     // dia claro
+      sombra: 'rgba(50,45,45,0.38)',
+    },
+    'praca-verde': {
+      nome: 'Praça Verde', img: '../assets/cenarios/praca-verde.jpg',
+      chaoY: 716,                    // calçada de pedra na frente do gramado
+      luz: { mul: [1.07, 1.01, 0.9], soma: [10, 4, -4], sat: 1.06 },    // pôr do sol, mais quente
+      sombra: 'rgba(70,55,35,0.36)',
+    },
+    'teatro-jose-de-alencar': {
+      nome: 'Teatro José de Alencar', img: '../assets/cenarios/teatro-jose-de-alencar.jpg',
+      chaoY: 722,                    // rua de paralelepípedo na frente do teatro (faixas de pedestre)
+      luz: { mul: [1.04, 1.02, 0.97], soma: [5, 3, 0], sat: 1.04 },     // dia claro
+      sombra: 'rgba(40,40,45,0.4)',
+    },
     'treino': { nome: 'Sala de treino', img: null, luz: null, sombra: null },
   };
   let cenarioAtual = 'caponga';

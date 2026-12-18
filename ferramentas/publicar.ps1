@@ -27,4 +27,25 @@ Remove-Item $arqMsg -Confirm:$false
 if (-not $ok) { throw 'git commit falhou' }
 git push
 if ($LASTEXITCODE -ne 0) { throw 'git push falhou' }
-"Publicado: versao $versao (o site atualiza em ~1 minuto)"
+
+# versão da exposição (sem internet, ícone "LGD Fighter" da área de trabalho): recebe a mesma versão publicada.
+# Copia o que foi publicado (sem as sheets originais, que o jogo não usa) e espelha na pasta jogo\ de lá.
+$expo = Join-Path (Split-Path $raiz -Parent) 'LGD Fighter - Exposicao'
+$notaExpo = ''
+if (Test-Path (Join-Path $expo 'jogo')) {
+  try {
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('lgd-expo-' + $versao)
+    $zip = "$tmp.zip"
+    git archive --format=zip -o $zip HEAD -- . ':(exclude)*/_referencias/*' ':(exclude)_referencias/*'
+    if ($LASTEXITCODE -ne 0) { throw 'git archive falhou' }
+    Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
+    # /MIR: deixa jogo\ igual à versão nova (tira o que saiu); 0-7 = deu certo pro robocopy
+    robocopy $tmp (Join-Path $expo 'jogo') /MIR /NFL /NDL /NJH /NJS /NP /R:2 /W:1 | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "robocopy falhou ($LASTEXITCODE)" }
+    $global:LASTEXITCODE = 0
+    Remove-Item -LiteralPath $zip -Force -Confirm:$false
+    Remove-Item -LiteralPath $tmp -Recurse -Force -Confirm:$false
+    $notaExpo = ' + exposicao atualizada'
+  } catch { $notaExpo = " (exposicao NAO atualizada: $_)" }
+}
+"Publicado: versao $versao (o site atualiza em ~1 minuto)$notaExpo"
