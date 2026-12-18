@@ -3003,7 +3003,8 @@ window.iniciarJogo = () => {
 
   // ---------- tela de seleção de personagens ----------
   // os 13 do elenco: os que já estão no jogo e caixas pretas pros que ainda vão entrar
-  const ELENCO_FUTURO = { 'vet-edu': 'VET EDU', arthurzim: 'ARTHURZIM', crivin: 'CRIVIN', matutue: 'MATUTUE', xvictor: 'XVICTOR', yungsat: 'YUNGSAT' };
+  // (o Matutue não entra na seleção: vai ser o boss final das torres)
+  const ELENCO_FUTURO = { 'vet-edu': 'VET EDU', arthurzim: 'ARTHURZIM', crivin: 'CRIVIN', xvictor: 'XVICTOR', yungsat: 'YUNGSAT' };
   const ELENCO = [...NOMES, ...Object.keys(ELENCO_FUTURO).filter(c => !NOMES.includes(c))];
   const pronto = ch => NOMES.includes(ch);
   const nomeDe = ch => PERSONAGENS[ch]?.nome || ELENCO_FUTURO[ch] || ch.toUpperCase();
