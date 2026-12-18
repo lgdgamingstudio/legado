@@ -2165,7 +2165,11 @@ window.iniciarJogo = () => {
     msg: '', msgCor: '#fff', msgT: 0,
     mensagem(t, c, dur = 0.9, grande = false) { this.msg = t; this.msgCor = c; this.msgT = dur; this.msgGrande = grande; },
     round: 1, vitorias: [0, 0], fimRound: null,   // melhor de 3: quem ganhar 2 rounds leva
+    intro: null,   // apresentação no começo da luta (NOME / versus / NOME): ninguém se mexe até acabar
   };
+  const INTRO_T = 2.5;
+  // começa a apresentação; "depois" = aviso que aparece quando ela acaba (ROUND 1 ou o convite do P2)
+  function comecarIntro(depois = ['ROUND 1', '#f3e6c8', 1.2]) { jogo.intro = { t: 0, depois }; jogo.msgT = 0; }
 
   // ---------- rounds (as máscaras do HUD) ----------
   const ROUNDS_VENCER = 2;
@@ -2179,9 +2183,11 @@ window.iniciarJogo = () => {
   function passoRound(dt) {
     const fr = jogo.fimRound; if (!fr) return;
     fr.t -= dt;
-    if (fr.goat && !fr.avisouGoat && fr.t < 2.4) { fr.avisouGoat = true; jogo.mensagem('GOAT', '#ffd84a', fr.campeao ? 1.2 : 1.9, true); }
-    const tVenceu = fr.goat ? 1.15 : 1.8;   // no GOAT, o VENCEU! vem depois
-    if (fr.campeao && !fr.avisou && fr.t < tVenceu) { fr.avisou = true; tocarSom('torcida', 0.7); jogo.mensagem(`${fr.campeao.pers.nome} VENCEU!`, '#ffd84a', tVenceu); }
+    // round vencido sem perder vida (perfect): GOAT MASTER, grande, dourado e pulsando
+    if (fr.goat && !fr.avisouGoat && fr.t < 2.4) { fr.avisouGoat = true; jogo.mensagem('GOAT MASTER', '#ffd84a', fr.campeao ? 1.2 : 1.9, true); }
+    // venceu a luta inteira (2 rounds): SWAG MASTER, grande e roxo (no perfect, vem depois do GOAT MASTER)
+    const tVenceu = fr.goat ? 1.15 : 2.4;
+    if (fr.campeao && !fr.avisou && fr.t < tVenceu) { fr.avisou = true; tocarSom('torcida', 0.7); jogo.mensagem('SWAG MASTER', '#c79bff', tVenceu, true); }
     if (fr.t > 0) return;
     if (fr.campeao) { fimDaPartida(fr.campeao); return; }
     // próximo round: a barra de SWAG continua de um round pro outro
@@ -3352,8 +3358,8 @@ window.iniciarJogo = () => {
     if (!vs.pronto && t > 1.6) textoFonte('roxa', 'carregando...', W / 2, 700, 15);
     if (t > 1.8 && vs.pronto) {
       jogo.tela = 'luta'; reiniciar();
-      if (jogo.modo === 'versus' && !p2Humano) jogo.mensagem('P2: START OU ENTER DO NUMERICO', '#9fd8ff', 2.5);
-      else jogo.mensagem('ROUND 1', '#f3e6c8', 1.2);
+      const depois = jogo.modo === 'versus' && !p2Humano ? ['P2: START OU ENTER DO NUMERICO', '#9fd8ff', 2.5] : ['ROUND 1', '#f3e6c8', 1.2];
+      if (jogo.intro) jogo.intro.depois = depois; else jogo.mensagem(...depois);
     }
   }
   // fim da partida (alguém ganhou 2 rounds): torre sobe/perde; versus e luta livre voltam pra seleção
@@ -3402,6 +3408,7 @@ window.iniciarJogo = () => {
 
   // apertou um comando (sem contar a tecla segurando)
   function apertou(c, cmd) {
+    if (jogo.intro) return;   // apresentação: ainda não começou
     const p = c.p;
     // dois toques rápidos pro mesmo lado: arrancada (frente) ou pulinho pra trás
     if (cmd === 'dir' || cmd === 'esq') {
@@ -3852,19 +3859,48 @@ window.iniciarJogo = () => {
       // com contorno escuro pra ler em cima do céu claro do cenário
       // GOAT (venceu o round sem levar dano): bem maior, pulsando, com brilho dourado
       const goat = jogo.msgGrande, pulso = goat ? 1 + 0.06 * Math.sin(performance.now() / 70) : 1;
-      const alt = goat ? Math.round(130 * pulso) : 58, y = goat ? 300 : 196;
+      const alt = goat ? Math.round(108 * pulso) : 58, y = goat ? 300 : 196;   // SWAG/GOAT MASTER cabe na tela
       ctx.save(); ctx.globalAlpha = Math.min(1, jogo.msgT * 2);
       const ct = goat ? 2.4 : 1;   // contorno mais grosso no texto grande
       for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [2, 5], ...(goat ? [[-2, -2], [2, -2], [-2, 2], [2, 2]] : [])])
         escreverGotico(jogo.msg, W / 2 + dx * ct, y + dy * ct, alt, 'center', '#0a0a1e');
-      if (goat) { ctx.shadowColor = '#ffb000'; ctx.shadowBlur = 30; }
+      if (goat) { ctx.shadowColor = jogo.msgCor === '#ffd84a' ? '#ffb000' : jogo.msgCor; ctx.shadowBlur = 30; }
       escreverGotico(jogo.msg, W / 2, y, alt, 'center', jogo.msgCor);
       ctx.restore();
     }
+    if (jogo.intro) desenharIntro(jogo.intro.t);
     if (faltando.length) {
       ctx.fillStyle = '#ff8080'; ctx.font = '16px system-ui';
       ctx.fillText(`${faltando.length} imagem(ns) não carregaram — veja o console`, W / 2, H - 20);
     }
+  }
+
+  // ---------- apresentação: NOME (P1) / versus / NOME (P2), com a fonte gótica dos avisos ----------
+  // os nomes entram pelos lados em degraus (jeito pixel art), o "versus" estoura no meio e tudo some no fim
+  function desenharIntro(t) {
+    const some = Math.max(0, Math.min(1, (INTRO_T - t) / 0.3));
+    const degrau = (de, dur) => Math.min(1, Math.floor(Math.max(0, t - de) / (dur / 6)) / 6);
+    const contornado = (txt, x, y, alt, cor, brilho) => {
+      for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [2, 5], [-2, -2], [2, -2], [-2, 2], [2, 2]])
+        escreverGotico(txt, x + dx * 1.8, y + dy * 1.8, alt, 'center', '#0a0a1e');
+      ctx.save(); ctx.shadowColor = brilho; ctx.shadowBlur = 24;
+      escreverGotico(txt, x, y, alt, 'center', cor);
+      ctx.restore();
+    };
+    ctx.save(); ctx.globalAlpha = some;
+    // faixa escura atrás (lê em cima de qualquer cenário)
+    ctx.fillStyle = 'rgba(8,4,18,0.6)'; ctx.fillRect(0, 150, W, 320);
+    ctx.fillStyle = 'rgba(255,216,74,0.6)'; ctx.fillRect(0, 150, W * degrau(0, 0.3), 3);
+    ctx.fillStyle = 'rgba(199,155,255,0.6)'; ctx.fillRect(W * (1 - degrau(0.6, 0.3)), 467, W, 3);
+    const e1 = degrau(0.05, 0.35), e2 = degrau(0.75, 0.35);
+    if (e1 > 0) contornado(p1.pers.nome, W / 2 - (1 - e1) * (W / 2 + 300), 180, 72, '#ffd84a', '#ffb000');
+    if (t > 0.45) {
+      const pop = t < 0.6 ? 1.35 : 1;
+      const altV = Math.round(52 * pop);
+      contornado('versus', W / 2, 296 - altV / 2, altV, '#f3e6c8', '#ff5050');
+    }
+    if (e2 > 0) contornado(p2.pers.nome, W / 2 + (1 - e2) * (W / 2 + 300), 352, 72, '#c79bff', '#7a3cff');
+    ctx.restore();
   }
 
   // ---------- projéteis (rajada do super) ----------
@@ -4025,7 +4061,11 @@ window.iniciarJogo = () => {
     if (jogo.pausa) dt = 0;
     if (jogo.lenta) dt *= 0.25;
     if (dt > 0) {
-      controlarP1(); controlarP2();
+      if (jogo.intro) {
+        jogo.intro.t += dt;
+        for (const p of [p1, p2]) if (p.livre && p.anim !== 'parado') p.set('parado');
+        if (jogo.intro.t >= INTRO_T) { const d = jogo.intro.depois; jogo.intro = null; soltarTeclas(); if (d) jogo.mensagem(...d); }
+      } else { controlarP1(); controlarP2(); }
       // durante o super, o oponente fica congelado até o golpe sair
       const sd = jogo.superDe;
       if (sd && sd.anim !== 'super' && !sd.cfg.superParte) jogo.superDe = null;
@@ -4172,6 +4212,8 @@ window.iniciarJogo = () => {
   function reiniciar() {
     p1.reset(); p2.reset(); jogo.msgT = 0; jogo.superDe = null; jogo.projeteis = []; jogo.textos = [];
     jogo.round = 1; jogo.vitorias = [0, 0]; jogo.fimRound = null;
+    jogo.intro = null;
+    if (jogo.modo !== 'treino' && jogo.tela === 'luta') comecarIntro();
   }
   const bInfinita = document.getElementById('bInfinita');
   bInfinita.onclick = () => alternar('infinita', bInfinita);
