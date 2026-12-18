@@ -3269,7 +3269,7 @@ window.iniciarJogo = () => {
   const ELENCO_FUTURO = { 'vet-edu': 'VET EDU', arthurzim: 'ARTHURZIM', crivin: 'CRIVIN', xvictor: 'XVICTOR' };
   const ALEATORIO = 'aleatorio';
   const ELENCO = [...NOMES, ...Object.keys(ELENCO_FUTURO).filter(c => !NOMES.includes(c)), ALEATORIO];
-  const pronto = ch => NOMES.includes(ch);
+  const pronto = ch => TODOS.includes(ch);   // tem sprite (o boss também aparece nas telas de VS, torre e fotos)
   const nomeDe = ch => ch === ALEATORIO ? 'ALEATORIO' : PERSONAGENS[ch]?.nome || ELENCO_FUTURO[ch] || ch.toUpperCase();
   // lutador que aparece passando na caixa / foto do aleatório (troca algumas vezes por segundo)
   const sorteioVisual = (agora, desloca = 0) => NOMES[Math.floor(agora * 7 + desloca) % NOMES.length];
@@ -3638,7 +3638,7 @@ window.iniciarJogo = () => {
       const alt = t < 0.5 ? 150 : 120;
       textoFonte('ouro', 'VS', W / 2, 420, alt);
     }
-    if (jogo.modo === 'torre') textoFonte('roxa', 'torre ' + torre.def.nome.toLowerCase() + ' · luta ' + (torre.pos + 1) + ' de ' + torre.adv.length, W / 2, 470, 17);
+    if (jogo.modo === 'torre') textoFonte('roxa', 'torre ' + torre.def.nome.toLowerCase() + ' · ' + (torre.pos >= torre.adv.length ? 'boss final' : 'luta ' + (torre.pos + 1) + ' de ' + torre.adv.length), W / 2, 470, 17);
     if (!vs.pronto && t > 1.6) textoFonte('roxa', 'carregando...', W / 2, 700, 15);
     if (t > 1.8 && vs.pronto) {
       jogo.tela = 'luta'; reiniciar();

@@ -51,10 +51,10 @@ window.LEGADO_SPRITES['matutue-2'] = {
                        },
     "dano":  {
                  "frames":  1,
-                 "largura":  333,
-                 "altura":  442,
-                 "ancoraX":  181,
-                 "ancoraY":  441
+                 "largura":  273,
+                 "altura":  362,
+                 "ancoraX":  148,
+                 "ancoraY":  361
              },
     "defesa":  {
                    "frames":  5,
@@ -65,24 +65,24 @@ window.LEGADO_SPRITES['matutue-2'] = {
                },
     "defesa-agachado":  {
                             "frames":  5,
-                            "largura":  373,
-                            "altura":  458,
-                            "ancoraX":  197,
-                            "ancoraY":  457
+                            "largura":  328,
+                            "altura":  403,
+                            "ancoraX":  174,
+                            "ancoraY":  402
                         },
     "especial":  {
                      "frames":  12,
-                     "largura":  574,
-                     "altura":  597,
-                     "ancoraX":  308,
-                     "ancoraY":  596
+                     "largura":  528,
+                     "altura":  549,
+                     "ancoraX":  283,
+                     "ancoraY":  548
                  },
     "ko":  {
                "frames":  10,
-               "largura":  447,
-               "altura":  460,
-               "ancoraX":  243,
-               "ancoraY":  459
+               "largura":  402,
+               "altura":  414,
+               "ancoraX":  219,
+               "ancoraY":  413
            },
     "levantar":  {
                      "frames":  10,
@@ -100,10 +100,10 @@ window.LEGADO_SPRITES['matutue-2'] = {
                       },
     "mortal-tras":  {
                         "frames":  7,
-                        "largura":  418,
-                        "altura":  472,
-                        "ancoraX":  210,
-                        "ancoraY":  471
+                        "largura":  313,
+                        "altura":  354,
+                        "ancoraX":  158,
+                        "ancoraY":  353
                     },
     "parado":  {
                    "frames":  10,
@@ -114,24 +114,24 @@ window.LEGADO_SPRITES['matutue-2'] = {
                },
     "pular":  {
                   "frames":  7,
-                  "largura":  480,
-                  "altura":  779,
-                  "ancoraX":  236,
-                  "ancoraY":  778
+                  "largura":  441,
+                  "altura":  716,
+                  "ancoraX":  217,
+                  "ancoraY":  715
               },
     "queda":  {
                   "frames":  8,
-                  "largura":  502,
-                  "altura":  452,
-                  "ancoraX":  280,
-                  "ancoraY":  451
+                  "largura":  411,
+                  "altura":  371,
+                  "ancoraX":  229,
+                  "ancoraY":  370
               },
     "rasteira":  {
                      "frames":  6,
-                     "largura":  551,
-                     "altura":  509,
-                     "ancoraX":  268,
-                     "ancoraY":  508
+                     "largura":  507,
+                     "altura":  468,
+                     "ancoraX":  247,
+                     "ancoraY":  467
                  },
     "soco-forte":  {
                        "frames":  7,
@@ -177,10 +177,10 @@ window.LEGADO_SPRITES['matutue-2'] = {
                 },
     "transformacao":  {
                           "frames":  7,
-                          "largura":  356,
-                          "altura":  456,
-                          "ancoraX":  174,
-                          "ancoraY":  455
+                          "largura":  409,
+                          "altura":  524,
+                          "ancoraX":  200,
+                          "ancoraY":  523
                       },
     "uppercut":  {
                      "frames":  8,

@@ -10,7 +10,15 @@
         330,
         300
       ],
-      "tirarVerde": true
+      "tirarVerde": true,
+      "apagar": [
+        [
+          1046,
+          290,
+          48,
+          100
+        ]
+      ]
     }
   ]
 }
