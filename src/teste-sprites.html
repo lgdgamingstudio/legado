@@ -2343,7 +2343,7 @@ window.iniciarJogo = () => {
   // animação escolhida no modo dev pra tocar no P1
   const animDev = { i: 0 };
   const animsP1 = () => Object.keys(p1.meta);
-  // páginas só de texto (controles, créditos): linhas "info" não são escolhidas, só o voltar
+  // páginas só de texto (controles, sair): linhas "info" não são escolhidas, só o voltar
   const PAGINAS_TEXTO = {
     controles: [
       'teclado',
@@ -2355,11 +2355,10 @@ window.iniciarJogo = () => {
       'especial: lb   super: rt   pausa: start',
       'golpe que acerta emenda no especial e no super',
     ],
-    creditos: [
-      'legado, lgd fighter',
-      'um jogo da lgd gaming studio',
-      'musica: fortalzone 16 bits',
+    // "sair do jogo" no navegador (a aba não deixa o site se fechar)
+    sair: [
       'obrigado por jogar!',
+      'pode fechar a aba do navegador',
     ],
   };
   // abre uma página do menu lembrando de onde veio (o voltar devolve pro mesmo lugar)
@@ -2421,7 +2420,6 @@ window.iniciarJogo = () => {
       { txt: '‹ ' + textoVolume() + ' ›', lado: d => mudarVolume(d * 0.1), f: () => mudarVolume(musica.vol >= 1 ? -1 : 0.1) },
       { txt: '‹ ' + textoEfeitos() + ' ›', lado: d => mudarEfeitos(d * 0.1), f: () => mudarEfeitos(SOM.vol >= 1 ? -1 : 0.1) },
       { txt: 'Controles ›', f: () => abrirPagina('controles') },
-      ...(doTitulo ? [{ txt: 'Creditos ›', f: () => abrirPagina('creditos') }] : []),
       ...(DEV ? [{ txt: 'Modo dev ›', f: () => abrirPagina('dev') }] : []),
       { txt: 'Tela cheia', f: () => { window.LEGADO_CHEIA?.(); } },
       ...(doTitulo ? [] : [{ txt: 'Voltar ao menu', f: () => { fecharMenu(); voltarAoTitulo(); } }]),
@@ -2456,7 +2454,7 @@ window.iniciarJogo = () => {
   function desenharMenu() {
     const ops = opcoesMenu(), m = jogo.menu; m.sel = Math.min(m.sel, ops.length - 1);
     if (ops[m.sel]?.info) m.sel = ops.findIndex(o => !o.info);   // página de texto: o cursor fica no voltar
-    const titulo = m.pag === 'controles' ? 'CONTROLES' : m.pag === 'creditos' ? 'CREDITOS' : m.pag === 'dev' ? 'MODO DEV' : m.pag === 'jogar' ? 'JOGAR' : m.pag === 'tela' ? 'MENU' : m.doTitulo ? 'AJUSTES' : 'PAUSA';
+    const titulo = m.pag === 'controles' ? 'CONTROLES' : m.pag === 'sair' ? 'ATE MAIS' : m.pag === 'dev' ? 'MODO DEV' : m.pag === 'jogar' ? 'JOGAR' : m.pag === 'tela' ? 'MENU' : m.doTitulo ? 'AJUSTES' : 'PAUSA';
     const L = layoutMenu(ops.length);
     const dica = [['mover', 'escolher'], ['ok', 'confirmar'], ['voltar', 'voltar']];
     const larg = Math.max(460, dicas(dica, 0, 0, 22, true) + 60, ...ops.map(o => larguraFonte('roxa', o.txt, o.info ? 18 : L.alt) + 120));
@@ -2664,8 +2662,8 @@ window.iniciarJogo = () => {
     } else {                   // sair: sai da tela cheia e tenta fechar a janela
       if (document.fullscreenElement) document.exitFullscreen?.();
       try { window.close(); } catch (_) {}
-      // aba do navegador não deixa o site se fechar: mostra os créditos com "obrigado por jogar"
-      setTimeout(() => { if (!window.closed && jogo.tela === 'titulo') { abrirMenu(); jogo.menu.doTitulo = true; abrirPagina('creditos'); jogo.menu.volta = { pag: 'fechar' }; } }, 300);
+      // aba do navegador não deixa o site se fechar: mostra "obrigado por jogar"
+      setTimeout(() => { if (!window.closed && jogo.tela === 'titulo') { abrirMenu(); jogo.menu.doTitulo = true; abrirPagina('sair'); jogo.menu.volta = { pag: 'fechar' }; } }, 300);
     }
     el('selIA').value = iaNivel;
     el('bInfinita')?.classList.toggle('on', jogo.infinita);
