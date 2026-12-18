@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icones/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../assets/icones/icone-192.png">
 <link rel="apple-touch-icon" href="../assets/icones/apple-touch-icon.png">
-<title>LEGADO — teste de sprites</title>
+<title>LEGADO — LGD Fighter</title>
 <style>
   :root { --bg:#111; --fg:#eee; --acc:#a46bff; --linha:#333; }
   * { box-sizing:border-box; }
@@ -111,6 +111,9 @@
   #dica { position:absolute; left:50%; top:12px; transform:translateX(-50%); z-index:2; max-width:90%; padding:10px 14px;
           background:#2b1f45; border:1px solid var(--acc); border-radius:10px; font-size:13px; text-align:center; }
   #dica.on { display:block; }
+  /* site publicado: sem o painel de teste embaixo da luta (fica só no computador, modo dev) */
+  body.publicado #ajuda, body.publicado h3, body.publicado .linha { display:none !important; }
+  body.publicado:not(.toque) { min-height:100vh; min-height:100dvh; justify-content:center; }
 </style>
 </head>
 <body>
@@ -183,6 +186,12 @@
 </div>
 
 <script>
+// ---------- modo dev: só no computador (servidor local) ou com ?dev no endereço ----------
+// no site publicado some o painel de teste, a opção "Modo dev" do menu e as teclas de teste
+// ?publicado no endereço: vê aqui no computador como fica no site
+window.LEGADO_DEV = (['localhost', '127.0.0.1', '::1', ''].includes(location.hostname) || new URLSearchParams(location.search).has('dev'))
+  && !new URLSearchParams(location.search).has('publicado');
+if (!window.LEGADO_DEV) document.body.classList.add('publicado');
 // ---------- versão: sempre pega os arquivos da última publicação ----------
 // O navegador guarda cópias dos arquivos por uns minutos. versao.json (escrito por
 // ferramentas/publicar.ps1) é lido sem cache; o número dele vai no endereço de cada
@@ -214,6 +223,7 @@ const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'g
 window.iniciarJogo = () => {
   // ---------- configuração ----------
   const SPRITES = window.LEGADO_SPRITES || {};
+  const DEV = !!window.LEGADO_DEV;   // modo dev: painel de teste, teclas de teste e a página "Modo dev" do menu
   const H = 720, CHAO = 650;
   // largura do cenário: 1280 (16:9) normalmente; na tela de jogo do celular fica mais larga
   // pra preencher a tela toda (os controles ficam por cima das laterais, fora da arena)
@@ -2295,6 +2305,7 @@ window.iniciarJogo = () => {
     if (e.repeat) return;
     if (k === 'p' && jogo.tela === 'luta') alternarMenu();
     else if (k === 'p' && TELAS_MODO.includes(jogo.tela)) menuDaTela();
+    if (!DEV) return;   // teclas de teste: só no modo dev
     if (k === 'h') alternar('caixas', bCaixas);
     if (k === 'r' && !jogo.menu && jogo.tela === 'luta') reiniciar();
     if (k === '.' && jogo.pausa) for (const p of [p1, p2]) { p.f = (p.f + 1) % p.n; p.t = 0; }
@@ -2326,12 +2337,38 @@ window.iniciarJogo = () => {
   // animação escolhida no modo dev pra tocar no P1
   const animDev = { i: 0 };
   const animsP1 = () => Object.keys(p1.meta);
+  // páginas só de texto (controles, créditos): linhas "info" não são escolhidas, só o voltar
+  const PAGINAS_TEXTO = {
+    controles: [
+      'teclado',
+      'andar: a e d   pular: w   agachar: s',
+      'soco: j e u   chute: k e i   defesa: l',
+      'especial: o   super: espaco   pausa: p',
+      'controle',
+      'soco: x e y   chute: a e b   defesa: rb',
+      'especial: lb   super: rt   pausa: start',
+      'golpe que acerta emenda no especial e no super',
+    ],
+    creditos: [
+      'legado, lgd fighter',
+      'um jogo da lgd gaming studio',
+      'musica: fortalzone 16 bits',
+      'obrigado por jogar!',
+    ],
+  };
+  // abre uma página do menu lembrando de onde veio (o voltar devolve pro mesmo lugar)
+  function abrirPagina(pag) { const m = jogo.menu; m.volta = { pag: m.pag, sel: m.sel }; m.pag = pag; m.sel = 0; }
+  function voltarPagina() { const m = jogo.menu, v = m.volta || { pag: 'principal', sel: 0 }; if (v.pag === 'fechar') return fecharMenu(); m.pag = v.pag; m.sel = v.sel || 0; m.volta = null; }
   function opcoesMenu() {
     const m = jogo.menu;
+    if (PAGINAS_TEXTO[m.pag]) return [
+      ...PAGINAS_TEXTO[m.pag].map(t => ({ txt: t, info: true, titulo: t === 'teclado' || t === 'controle' })),
+      { txt: '‹ Voltar', f: voltarPagina },
+    ];
     if (m.pag === 'dev') {
       const lista = animsP1(), anim = lista[animDev.i % lista.length];
       return [
-        { txt: '‹ Voltar', f: () => { m.pag = 'principal'; m.sel = jogo.modo === 'torre' ? 4 : m.doTitulo ? 7 : 8; } },
+        { txt: '‹ Voltar', f: voltarPagina },
         { txt: 'Camera lenta ' + simNao(jogo.lenta), f: () => el('bLenta').click() },
         { txt: 'Caixas e ancora ' + simNao(jogo.caixas), f: () => el('bCaixas').click() },
         { txt: 'Boneco P2 defende ' + simNao(jogo.defende), f: () => el('bDefende').click() },
@@ -2357,7 +2394,8 @@ window.iniciarJogo = () => {
       { txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } },
       { txt: '‹ ' + textoVolume() + ' ›', lado: d => mudarVolume(d * 0.1), f: () => mudarVolume(musica.vol >= 1 ? -1 : 0.1) },
       { txt: '‹ ' + textoEfeitos() + ' ›', lado: d => mudarEfeitos(d * 0.1), f: () => mudarEfeitos(SOM.vol >= 1 ? -1 : 0.1) },
-      { txt: 'Modo dev ›', f: () => { m.pag = 'dev'; m.sel = 3; } },
+      { txt: 'Controles ›', f: () => abrirPagina('controles') },
+      ...(DEV ? [{ txt: 'Modo dev ›', f: () => abrirPagina('dev') }] : []),
       { txt: 'Tela cheia', f: () => { window.LEGADO_CHEIA?.(); } },
       { txt: 'Voltar ao menu', f: () => { fecharMenu(); voltarAoTitulo(); } },
     ];
@@ -2371,7 +2409,9 @@ window.iniciarJogo = () => {
       ...(doTitulo ? [] : [{ txt: 'Reiniciar luta', f: () => { reiniciar(); fecharMenu(); } }]),
       { txt: '‹ ' + textoVolume() + ' ›', lado: d => mudarVolume(d * 0.1), f: () => mudarVolume(musica.vol >= 1 ? -1 : 0.1) },
       { txt: '‹ ' + textoEfeitos() + ' ›', lado: d => mudarEfeitos(d * 0.1), f: () => mudarEfeitos(SOM.vol >= 1 ? -1 : 0.1) },
-      { txt: 'Modo dev ›', f: () => { m.pag = 'dev'; m.sel = doTitulo ? 6 : 7; } },
+      { txt: 'Controles ›', f: () => abrirPagina('controles') },
+      ...(doTitulo ? [{ txt: 'Creditos ›', f: () => abrirPagina('creditos') }] : []),
+      ...(DEV ? [{ txt: 'Modo dev ›', f: () => abrirPagina('dev') }] : []),
       { txt: 'Tela cheia', f: () => { window.LEGADO_CHEIA?.(); } },
       ...(doTitulo ? [] : [{ txt: 'Voltar ao menu', f: () => { fecharMenu(); voltarAoTitulo(); } }]),
     ];
@@ -2385,12 +2425,13 @@ window.iniciarJogo = () => {
   function menuApertou(cmd) {
     const m = jogo.menu, ops = opcoesMenu(), o = ops[Math.min(m.sel, ops.length - 1)];
     if (['cima', 'baixo', 'esq', 'dir'].includes(cmd)) tocarSom('menu', 0.7); else if (ehOk(cmd)) tocarSom('menu', 1, 1.5);
-    if (cmd === 'cima') m.sel = (m.sel + ops.length - 1) % ops.length;
-    else if (cmd === 'baixo') m.sel = (m.sel + 1) % ops.length;
+    const passo = d => { let i = m.sel; do i = (i + d + ops.length) % ops.length; while (ops[i].info && i !== m.sel); m.sel = i; };
+    if (cmd === 'cima') passo(-1);
+    else if (cmd === 'baixo') passo(1);
     else if (cmd === 'esq' || cmd === 'dir') o.lado?.(cmd === 'dir' ? 1 : -1);
-    else if (['ok', 'soco-fraco', 'chute-fraco'].includes(cmd)) o.f();
+    else if (['ok', 'soco-fraco', 'chute-fraco'].includes(cmd)) o.f?.();
     else if (['soco-forte', 'chute-forte', 'voltar'].includes(cmd)) {
-      if (m.pag === 'dev') { m.pag = 'principal'; m.sel = jogo.modo === 'torre' ? 4 : m.doTitulo ? 7 : 8; } else fecharMenu();
+      if (m.pag !== 'principal' && m.pag !== 'jogar') voltarPagina(); else fecharMenu();
     }
   }
   // onde cada opção fica na tela (desenho e toque/clique usam o mesmo): tudo no meio da tela,
@@ -2403,10 +2444,11 @@ window.iniciarJogo = () => {
   }
   function desenharMenu() {
     const ops = opcoesMenu(), m = jogo.menu; m.sel = Math.min(m.sel, ops.length - 1);
-    const titulo = m.pag === 'dev' ? 'MODO DEV' : m.pag === 'jogar' ? 'JOGAR' : m.pag === 'tela' ? 'MENU' : m.doTitulo ? 'AJUSTES' : 'PAUSA';
+    if (ops[m.sel]?.info) m.sel = ops.findIndex(o => !o.info);   // página de texto: o cursor fica no voltar
+    const titulo = m.pag === 'controles' ? 'CONTROLES' : m.pag === 'creditos' ? 'CREDITOS' : m.pag === 'dev' ? 'MODO DEV' : m.pag === 'jogar' ? 'JOGAR' : m.pag === 'tela' ? 'MENU' : m.doTitulo ? 'AJUSTES' : 'PAUSA';
     const L = layoutMenu(ops.length);
     const dica = [['mover', 'escolher'], ['ok', 'confirmar'], ['voltar', 'voltar']];
-    const larg = Math.max(460, dicas(dica, 0, 0, 22, true) + 60, ...ops.map(o => larguraFonte('roxa', o.txt, L.alt) + 120));
+    const larg = Math.max(460, dicas(dica, 0, 0, 22, true) + 60, ...ops.map(o => larguraFonte('roxa', o.txt, o.info ? 18 : L.alt) + 120));
     ctx.save();
     ctx.fillStyle = 'rgba(8,4,18,0.6)'; ctx.fillRect(0, 0, W, H);
     // painel no meio
@@ -2416,6 +2458,12 @@ window.iniciarJogo = () => {
     const pulso = 0.5 + 0.5 * Math.sin(performance.now() / 180);
     ops.forEach((o, i) => {
       const y = L.y0 + i * L.passo, selec = i === m.sel;
+      // linha de texto (controles / créditos): menor e sem seleção; os subtítulos em dourado
+      if (o.info) {
+        if (o.titulo) textoFonte('ouro', o.txt.toUpperCase(), W / 2, y, 24);
+        else textoFonte('roxa', o.txt, W / 2, y - 2, 18);
+        return;
+      }
       if (selec) {
         const w = larguraFonte('roxa', o.txt, L.alt) + 60;
         ctx.fillStyle = `rgba(164,107,255,${0.22 + 0.14 * pulso})`;
@@ -2605,6 +2653,8 @@ window.iniciarJogo = () => {
     } else {                   // sair: sai da tela cheia e tenta fechar a janela
       if (document.fullscreenElement) document.exitFullscreen?.();
       try { window.close(); } catch (_) {}
+      // aba do navegador não deixa o site se fechar: mostra os créditos com "obrigado por jogar"
+      setTimeout(() => { if (!window.closed && jogo.tela === 'titulo') { abrirMenu(); jogo.menu.doTitulo = true; abrirPagina('creditos'); jogo.menu.volta = { pag: 'fechar' }; } }, 300);
     }
     el('selIA').value = iaNivel;
     el('bInfinita')?.classList.toggle('on', jogo.infinita);
@@ -3342,7 +3392,7 @@ window.iniciarJogo = () => {
     if (!jogo.menu) return;
     const r = cv.getBoundingClientRect(), y = (e.clientY - r.top) * cv.height / r.height;
     const ops = opcoesMenu(), L = layoutMenu(ops.length), i = Math.floor((y - (L.y0 - L.alt * 1.45)) / L.passo);
-    if (i < 0 || i >= ops.length) return;
+    if (i < 0 || i >= ops.length || ops[i].info) return;
     e.preventDefault(); jogo.menu.sel = i;
     // opção com ‹ ›: tocar na ponta esquerda volta, na direita avança
     const x = (e.clientX - r.left) * cv.width / r.width, o = ops[i];
