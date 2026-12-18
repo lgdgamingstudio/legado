@@ -1,0 +1,82 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/super-3/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial 3.jpg",
+      "corte": [
+        29,
+        53,
+        278,
+        327
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 3.jpg",
+      "corte": [
+        302,
+        76,
+        312,
+        306
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 3.jpg",
+      "corte": [
+        698,
+        75,
+        284,
+        307
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 3.jpg",
+      "corte": [
+        72,
+        407,
+        287,
+        345
+      ],
+      "tirarVerde": true
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 3.jpg",
+      "corte": [
+        815,
+        420,
+        247,
+        332
+      ],
+      "tirarVerde": true,
+      "apagar": [
+        [
+          1000,
+          420,
+          62,
+          72
+        ],
+        [
+          1033,
+          492,
+          29,
+          70
+        ],
+        [
+          1025,
+          605,
+          37,
+          108
+        ],
+        [
+          1000,
+          605,
+          25,
+          30
+        ]
+      ]
+    }
+  ]
+}

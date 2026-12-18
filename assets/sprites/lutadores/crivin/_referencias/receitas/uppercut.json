@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/uppercut/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/UPERCUT.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

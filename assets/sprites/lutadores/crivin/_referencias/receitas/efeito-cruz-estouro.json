@@ -1,0 +1,34 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/cruz-estouro-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../limpos/cruz-estouro-01.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-estouro-02.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-estouro-03.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-estouro-04.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-estouro-05.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-estouro-06.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-estouro-07.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-estouro-08.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-estouro-09.png"
+    }
+  ]
+}

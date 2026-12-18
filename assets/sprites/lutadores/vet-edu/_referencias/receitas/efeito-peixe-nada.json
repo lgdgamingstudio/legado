@@ -1,0 +1,62 @@
+{
+  "efeito": true,
+  "verde": true,
+  "borda": 3,
+  "saida": "../../efeitos/peixe-nada-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial 5.jpg",
+      "corte": [
+        8,
+        357,
+        103,
+        56
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 5.jpg",
+      "corte": [
+        122,
+        346,
+        102,
+        78
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 5.jpg",
+      "corte": [
+        239,
+        354,
+        99,
+        69
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 5.jpg",
+      "corte": [
+        357,
+        345,
+        97,
+        79
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 5.jpg",
+      "corte": [
+        471,
+        351,
+        98,
+        70
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 5.jpg",
+      "corte": [
+        581,
+        360,
+        104,
+        49
+      ]
+    }
+  ]
+}

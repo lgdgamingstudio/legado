@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/soco-fraco-ar/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/LIGHT AIR PUNCH.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

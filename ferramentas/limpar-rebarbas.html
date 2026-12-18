@@ -89,7 +89,8 @@ function limpar(q, bg, efeitos) {
   }
   // 2) contorno com a cor do fundo (não em fundo preto)
   const escuro = bg && Math.max(...bg) < 40, verde = bg && bg[1] > bg[0] + 40 && bg[1] > bg[2] + 40;
-  if (bg && !escuro && !efeitos) {   // especial/super: as auras têm a cor do fundo (roxo do Natsu, verde do Kenai)
+  // ?contorno=1: limpa o contorno também no especial/super (Crivin: corpo com fiapo verde do fundo; tira 1 px da aura)
+  if (bg && !escuro && (!efeitos || CONTORNO_EFEITOS)) {   // especial/super: as auras têm a cor do fundo (roxo do Natsu, verde do Kenai)
     const tirar = [];
     for (let p = 0; p < N; p++) {
       if (A(p) < 40) continue;
@@ -121,6 +122,9 @@ function limpar(q, bg, efeitos) {
   }
   return { fiapos, borda, furos, mudou: fiapos + borda + furos > 0 };
 }
+// ?so=especial,super: limpa só essas animações (as outras já foram limpas depois do último recorte)
+const SO_ANIMS = new URLSearchParams(location.search).get('so')?.split(',') || null;
+const CONTORNO_EFEITOS = new URLSearchParams(location.search).get('contorno') === '1';
 async function rodar(salvarTambem, soPedacos = false) {
   document.getElementById('log').textContent = '';
   const sprites = {};
@@ -129,6 +133,7 @@ async function rodar(salvarTambem, soPedacos = false) {
   for (const ch of LUTADORES) {
     const t = { fiapos: 0, borda: 0, furos: 0, quadros: 0 };
     for (const [a, m] of Object.entries(sprites[ch])) {
+      if (SO_ANIMS && !SO_ANIMS.includes(a)) continue;
       const bg = await fundoDe(ch, a), efeitos = /^(especial|super)/.test(a);
       for (let f = 1; f <= m.frames; f++) {
         const rel = `assets/sprites/lutadores/${ch}/frames/${a}/${ch}_${a}_${String(f).padStart(2, '0')}`;

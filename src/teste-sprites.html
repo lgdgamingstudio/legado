@@ -190,7 +190,7 @@
 window.VERSAO = new URLSearchParams(location.search).get('v') || '';
 window.comVersao = url => window.VERSAO ? `${url}?v=${window.VERSAO}` : url;
 // dados de sprite de cada personagem (gerados por ferramentas/recortar-sprites.ps1)
-const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie', 'kenai', 'bcart', 'arthurzim', 'xvictor'];
+const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie', 'kenai', 'bcart', 'arthurzim', 'xvictor', 'vet-edu', 'crivin'];
 (async () => {
   try {
     const r = await fetch('../versao.json', { cache: 'no-store' });
@@ -821,6 +821,148 @@ window.iniciarJogo = () => {
         'super-4': { ms: [250, 300, 500, 200], superParte: true, semGanho: true },
       },
     },
+    'vet-edu': {
+      nome: 'VET EDU', superNome: 'PHOENIX FISH STORM!', corSuper: '#ff8a1e',
+      tamanho: 1,
+      animKo: 'ko', koNoChao: 'ko',
+      // especial: o rastro grande de fogo do corte final · super: peixes em chamas (projéteis soltos) e o estouro dourado
+      efeitos: {
+        'corte-fogo': ['efeitos/corte-fogo-01.png', 'efeitos/corte-fogo-02.png', 'efeitos/corte-fogo-03.png', 'efeitos/corte-fogo-04.png'],
+        peixe: ['efeitos/peixe-01.png', 'efeitos/peixe-02.png', 'efeitos/peixe-03.png', 'efeitos/peixe-04.png', 'efeitos/peixe-05.png'],
+        estouro: ['efeitos/estouro-01.png', 'efeitos/estouro-02.png', 'efeitos/estouro-03.png', 'efeitos/estouro-04.png', 'efeitos/estouro-05.png', 'efeitos/estouro-06.png'],
+      },
+      anim: {
+        'parado':       { ms: 110, loop: true },
+        'andar-frente': { ms: 95, loop: true },
+        'andar-tras':   { ms: 95, loop: true },
+        'agachar':      { ms: 50, seguraEm: 3 },
+        'defesa':       { ms: 50, seguraEm: 3 },
+        'defesa-agachado': { ms: 50, seguraEm: 4 },
+        'soco-fraco':   { ms: [60, 60, 80, 120, 80],             golpe: { frames: [3], dano: 3 } },
+        'soco-forte':   { ms: [60, 70, 80, 120, 150, 100],       golpe: { frames: [3, 4], dano: 6, forte: true } },
+        'chute-fraco':  { ms: [60, 70, 90, 130, 80],             golpe: { frames: [2, 3], dano: 3 } },
+        'chute-forte':  { ms: [70, 80, 90, 100, 190, 110],       golpe: { frames: [4], dano: 7, forte: true } },
+        'uppercut':     { ms: [60, 70, 80, 110, 130, 120, 110],  golpe: { frames: [3, 4], dano: 8, forte: true },
+                          arco: { de: 3, ate: 5, alt: 90 } },
+        'soco-fraco-ar':  { ms: [40, 60, 70, 150, 120],          ar: true, golpe: { frames: [3], dano: 3 } },
+        'soco-forte-ar':  { ms: [40, 50, 60, 80, 170, 120],      ar: true, golpe: { frames: [3, 4], dano: 6 } },
+        'chute-fraco-ar': { ms: [40, 50, 60, 80, 150, 120],      ar: true, golpe: { frames: [3, 4], dano: 4 } },
+        'chute-forte-ar': { ms: [40, 50, 60, 80, 170, 120],      ar: true, golpe: { frames: [3, 4], dano: 7 } },
+        // não veio sheet de tomar dano: o 1º quadro do k.o. (o tranco pra trás)
+        'dano':         { ms: [260] },
+        'queda':        { ms: [90, 110, 130, 160, 500], prox: 'levantar' },
+        // não veio sheet de levantar: o k.o. de trás pra frente (sentado → em pé)
+        'levantar':     { ms: [240, 200] },
+        'ko':           { ms: [90, 110, 130, 160, 1000], segura: true },
+        'vitoria':      { ms: [160, 160, 180, 220, 180, 220, 1000], segura: true },
+        'derrota':      { ms: [200, 200, 220, 260, 1000], segura: true },
+        'pular':        { ms: 90, salto: { ar: [2, 5] } },
+        'mortal-frente': { ms: 90, salto: { vx: 330, ar: [2, 4] } },
+        'mortal-tras':   { ms: 90, salto: { vx: -300, ar: [2, 4] } },
+        // meia barra (INFERNO KATANA), 3 partes:
+        // 1) leva a mão à cintura, o fogo acende e ele saca a katana flamejante
+        'especial':   { ms: [110, 140, 170, 150, 220], custo: 50, prox: 'especial-2' },
+        // 2) a sequência de cortes (cada um acerta sozinho), avançando um pouco
+        'especial-2': { ms: [90, 80, 90, 80, 90, 100, 80, 130], semGanho: true, prox: 'especial-3',
+                        multi: { frames: [1, 3, 4, 6, 7], dano: 2, danoFinal: 2, alcance: 330 },
+                        avanco: { de: 1, ate: 7, vel: 230 } },
+        // 3) puxa a katana, gira o fogo e solta o corte horizontal gigante (lança longe); recolhe a espada
+        'especial-3': { ms: [140, 220, 170, 280, 240], semGanho: true, lanca: 560,
+                        multi: { frames: [2], dano: 9, danoFinal: 9, forte: true, alcance: 380 },
+                        explode: { frame: 2, img: 'corte-fogo', x: 300, y: 230, escala: 1.5, ms: 90 },
+                        treme: { frame: 2, forca: 0.4 } },
+        // barra cheia (PHOENIX FISH STORM), 4 partes:
+        // 1) abre os braços, concentra a energia, gesto de invocação e o círculo de fogo se forma (oponente parado)
+        'super':   { ms: [260, 300, 320, 380, 450], custo: 150, congela: 99, prox: 'super-2' },
+        // 2) o portal gira atrás dele e os peixes começam a sair
+        'super-2': { ms: [300, 300, 320, 360, 420], superParte: true, semGanho: true, congela: 99, prox: 'super-3' },
+        // 3) empurra as mãos pra frente: os peixes em chamas saem em ondas (cada um é um projétil, acerta e
+        //    explode sozinho); no gesto final o último grupo vai junto e o maior estoura forte
+        'super-3': { ms: [260, 520, 600, 520, 1000], superParte: true, semGanho: true, congela: 99, prox: 'super-4',
+                     tiros: [
+                       ...[[1, 0, 300, 0], [1, 170, 250, 60], [1, 340, 350, -60],
+                           [2, 0, 280, 40], [2, 140, 330, -40], [2, 280, 230, 90], [2, 420, 310, 0],
+                           [3, 0, 340, -70], [3, 160, 260, 50], [3, 320, 300, 0]].map(([frame, atraso, y, vy]) =>
+                         ({ frame, atraso, img: 'peixe', explosao: 'estouro', x: 150, y, vy, vel: 720, dano: 1, forte: false, multi: true,
+                            escala: 1.2, msVoo: 70, estouraNaAltura: true, escalaExplosao: 0.9, msExplosao: 55, volSom: 0.6 })),
+                       ...[[4, 0, 330, -40], [4, 60, 250, 50], [4, 120, 290, 0]].map(([frame, atraso, y, vy]) =>
+                         ({ frame, atraso, img: 'peixe', explosao: 'estouro', x: 150, y, vy, vel: 800, dano: 1, forte: false, multi: true,
+                            escala: 1.4, msVoo: 60, estouraNaAltura: true, escalaExplosao: 1.1, msExplosao: 55, volSom: 0.7 })),
+                       { frame: 4, atraso: 180, img: 'peixe', explosao: 'estouro', x: 150, y: 290, vel: 800, dano: 6, forte: true,
+                         escala: 2.2, msVoo: 60, estouraNaAltura: true, escalaExplosao: 2.8, msExplosao: 80 },
+                     ] },
+        // 4) o portal se fecha atrás dele e ele volta pra guarda
+        'super-4': { ms: [300, 260, 240, 240, 300], superParte: true, semGanho: true },
+      },
+    },
+    'crivin': {
+      nome: 'CRIVIN', superNome: 'SHADOW TIGER!', corSuper: '#3dff7a',
+      tamanho: 1,
+      animKo: 'ko', koNoChao: 'ko',
+      // especial: a cruz em chamas verdes (voando) e a explosão dela · super: portal abrindo, o tigre saindo,
+      // correndo, atacando e voltando pro portal (objeto separado, com roteiro próprio)
+      efeitos: {
+        'cruz': ['efeitos/cruz-01.png', 'efeitos/cruz-02.png', 'efeitos/cruz-03.png', 'efeitos/cruz-04.png', 'efeitos/cruz-05.png', 'efeitos/cruz-06.png', 'efeitos/cruz-07.png', 'efeitos/cruz-08.png'],
+        'cruz-estouro': ['efeitos/cruz-estouro-01.png', 'efeitos/cruz-estouro-02.png', 'efeitos/cruz-estouro-03.png', 'efeitos/cruz-estouro-04.png', 'efeitos/cruz-estouro-05.png', 'efeitos/cruz-estouro-06.png', 'efeitos/cruz-estouro-07.png', 'efeitos/cruz-estouro-08.png', 'efeitos/cruz-estouro-09.png'],
+        'portal': ['efeitos/portal-01.png', 'efeitos/portal-02.png', 'efeitos/portal-03.png', 'efeitos/portal-04.png'],
+        'tigre-sai': ['efeitos/tigre-sai-01.png', 'efeitos/tigre-sai-02.png', 'efeitos/tigre-sai-03.png', 'efeitos/tigre-sai-04.png', 'efeitos/tigre-sai-05.png', 'efeitos/tigre-sai-06.png'],
+        'tigre-corre': ['efeitos/tigre-corre-01.png', 'efeitos/tigre-corre-02.png', 'efeitos/tigre-corre-03.png', 'efeitos/tigre-corre-04.png'],
+        'tigre-ataca': ['efeitos/tigre-ataca-01.png', 'efeitos/tigre-ataca-02.png', 'efeitos/tigre-ataca-03.png', 'efeitos/tigre-ataca-04.png'],
+        'tigre-volta': ['efeitos/tigre-volta-01.png', 'efeitos/tigre-volta-02.png', 'efeitos/tigre-volta-03.png', 'efeitos/tigre-volta-04.png', 'efeitos/tigre-volta-05.png', 'efeitos/tigre-volta-06.png', 'efeitos/tigre-volta-07.png', 'efeitos/tigre-volta-08.png', 'efeitos/tigre-volta-09.png', 'efeitos/tigre-volta-10.png', 'efeitos/tigre-volta-11.png', 'efeitos/tigre-volta-12.png', 'efeitos/tigre-volta-13.png', 'efeitos/tigre-volta-14.png', 'efeitos/tigre-volta-15.png'],
+      },
+      anim: {
+        'parado':       { ms: 110, loop: true },
+        'andar-frente': { ms: 95, loop: true },
+        'andar-tras':   { ms: 95, loop: true },
+        'agachar':      { ms: 50, seguraEm: 4 },
+        'defesa':       { ms: 60, seguraEm: 1 },
+        'defesa-agachado': { ms: 50, seguraEm: 3 },
+        'soco-fraco':   { ms: [50, 50, 60, 110, 70, 60, 60],    golpe: { frames: [3], dano: 3 } },
+        // soco forte: dois diretos seguidos (cada um acerta)
+        'soco-forte':   { ms: [50, 50, 50, 60, 100, 80, 60, 60, 60, 100, 70, 60, 60, 60],
+                          multi: { frames: [4, 9], dano: 3, danoFinal: 4, forte: true, alcance: 230 } },
+        'chute-fraco':  { ms: [60, 60, 70, 80, 130, 80, 70],    golpe: { frames: [4], dano: 3 } },
+        'chute-forte':  { ms: [60, 60, 70, 80, 130, 70, 60, 80, 140, 80, 70],
+                          multi: { frames: [4, 8], dano: 3, danoFinal: 5, forte: true, alcance: 260 } },
+        'uppercut':     { ms: [50, 60, 70, 80, 100, 110, 120, 110, 100], golpe: { frames: [4, 5], dano: 8, forte: true },
+                          arco: { de: 4, ate: 7, alt: 80 } },
+        'rasteira':     { ms: [60, 70, 80, 110, 180, 100, 90, 90], golpe: { frames: [3, 4], dano: 6, forte: true } },
+        'soco-fraco-ar':  { ms: [40, 50, 60, 140, 80, 70, 60],  ar: true, golpe: { frames: [3], dano: 3 } },
+        'soco-forte-ar':  { ms: [40, 40, 50, 60, 120, 120, 120, 60, 60, 60], ar: true, golpe: { frames: [4, 5, 6], dano: 6 } },
+        'chute-fraco-ar': { ms: [40, 50, 60, 70, 150, 100],     ar: true, golpe: { frames: [4], dano: 4 } },
+        'chute-forte-ar': { ms: [40, 40, 50, 60, 80, 120, 120, 120, 60, 60, 60], ar: true, golpe: { frames: [5, 6, 7], dano: 7 } },
+        // não veio sheet de tomar dano: o 1º quadro do knockdown
+        'dano':         { ms: [260] },
+        'queda':        { ms: [70, 70, 80, 80, 90, 90, 100, 100, 120, 400], prox: 'levantar' },
+        // levantar: deitado de lado → engatinha → ajoelha → em pé
+        'levantar':     { ms: [160, 80, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 80, 110] },
+        'ko':           { ms: [70, 70, 80, 80, 90, 90, 100, 100, 120, 1000], segura: true },
+        'vitoria':      { ms: [160, 180, 200, 260, 200, 1000], segura: true },
+        'derrota':      { ms: [160, 160, 160, 180, 180, 200, 220, 1000], segura: true },
+        'pular':        { ms: 80, salto: { ar: [2, 7] } },
+        'mortal-frente': { ms: 75, salto: { vx: 330, ar: [1, 7] } },
+        'mortal-tras':   { ms: 90, salto: { vx: -300, ar: [1, 6] } },
+        // meia barra (CRUZ SOMBRIA), 2 partes (só os quadros principais, pra ser rápido):
+        // 1) aponta pro alto, abre o vórtice e a cruz sai dele; a cruz pega fogo verde
+        'especial':   { ms: [70, 90, 90, 100, 90, 100, 110], custo: 50, prox: 'especial-2' },
+        // 2) empurra a cruz: ela voa em chamas verdes até o oponente e explode
+        'especial-2': { ms: [80, 90, 90, 100, 220], semGanho: true,
+                        tiros: [{ frame: 4, img: 'cruz', explosao: 'cruz-estouro', x: 170, y: 270, vel: 900, dano: 15, forte: true,
+                                  escala: 1.05, msVoo: 70, loopVoo: 4, estouraNaAltura: true, escalaExplosao: 1.8, msExplosao: 60, solido: true }] },
+        // barra cheia (SHADOW TIGER): concentra a energia verde e, com os braços pra cima, abre o portal: o tigre
+        // sai, corre até o oponente, dá três patadas (a última derruba) e volta pra outro portal. Ele segura a pose até lá
+        'super': { ms: [200, 220, 260, 320, 380, 500], custo: 150, congela: 99, esperaObjeto: true,
+                   invoca: { frame: 5, congela: true, etapas: [
+                     { ms: 600, img: 'portal', msQuadro: 150, dono: true, x: 230, y: 175, escala: 1.5, surge: 0.25, som: 'carga', vol: 0.8 },
+                     { ms: 900, img: 'tigre-sai', msQuadro: 150, dono: true, x: 295, chao: true, pula: true, escala: 1.5, som: 'urso', vol: 0.9 },
+                     { ms: 420, img: 'tigre-corre', msQuadro: 80, loop: true, alvo: true, x: -170, chao: true, escala: 1.6 },
+                     { ms: 240, img: 'tigre-ataca', msQuadro: 60, alvo: true, x: -150, chao: true, escala: 1.6, acerta: true, mais: true, forte: false, dano: 6, raio: 320 },
+                     { ms: 240, img: 'tigre-ataca', msQuadro: 60, alvo: true, x: -150, chao: true, escala: 1.6, acerta: true, mais: true, forte: false, dano: 6, raio: 320 },
+                     { ms: 300, img: 'tigre-ataca', msQuadro: 75, alvo: true, x: -150, chao: true, escala: 1.6, acerta: true, mais: true, dano: 10, raio: 320 },
+                     { ms: 1350, img: 'tigre-volta', msQuadro: 90, chao: true, escala: 1.9, solta: true },
+                   ] } },
+      },
+    },
   };
   const NOMES =Object.keys(PERSONAGENS).filter(c => SPRITES[c]);
   // nível do golpe em andamento: 2 = super (todas as partes), 1 = especial, 0 = o resto
@@ -1413,7 +1555,8 @@ window.iniciarJogo = () => {
       this.tirosSaiu = this.tirosSaiu || new Set();
       const k = this.pers.tamanho || 1;
       ts.forEach((pj, i) => {
-        if (this.f < pj.frame || this.tirosSaiu.has(i)) return;
+        // atraso (ms): sai um pouco depois de o quadro começar (ondas de peixes do Vet Edu no mesmo quadro)
+        if (this.f < pj.frame || (this.f === pj.frame && this.t < (pj.atraso || 0)) || this.tirosSaiu.has(i)) return;
         this.tirosSaiu.add(i);
         jogo.projeteis.push({ dono: this, alvo: outro, cfg: pj, dir: this.dir, fase: 'voo', t: 0,
           x: this.x + this.dir * pj.x * ESCALA * k, y: CHAO + this.y - pj.y * ESCALA * k,
@@ -1456,7 +1599,7 @@ window.iniciarJogo = () => {
       if (!ex || this.f < ex.frame || this.explodiu) return;
       this.explodiu = true; tocarSom('explosao');
       jogo.projeteis.push({ dono: this, alvo: outro, dir: this.dir, fase: 'explosao', t: 0,
-                            ex: this.x + this.dir * ex.x * ESCALA * (this.pers.tamanho || 1), ey: CHAO + this.y - ex.y * ESCALA * (this.pers.tamanho || 1),
+                            ex: ex.noAlvo ? outro.x : this.x + this.dir * ex.x * ESCALA * (this.pers.tamanho || 1), ey: CHAO + this.y - ex.y * ESCALA * (this.pers.tamanho || 1),
                             explosao: efeitos[this.ch][ex.img], cfg: { escalaExplosao: ex.escala, msExplosao: ex.ms } });
       jogo.tremer = 0.35;
     }
@@ -1999,7 +2142,8 @@ window.iniciarJogo = () => {
     for (const p of [p1, p2]) p.x = Math.max(ARENA.esq, Math.min(ARENA.dir, p.x + (W - antes) / 2));
   };
   window.LEGADO_DEBUG = { p1: () => p1, p2: () => p2, jogo: () => jogo, musica: () => musica,   // pra testes pelo console
-    img: (ch, a, f) => imgs[ch]?.[a]?.[f], meta: (ch, a) => SPRITES[ch]?.[a], pers: ch => PERSONAGENS[ch] };
+    img: (ch, a, f) => imgs[ch]?.[a]?.[f], meta: (ch, a) => SPRITES[ch]?.[a], pers: ch => PERSONAGENS[ch],
+    passo: (ms = 1000 / 60) => quadroJogo(antes + ms) };   // avança o jogo na mão (aba escondida não roda o laço)
   // os controles podem ter pedido um ajuste antes do jogo carregar
   if (window.cenaPendente) window.ajustarCena(...window.cenaPendente);
 
@@ -2380,6 +2524,8 @@ window.iniciarJogo = () => {
     'dedos-magicos': { 'especial': [[3, 'arrancada']], 'super': [[0, 'carga-super']], 'super-3': [[1, 'rajada'], [5, 'rajada'], [10, 'rajada']] },
     'guie':          { 'especial': [[1, 'corrente']], 'super': [[0, 'carga-super']], 'super-2': [[0, 'laser-rajada', 0.8]] },
     'kenai':         { 'especial': [[2, 'urso', 0.8], [4, 'rajada', 0.6]], 'super': [[0, 'carga-super'], [1, 'urso']], 'super-3': [[1, 'chao']] },
+    'vet-edu':       { 'especial': [[2, 'carga', 0.7], [4, 'vento', 0.8]], 'especial-2': [[1, 'vento', 0.6], [4, 'vento', 0.6], [6, 'vento', 0.7]], 'especial-3': [[1, 'carga', 0.6], [2, 'explosao-2', 0.9]], 'super': [[0, 'carga-super']], 'super-2': [[0, 'carga', 0.8]], 'super-3': [[1, 'rajada', 0.7]] },
+    'crivin':        { 'especial': [[1, 'carga', 0.7], [5, 'fumaca', 0.6]], 'especial-2': [[1, 'vento', 0.8], [4, 'rajada', 0.8]], 'super': [[0, 'carga-super']] },
     'xvictor':       { 'especial': [[3, 'arrancada', 0.8], [6, 'vento', 0.8]], 'super': [[0, 'carga-super']], 'super-3': [[3, 'vento', 0.7]] },
     'arthurzim':     { 'especial': [[3, 'fumaca', 0.8], [5, 'fumaca-tiro', 0.6], [6, 'fumaca-tiro', 0.6], [7, 'fumaca-tiro', 0.6], [8, 'fumaca-tiro', 0.6], [9, 'fumaca-tiro', 1]],
                        'super': [[0, 'carga-super']], 'super-2': [[2, 'critico']], 'super-4': [[1, 'arrancada', 0.8], [3, 'chao']] },
@@ -3678,6 +3824,7 @@ window.iniciarJogo = () => {
       if (pr.fase === 'roteiro') { passoRoteiro(pr, dt); continue; }
       if (pr.fase === 'voo') {
         pr.x += pr.dir * pr.cfg.vel * dt;
+        if (pr.cfg.vy) pr.y += pr.cfg.vy * dt;   // trajetória em diagonal (px de tela por segundo, + = desce)
         // chegou = a ponta da rajada encostou no desenho do alvo (antes: só no meio do corpo)
         let chegou;
         if (pr.passou) chegou = false;      // passou por cima de quem agachou: segue voando até sair da tela
@@ -3699,7 +3846,7 @@ window.iniciarJogo = () => {
             explosao: pr.explosao, cfg: { escalaExplosao: pr.cfg.escalaExplosao, msExplosao: pr.cfg.msExplosao, solido: pr.cfg.solido } });
         }
         if (chegou) {
-          pr.fase = 'explosao'; pr.t = 0; pr.ex = pr.alvo.x; tocarSom('explosao');
+          pr.fase = 'explosao'; pr.t = 0; pr.ex = pr.alvo.x; if (pr.cfg.estouraNaAltura) pr.ey = pr.y; tocarSom('explosao', pr.cfg.volSom ?? 1);
           if (!pr.alvo.ko) pr.alvo.receber({ dano: pr.cfg.dano, forte: pr.cfg.forte ?? true, multi: pr.cfg.multi, projetil: true }, pr.dono);
           jogo.tremer = 0.45;
           pr.dono.esperaProj = false;     // quem soltou continua (volta pro normal)
@@ -3729,17 +3876,19 @@ window.iniciarJogo = () => {
     if (Array.isArray(es)) { ob.s0 = es[0]; ob.s1 = es[1]; }
     else if (es != null) { ob.s0 = ob.s1 = es; }
     else { ob.s0 = ob.s1 = ob.s; }
-    if (ob.i === 0) { ob.x0 = ob.tx; ob.y0 = ob.ty; ob.x = ob.tx; ob.y = ob.ty; ob.s = ob.s0; }
+    if (ob.i === 0 || e.pula) { ob.x0 = ob.tx; ob.y0 = ob.ty; ob.x = ob.tx; ob.y = ob.ty; ob.s = ob.s0; }   // pula: já começa no lugar (sem deslizar)
     if (e.solta) ob.soltou = true;
     if (e.som) tocarSom(e.som, e.vol ?? 1);
     if (e.treme) jogo.tremer = Math.max(jogo.tremer, e.treme);
   }
   function fimEtapa(ob, e) {
-    if (!e.acerta || ob.acertou) return;
+    // mais: mais um acerto do mesmo objeto (patadas do tigre do Crivin) · forte: false = não derruba
+    if (!e.acerta || (ob.acertou && !e.mais)) return;
     ob.acertou = true;
-    const a = ob.alvo;
-    if (!a.ko && Math.abs(a.x - ob.x) <= (e.raio || 200)) a.receber({ dano: e.dano, forte: true, projetil: true }, ob.dono);
-    jogo.tremer = Math.max(jogo.tremer, 0.6); tocarSom('explosao'); tocarSom('chao', 0.9);
+    const a = ob.alvo, fraco = e.forte === false;
+    if (!a.ko && Math.abs(a.x - ob.x) <= (e.raio || 200)) a.receber({ dano: e.dano, forte: !fraco, multi: fraco, projetil: true }, ob.dono);
+    if (fraco) { jogo.tremer = Math.max(jogo.tremer, 0.25); tocarSom('acerto-forte', 0.9); }
+    else { jogo.tremer = Math.max(jogo.tremer, 0.6); tocarSom('explosao'); tocarSom('chao', 0.9); }
   }
   function passoRoteiro(ob, dt) {
     if (ob.acabou) return;
@@ -3755,7 +3904,9 @@ window.iniciarJogo = () => {
   function desenharRoteiro(ob) {
     const e = ob.cfg.etapas[ob.i]; if (!e) return;
     const lista = efeitos[ob.dono.ch]?.[e.img]; if (!lista) return;
-    const im = Array.isArray(lista) ? lista[Math.min(lista.length - 1, Math.floor(ob.te / (e.msQuadro || e.ms / lista.length)))] : lista;
+    // loop: a lista repete (tigre correndo) · senão para no último quadro
+    const iq = Math.floor(ob.te / (e.msQuadro || e.ms / (Array.isArray(lista) ? lista.length : 1)));
+    const im = Array.isArray(lista) ? lista[e.loop ? iq % lista.length : Math.min(lista.length - 1, iq)] : lista;
     if (!im?.naturalWidth) return;
     const p = Math.min(1, ob.te / e.ms), s = ob.s;
     const h = im.naturalHeight * s;

@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/soco-forte-ar/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/HEAVY AIR PUNCH.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

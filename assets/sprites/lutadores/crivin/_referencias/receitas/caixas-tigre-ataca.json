@@ -1,0 +1,31 @@
+{
+  "arquivo": "../sheets-originais/SUPER PART 2.jpg",
+  "saida": "../limpos/tigre-ataca-{0}.png",
+  "dist": 45,
+  "caixas": [
+    [
+      16,
+      216,
+      318,
+      169
+    ],
+    [
+      340,
+      200,
+      314,
+      182
+    ],
+    [
+      664,
+      189,
+      347,
+      192
+    ],
+    [
+      1019,
+      189,
+      352,
+      194
+    ]
+  ]
+}

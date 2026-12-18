@@ -1,0 +1,44 @@
+{
+  "efeito": true,
+  "verde": true,
+  "borda": 3,
+  "saida": "../../efeitos/corte-fogo-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/especial 5.jpg",
+      "corte": [
+        659,
+        262,
+        198,
+        245
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 5.jpg",
+      "corte": [
+        857,
+        261,
+        161,
+        246
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 5.jpg",
+      "corte": [
+        1027,
+        262,
+        182,
+        246
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 5.jpg",
+      "corte": [
+        1210,
+        300,
+        140,
+        205
+      ]
+    }
+  ]
+}

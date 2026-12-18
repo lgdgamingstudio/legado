@@ -1,0 +1,7 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/levantar/_sheet.png",
+  "pecas": [
+    { "arquivo": "../sheets-originais/GET UP.jpg", "tirarVerde": true }
+  ]
+}

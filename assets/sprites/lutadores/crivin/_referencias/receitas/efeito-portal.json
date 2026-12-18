@@ -1,0 +1,19 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/portal-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../limpos/portal-01.png"
+    },
+    {
+      "arquivo": "../limpos/portal-02.png"
+    },
+    {
+      "arquivo": "../limpos/portal-03.png"
+    },
+    {
+      "arquivo": "../limpos/portal-04.png"
+    }
+  ]
+}

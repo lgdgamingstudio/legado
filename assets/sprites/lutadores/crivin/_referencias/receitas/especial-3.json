@@ -1,0 +1,16 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/especial-3/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/ESPECIAL PART 2.jpg",
+      "corte": [
+        690,
+        430,
+        686,
+        330
+      ],
+      "tirarVerde": true
+    }
+  ]
+}

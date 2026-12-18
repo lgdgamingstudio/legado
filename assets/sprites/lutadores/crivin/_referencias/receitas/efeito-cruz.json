@@ -1,0 +1,31 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/cruz-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../limpos/cruz-01.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-02.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-03.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-04.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-05.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-06.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-07.png"
+    },
+    {
+      "arquivo": "../limpos/cruz-08.png"
+    }
+  ]
+}

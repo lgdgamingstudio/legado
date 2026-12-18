@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/chute-fraco-ar/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/LIGHT AIR KICK.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/tigre-volta-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../limpos/tigre-volta-01.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-02.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-03.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-04.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-05.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-06.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-07.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-08.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-09.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-10.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-11.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-12.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-13.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-14.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-volta-15.png"
+    }
+  ]
+}

@@ -14,14 +14,16 @@ Tipo: Jogável · **Lote 1 (v1)**
 - Cores principais: preto, azul-escuro (jeans)
 
 ## Habilidades
-- Especial e super: _(em desenvolvimento — definir depois)_
+- Especial: INFERNO KATANA (meia barra): saca a katana em chamas, sequência de 5 cortes avançando (cada um acerta sozinho) e o corte horizontal gigante com onda de fogo que lança longe
+- Super: PHOENIX FISH STORM (barra cheia): abre o portal de fogo e solta ondas de peixes flamejantes (cada peixe é um projétil e explode sozinho); o último grupo traz o peixe gigante com o estouro dourado
+- Sem rasteira (não veio sheet); dano = 1º quadro do k.o., levantar = k.o. de trás pra frente
 
 ## Checklist de arte — movimentos básicos (foco agora)
-- [ ] parado  - [ ] andar  - [ ] pular  - [ ] agachar
-- [ ] soco    - [ ] chute  - [ ] defesa
-- [ ] dano    - [ ] vitoria - [ ] derrota
+- [x] parado  - [x] andar  - [x] pular  - [x] agachar
+- [x] soco    - [x] chute  - [x] defesa
+- [x] dano    - [x] vitoria - [x] derrota
 
 ## Depois
 - [ ] Fotos de referência em `_referencias/`
 - [ ] Retrato da tela de seleção em `retrato/`
-- [ ] especial - [ ] super
+- [x] especial - [x] super

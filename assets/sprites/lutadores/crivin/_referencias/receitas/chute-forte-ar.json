@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/chute-forte-ar/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/HEAVY AIR KICK.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

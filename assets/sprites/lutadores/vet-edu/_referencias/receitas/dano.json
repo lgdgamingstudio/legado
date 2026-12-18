@@ -1,0 +1,16 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/dano/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/k.o.jpg",
+      "corte": [
+        15,
+        148,
+        265,
+        380
+      ],
+      "tirarVerde": true
+    }
+  ]
+}

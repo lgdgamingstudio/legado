@@ -1,0 +1,22 @@
+{
+  "saida": "../../frames/super/_sheet.png",
+  "dist": 60,
+  "linhas": [
+    {
+      "arquivo": "../sheets-originais/SUPER PART 1.jpg",
+      "y": [
+        0,
+        262
+      ],
+      "cortes": [
+        0,
+        170,
+        320,
+        510,
+        670,
+        840,
+        995
+      ]
+    }
+  ]
+}

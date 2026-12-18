@@ -1,0 +1,31 @@
+{
+  "arquivo": "../sheets-originais/SUPER PART 2.jpg",
+  "saida": "../limpos/tigre-corre-{0}.png",
+  "dist": 45,
+  "caixas": [
+    [
+      16,
+      387,
+      328,
+      176
+    ],
+    [
+      361,
+      399,
+      317,
+      178
+    ],
+    [
+      692,
+      398,
+      314,
+      176
+    ],
+    [
+      1030,
+      404,
+      322,
+      175
+    ]
+  ]
+}

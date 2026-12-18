@@ -1,0 +1,53 @@
+{
+  "efeito": true,
+  "verde": true,
+  "borda": 3,
+  "saida": "../../efeitos/peixe-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super especial 5.jpg",
+      "corte": [
+        697,
+        340,
+        101,
+        73
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 5.jpg",
+      "corte": [
+        819,
+        359,
+        96,
+        51
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 5.jpg",
+      "corte": [
+        923,
+        347,
+        106,
+        74
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 5.jpg",
+      "corte": [
+        1036,
+        354,
+        109,
+        57
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super especial 5.jpg",
+      "corte": [
+        1153,
+        333,
+        105,
+        79
+      ]
+    }
+  ]
+}

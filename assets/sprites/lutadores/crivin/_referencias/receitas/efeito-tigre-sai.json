@@ -1,0 +1,25 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/tigre-sai-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../limpos/tigre-sai-01.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-sai-02.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-sai-03.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-sai-04.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-sai-05.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-sai-06.png"
+    }
+  ]
+}

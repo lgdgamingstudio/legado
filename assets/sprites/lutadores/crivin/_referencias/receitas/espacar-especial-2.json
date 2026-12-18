@@ -1,0 +1,27 @@
+{
+  "saida": "../../frames/especial-2/_sheet.png",
+  "dist": 60,
+  "linhas": [
+    {
+      "arquivo": "../sheets-originais/ESPECIAL PART 2.jpg",
+      "y": [
+        0,
+        390
+      ],
+      "cortes": [
+        0,
+        185,
+        365,
+        532,
+        705,
+        910,
+        1120,
+        1285
+      ]
+    }
+  ],
+  "pular": [
+    0,
+    2
+  ]
+}

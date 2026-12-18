@@ -1,0 +1,19 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/tigre-ataca-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../limpos/tigre-ataca-01.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-ataca-02.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-ataca-03.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-ataca-04.png"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/tigre-corre-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../limpos/tigre-corre-01.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-corre-02.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-corre-03.png"
+    },
+    {
+      "arquivo": "../limpos/tigre-corre-04.png"
+    }
+  ]
+}

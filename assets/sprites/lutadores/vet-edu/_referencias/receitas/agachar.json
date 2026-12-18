@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/agachar/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/agachar.jpg",
+      "tirarVerde": true
+    }
+  ]
+}
