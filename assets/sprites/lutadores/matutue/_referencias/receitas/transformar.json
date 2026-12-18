@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/transformar/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/transformação queda.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/transformacao/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/transformação.jpg",
+      "corte": [
+        0,
+        60,
+        1376,
+        330
+      ],
+      "tirarVerde": true
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/super/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super.jpg",
+      "corte": [
+        0,
+        150,
+        872,
+        350
+      ],
+      "tirarVerde": true
+    }
+  ]
+}

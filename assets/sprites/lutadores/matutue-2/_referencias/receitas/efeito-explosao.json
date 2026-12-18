@@ -1,0 +1,62 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/explosao-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super 4.jpg",
+      "corte": [
+        21,
+        307,
+        138,
+        141
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 4.jpg",
+      "corte": [
+        167,
+        278,
+        194,
+        201
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 4.jpg",
+      "corte": [
+        377,
+        229,
+        197,
+        314
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 4.jpg",
+      "corte": [
+        595,
+        191,
+        251,
+        352
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 4.jpg",
+      "corte": [
+        838,
+        214,
+        296,
+        329
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 4.jpg",
+      "corte": [
+        1142,
+        225,
+        212,
+        315
+      ]
+    }
+  ],
+  "verde": true
+}

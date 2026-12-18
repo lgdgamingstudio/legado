@@ -1,0 +1,19 @@
+{
+  "saida": "../../frames/super-2/_sheet.png",
+  "dist": 70,
+  "linhas": [
+    {
+      "arquivo": "../sheets-originais/especial.jpg",
+      "y": [
+        200,
+        530
+      ],
+      "cortes": [
+        700,
+        872,
+        1046
+      ]
+    }
+  ],
+  "tirarVerde": true
+}

@@ -1,0 +1,44 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/garra-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/especial 1.1.jpg",
+      "corte": [
+        199,
+        268,
+        181,
+        209
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 1.1.jpg",
+      "corte": [
+        398,
+        277,
+        297,
+        194
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 1.1.jpg",
+      "corte": [
+        696,
+        245,
+        300,
+        250
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 1.1.jpg",
+      "corte": [
+        942,
+        222,
+        407,
+        354
+      ]
+    }
+  ],
+  "verde": true
+}

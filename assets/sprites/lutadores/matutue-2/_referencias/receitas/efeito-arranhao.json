@@ -1,0 +1,44 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/arranhao-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/especial 1.2.jpg",
+      "corte": [
+        59,
+        248,
+        195,
+        226
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 1.2.jpg",
+      "corte": [
+        292,
+        214,
+        234,
+        311
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 1.2.jpg",
+      "corte": [
+        535,
+        180,
+        315,
+        411
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 1.2.jpg",
+      "corte": [
+        853,
+        228,
+        240,
+        279
+      ]
+    }
+  ],
+  "verde": true
+}

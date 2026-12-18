@@ -1,0 +1,62 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/demonio-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super 2.jpg",
+      "corte": [
+        14,
+        314,
+        222,
+        242
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 2.jpg",
+      "corte": [
+        229,
+        209,
+        227,
+        347
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 2.jpg",
+      "corte": [
+        444,
+        164,
+        267,
+        392
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 2.jpg",
+      "corte": [
+        694,
+        144,
+        312,
+        412
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 2.jpg",
+      "corte": [
+        929,
+        189,
+        227,
+        367
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 2.jpg",
+      "corte": [
+        1144,
+        209,
+        222,
+        332
+      ]
+    }
+  ],
+  "verde": true
+}

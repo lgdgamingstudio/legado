@@ -1,0 +1,53 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/fumaca-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super 1.jpg",
+      "corte": [
+        42,
+        305,
+        176,
+        166
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 1.jpg",
+      "corte": [
+        232,
+        256,
+        230,
+        241
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 1.jpg",
+      "corte": [
+        481,
+        168,
+        233,
+        352
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 1.jpg",
+      "corte": [
+        727,
+        216,
+        227,
+        299
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 1.jpg",
+      "corte": [
+        968,
+        254,
+        196,
+        256
+      ]
+    }
+  ],
+  "verde": true
+}

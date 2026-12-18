@@ -1,0 +1,10 @@
+{
+  "empilhar": false,
+  "saida": "../../frames/derrota/_sheet.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/defeat.jpg",
+      "tirarVerde": true
+    }
+  ]
+}

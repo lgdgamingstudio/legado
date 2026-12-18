@@ -22,6 +22,7 @@ public static class Espacar {
     bmp.UnlockBits(d); bmp.Dispose(); return px;
   }
   // devolve, pra cada quadro, a lista de pixels (índices) e a caixa
+  public static bool TirarVerde = false;   // "tirarVerde": true na receita: contorno esverdeado do JPG fica de fora
   public static List<int[]> Quadros(string arq, int y0, int y1, int[] cortes, int dist, out int[] px, out int w, out int fundo) {
     var b = new Bitmap(arq); w = b.Width; int h = b.Height; px = Ler(b); b.Dispose();
     fundo = px[2 * w + 2];
@@ -29,7 +30,7 @@ public static class Espacar {
     var fg = new bool[w * h];
     for (int y = y0; y < Math.Min(h, y1); y++) for (int x = 0; x < w; x++) {
       int c = px[y * w + x], r = (c >> 16) & 255, g = (c >> 8) & 255, bb = c & 255;
-      fg[y * w + x] = Math.Sqrt((r - fr) * (r - fr) + (g - fg0) * (g - fg0) + (bb - fb) * (bb - fb)) > dist;
+      fg[y * w + x] = Math.Sqrt((r - fr) * (r - fr) + (g - fg0) * (g - fg0) + (bb - fb) * (bb - fb)) > dist && !(TirarVerde && g > r + 18 && g > bb + 12);
     }
     int nq = cortes.Length - 1;
     var listas = new List<int>[nq]; for (int i = 0; i < nq; i++) listas[i] = new List<int>();
@@ -121,6 +122,7 @@ if (-not ('Espacar' -as [type])) { Add-Type -TypeDefinition $code -ReferencedAss
 $rc = Get-Content $Receita -Raw -Encoding UTF8 | ConvertFrom-Json
 $base = Split-Path (Resolve-Path $Receita) -Parent
 $dist = if ($rc.dist) { [int]$rc.dist } else { 60 }
+[Espacar]::TirarVerde = [bool]$rc.tirarVerde
 if ($rc.caixas) {
   # { "arquivo": "...", "saida": "../limpos/tigre-{0}.png", "caixas": [[x,y,w,h], ...] }
   $arq = Join-Path $base $rc.arquivo

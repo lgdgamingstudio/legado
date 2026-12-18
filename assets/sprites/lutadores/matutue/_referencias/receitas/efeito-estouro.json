@@ -1,0 +1,62 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/estouro-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/especial 3.jpg",
+      "corte": [
+        28,
+        292,
+        158,
+        175
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 3.jpg",
+      "corte": [
+        200,
+        269,
+        228,
+        219
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 3.jpg",
+      "corte": [
+        446,
+        249,
+        222,
+        233
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 3.jpg",
+      "corte": [
+        674,
+        225,
+        276,
+        277
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 3.jpg",
+      "corte": [
+        954,
+        242,
+        226,
+        258
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 3.jpg",
+      "corte": [
+        1191,
+        275,
+        167,
+        185
+      ]
+    }
+  ],
+  "verde": true
+}

@@ -1,0 +1,62 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/chama-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super 5.jpg",
+      "corte": [
+        22,
+        426,
+        209,
+        278
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 5.jpg",
+      "corte": [
+        251,
+        288,
+        203,
+        416
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 5.jpg",
+      "corte": [
+        463,
+        196,
+        220,
+        508
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 5.jpg",
+      "corte": [
+        692,
+        70,
+        215,
+        634
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 5.jpg",
+      "corte": [
+        916,
+        162,
+        215,
+        542
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 5.jpg",
+      "corte": [
+        1140,
+        196,
+        214,
+        508
+      ]
+    }
+  ],
+  "verde": true
+}

@@ -1,0 +1,62 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/maos-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/super 3.jpg",
+      "corte": [
+        17,
+        284,
+        219,
+        216
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 3.jpg",
+      "corte": [
+        240,
+        272,
+        227,
+        235
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 3.jpg",
+      "corte": [
+        470,
+        265,
+        250,
+        231
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 3.jpg",
+      "corte": [
+        708,
+        257,
+        245,
+        248
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 3.jpg",
+      "corte": [
+        939,
+        267,
+        212,
+        225
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/super 3.jpg",
+      "corte": [
+        1154,
+        288,
+        200,
+        200
+      ]
+    }
+  ],
+  "verde": true
+}

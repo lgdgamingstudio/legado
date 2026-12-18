@@ -1,0 +1,39 @@
+{
+  "saida": "../../frames/especial/_sheet.png",
+  "dist": 70,
+  "linhas": [
+    {
+      "arquivo": "../sheets-originais/especial.jpg",
+      "y": [
+        0,
+        395
+      ],
+      "cortes": [
+        0,
+        225,
+        437,
+        712,
+        960,
+        1150,
+        1376
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial.jpg",
+      "y": [
+        395,
+        768
+      ],
+      "cortes": [
+        0,
+        225,
+        445,
+        690,
+        945,
+        1148,
+        1376
+      ]
+    }
+  ],
+  "tirarVerde": true
+}

@@ -1,0 +1,62 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/orbe-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/especial 7.jpg",
+      "corte": [
+        65,
+        325,
+        96,
+        115
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 7.jpg",
+      "corte": [
+        211,
+        291,
+        183,
+        178
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 7.jpg",
+      "corte": [
+        406,
+        260,
+        234,
+        237
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 7.jpg",
+      "corte": [
+        650,
+        248,
+        262,
+        266
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 7.jpg",
+      "corte": [
+        928,
+        279,
+        203,
+        204
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 7.jpg",
+      "corte": [
+        1152,
+        283,
+        205,
+        201
+      ]
+    }
+  ],
+  "verde": true
+}

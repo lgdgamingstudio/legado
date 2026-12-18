@@ -1,0 +1,53 @@
+{
+  "efeito": true,
+  "borda": 3,
+  "saida": "../../efeitos/raio-{0}.png",
+  "pecas": [
+    {
+      "arquivo": "../sheets-originais/especial 5.jpg",
+      "corte": [
+        38,
+        292,
+        118,
+        164
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 5.jpg",
+      "corte": [
+        182,
+        212,
+        215,
+        342
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 5.jpg",
+      "corte": [
+        409,
+        142,
+        243,
+        478
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 5.jpg",
+      "corte": [
+        664,
+        127,
+        300,
+        496
+      ]
+    },
+    {
+      "arquivo": "../sheets-originais/especial 5.jpg",
+      "corte": [
+        991,
+        145,
+        171,
+        475
+      ]
+    }
+  ],
+  "verde": true
+}
