@@ -2723,8 +2723,9 @@ window.iniciarJogo = () => {
     const s = H / img.height, ox = Math.round((W - img.width * s) / 2);
     const X = v => ox + v * s, Y = v => v * s;
     ctx.save();
+    fundoTelas(agora);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     // logo e frase
     // cada pedaço (logo, frase, opções) desenhado centralizado na tela, não onde estava na arte
     const parte = (r, dy = 0) => ctx.drawImage(img, r[0], r[1], r[2] - r[0] + 1, r[3] - r[1] + 1, Math.round(X(img.width / 2 - (r[2] - r[0] + 1) / 2)), Y(r[1]) + dy, (r[2] - r[0] + 1) * s, (r[3] - r[1] + 1) * s);
@@ -2967,14 +2968,67 @@ window.iniciarJogo = () => {
     ctx.restore();
   }
   // fundo das telas de menu: roxo escuro com listras em diagonal e cantos escuros
+  // fundo dos menus: os cenários passando bem ao fundo (desfocados, escuros, cada um num tom: vermelho,
+  // roxo ou amarelo), trocando devagar com uma fusão e andando um pouco pro lado
+  const FUNDO_TONS = ['255,40,60', '140,60,255', '255,180,40'];
+  const fundoCache = {};
+  function fundoCena(k, tom) {
+    const chave = k + '|' + tom;
+    if (fundoCache[chave]) return fundoCache[chave];
+    const im = CENARIOS[k].imagem; if (!im?.naturalWidth) return null;
+    // desfoque: encolhe bem e estica de volta, suavizado (funciona em qualquer navegador)
+    const p = document.createElement('canvas'); p.width = 344; p.height = 192;
+    p.getContext('2d').drawImage(im, 0, 0, 344, 192);
+    const q = document.createElement('canvas'); q.width = 86; q.height = 48;
+    q.getContext('2d').drawImage(p, 0, 0, 86, 48);
+    const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(q, 0, 0, 640, 360);
+    x.fillStyle = 'rgba(0,0,0,0.68)'; x.fillRect(0, 0, 640, 360);      // mais escuro
+    x.fillStyle = `rgba(${tom},0.24)`; x.fillRect(0, 0, 640, 360);   // tom da vez
+    return fundoCache[chave] = c;
+  }
+  // azulejo da textura: as máscaras em silhueta lilás, em fileiras desencontradas (tijolinho)
+  const MASCARAS_FUNDO_IMG = carregar('../assets/hud/mascaras-fundo.webp', []);
+  let texMascaras = null;
+  function texturaMascaras() {
+    if (texMascaras) return texMascaras;
+    const im = MASCARAS_FUNDO_IMG; if (!im.naturalWidth) return null;
+    const mw = 120, mh = Math.round(im.naturalHeight * mw / im.naturalWidth), cw = 210, ch = 140;
+    const c = document.createElement('canvas'); c.width = cw * 2; c.height = ch * 2;
+    const x = c.getContext('2d');
+    for (const [px, py] of [[0, 0], [cw, 0], [cw / 2, ch], [cw / 2 + cw, ch], [-cw / 2, ch]])
+      x.drawImage(im, px + (cw - mw) / 2, py + (ch - mh) / 2, mw, mh);
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = '#c9a8ff'; x.fillRect(0, 0, c.width, c.height);
+    return texMascaras = c;
+  }
   function fundoTelas(t) {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#140825'); g.addColorStop(1, '#06030c');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.save(); ctx.strokeStyle = 'rgba(164,107,255,0.06)'; ctx.lineWidth = 14;
-    const des = (t * 30) % 60;
-    for (let x = -H; x < W + H; x += 60) { ctx.beginPath(); ctx.moveTo(x + des, 0); ctx.lineTo(x + des - H, H); ctx.stroke(); }
-    ctx.restore();
+    const cenas = MAPAS().filter(k => CENARIOS[k].imagem?.naturalWidth);
+    if (cenas.length) {
+      const DUR = 7, FUSAO = 1.6, i = Math.floor(t / DUR), dentro = t - i * DUR;
+      const desenha = (n, alfa) => {
+        const c = fundoCena(cenas[n % cenas.length], FUNDO_TONS[n % FUNDO_TONS.length]); if (!c) return;
+        const prog = Math.max(0, Math.min(1, (t - n * DUR) / (DUR + FUSAO)));
+        const w = W * 1.12, h = H * 1.12;
+        ctx.save(); ctx.globalAlpha = alfa; ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(c, -(w - W) * (0.15 + 0.7 * prog), -(h - H) / 2, w, h);
+        ctx.restore();
+      };
+      desenha(i, 1);
+      if (dentro > DUR - FUSAO) desenha(i + 1, (dentro - (DUR - FUSAO)) / FUSAO);
+    }
+    // textura de máscaras "chora agora, ri depois" (no lugar das listras), bem apagada, andando na diagonal
+    const tex = texturaMascaras();
+    if (tex) {
+      const des = (t * 18) % tex.height;
+      ctx.save(); ctx.globalAlpha = 0.07; ctx.imageSmoothingEnabled = true;
+      for (let y = -tex.height + des; y < H; y += tex.height)
+        for (let x = -tex.width + des * (tex.width / tex.height); x < W; x += tex.width) ctx.drawImage(tex, Math.round(x), Math.round(y));
+      ctx.restore();
+    }
     const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.7)');
     ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
@@ -3252,11 +3306,11 @@ window.iniciarJogo = () => {
 
   // ---------- modo torres ----------
   // escolhe o lutador, depois a torre; sobe luta por luta contra a IA (cada vez mais difícil).
-  // No topo da torre lendária ficam os bosses (caixas pretas até eles entrarem no jogo)
+  // No topo de TODAS as torres fica o boss final (o Matutue; caixa preta até ele entrar no jogo)
   const TORRES = [
-    { id: 'novato', nome: 'LIL BABY', lutas: 3, ia: ['lil-baby', 'lil-baby', 'thugg'] },
-    { id: 'guerreiro', nome: 'THUGG', lutas: 5, ia: ['lil-baby', 'thugg', 'thugg', 'og-gangsta', 'og-gangsta'] },
-    { id: 'lenda', nome: 'OG GANGSTA', lutas: 99, ia: ['thugg', 'og-gangsta'], bosses: 3 },
+    { id: 'novato', nome: 'LIL BABY', lutas: 3, ia: ['lil-baby', 'lil-baby', 'thugg'], bosses: 1 },
+    { id: 'guerreiro', nome: 'THUGG', lutas: 5, ia: ['lil-baby', 'thugg', 'thugg', 'og-gangsta', 'og-gangsta'], bosses: 1 },
+    { id: 'lenda', nome: 'OG GANGSTA', lutas: 99, ia: ['thugg', 'og-gangsta'], bosses: 1 },
   ];
   const torre = { escolha: 0, def: null, adv: [], pos: 0, resultado: null, tSubiu: -9, tResultado: -9 };
   function torresVencidas() { try { return JSON.parse(localStorage.getItem('legado-torres') || '{}'); } catch (_) { return {}; } }
@@ -3325,7 +3379,7 @@ window.iniciarJogo = () => {
       ctx.save(); if (!escolhida) ctx.globalAlpha = 0.6;
       // nome da torre na gótica (a grafite deixava LIL BABY parecendo LIL DADY)
       textoFonte('roxa', t.nome.toLowerCase(), cx, 584, Math.min(30, 30 * (larg - 40) / Math.max(1, larguraFonte('roxa', t.nome.toLowerCase(), 30))));
-      textoFonte('roxa', lutas + ' lutas' + (t.bosses ? ' + bosses' : ''), cx, 616, 17);
+      textoFonte('roxa', lutas + ' lutas' + (t.bosses ? ' + boss' : ''), cx, 616, 17);
       ctx.restore();
       if (escolhida) { ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 3; ctx.strokeRect(cx - larg / 2 + 14, 140, larg - 28, 500); }
     });
@@ -3383,7 +3437,7 @@ window.iniciarJogo = () => {
       if (t.resultado === 'campeao') {
         desenharEnfeite('coroa', W / 2, 300, 70);
         textoFonte('ouro', 'CAMPEAO DA TORRE', W / 2, 392, 44);
-        if (t.def.bosses) textoFonte('roxa', 'os bosses do topo chegam em breve', W / 2, 428, 17);
+        if (t.def.bosses) textoFonte('roxa', 'o boss do topo chega em breve', W / 2, 428, 17);
         dicas([['ok', 'voltar ao menu']], W / 2, 452, 24);
       } else {
         textoFonte('ouro', 'PERDEU', W / 2, 360, 54);
