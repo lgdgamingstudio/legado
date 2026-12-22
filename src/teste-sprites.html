@@ -202,7 +202,7 @@ if (!window.LEGADO_DEV) document.body.classList.add('publicado');
 window.VERSAO = new URLSearchParams(location.search).get('v') || '';
 window.comVersao = url => window.VERSAO ? `${url}?v=${window.VERSAO}` : url;
 // dados de sprite de cada personagem (gerados por ferramentas/recortar-sprites.ps1)
-const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie', 'kenai', 'bcart', 'arthurzim', 'xvictor', 'vet-edu', 'crivin', 'matutue', 'matutue-2'];
+const PERSONAGENS_ARQUIVOS = ['natsu', 'breno-bala', 'aime', 'dedos-magicos', 'guie', 'kenai', 'bcart', 'xvictor', 'vet-edu', 'crivin', 'matutue', 'matutue-2'];
 (async () => {
   try {
     const r = await fetch('../versao.json', { cache: 'no-store' });
@@ -686,77 +686,6 @@ window.iniciarJogo = () => {
                      aura: { de: 0, ate: 5, cor: '150,90,255', tam: 26 },
                      projetil: { frame: 6, segura: true, img: 'aguia', explosao: 'explosao-super', x: 215, y: 280, vel: 950, dano: 22,
                                  escala: 1.15, centro: true, msVoo: 80, solido: true, escalaExplosao: 2.4, msExplosao: 75 } },
-      },
-    },
-    'arthurzim': {
-      nome: 'ARTHURZIM', superNome: 'LEGENDARY BODYBUILDER!', corSuper: '#ffd35a',
-      tamanho: 1.15,       // ele todo 15% maior (parecia pequeno na luta)
-      animKo: 'ko', koNoChao: 'ko',
-      // fumaça (especial): os punhos voando, o punho grande do fim, o "puff" de cada acerto e a fumaça
-      // se desfazendo; super: as duas mulheres entrando e a poeira quando ele cai de volta
-      efeitos: {
-        fumaca: ['efeitos/fumaca-01.png', 'efeitos/fumaca-02.png', 'efeitos/fumaca-03.png'],
-        'fumaca-grande': ['efeitos/fumaca-grande-01.png', 'efeitos/fumaca-grande-02.png'],
-        'fumaca-puff': 'efeitos/fumaca-puff-01.png', 'fumaca-fim': 'efeitos/fumaca-fim-01.png',
-        mulheres: 'efeitos/mulheres-01.png', poeira: 'efeitos/poeira-01.png',
-      },
-      anim: {
-        'parado':       { ms: 150, loop: true },
-        'andar-frente': { ms: 90, loop: true },
-        'andar-tras':   { ms: 95, loop: true },
-        'agachar':      { ms: 50, seguraEm: 3 },
-        'defesa':       { ms: 50, seguraEm: 3 },
-        'defesa-agachado': { ms: 50, seguraEm: 3 },
-        'soco-fraco':   { ms: [60, 70, 110, 80, 70],             golpe: { frames: [2, 3], dano: 3 } },
-        'soco-forte':   { ms: [70, 80, 90, 170, 110, 100],       golpe: { frames: [3, 4], dano: 6, forte: true } },
-        'chute-fraco':  { ms: [60, 70, 90, 130, 80],             golpe: { frame: 3, dano: 3 } },
-        'chute-forte':  { ms: [80, 90, 100, 110, 190, 110],      golpe: { frame: 4, dano: 7, forte: true } },
-        // agachado + soco forte: sobe com o punho (os quadros do meio são no ar)
-        'uppercut':     { ms: [60, 70, 90, 120, 120, 110, 110],  golpe: { frames: [3, 4], dano: 8, forte: true },
-                          arco: { de: 3, ate: 5, alt: 110 } },
-        'rasteira':     { ms: [80, 90, 110, 220, 130, 110],      golpe: { frames: [3], dano: 6, forte: true },
-                          desloca: [3, -5, 35, -33, -17, -37] },   // desliza pra frente e volta pro lugar (sem pular de posição)
-        'soco-fraco-ar':  { ms: [40, 60, 70, 150, 120],          ar: true, golpe: { frames: [3], dano: 3 } },
-        'soco-forte-ar':  { ms: [40, 50, 60, 80, 170, 120],      ar: true, golpe: { frames: [4], dano: 6 } },
-        'chute-fraco-ar': { ms: [40, 60, 70, 150, 120],          ar: true, golpe: { frames: [3], dano: 4 } },
-        'chute-forte-ar': { ms: [40, 50, 60, 80, 170, 120],      ar: true, golpe: { frames: [4], dano: 7 } },
-        // não veio sheet de tomar dano: os 2 primeiros quadros do knockdown
-        'dano':         { ms: [260], tamanho: 1.2 },   // só o tranco (o 2º quadro do knockdown já era ele voando)   // os quadros do knockdown vieram menores que o parado
-        'queda':        { ms: [90, 110, 130, 160, 500], prox: 'levantar', tamanho: 1.2,
-                          desloca: [13, 20, -71, -107, -104] },   // cai sempre pra trás
-        // não veio sheet de levantar: o k.o. de trás pra frente (ajoelhado → em pé)
-        'levantar':     { ms: [220, 180], tamanho: 1.1, desloca: [-128, -63] },   // continua de onde a queda parou
-        'ko':           { ms: [120, 160, 200, 1000], segura: true },
-        'vitoria':      { ms: [160, 160, 160, 260, 160, 160, 1000], segura: true },
-        'derrota':      { ms: [200, 200, 220, 260, 1000], segura: true },
-        'pular':        { ms: 90, salto: { ar: [1, 5] } },
-        'mortal-frente': { ms: 90, salto: { vx: 330, ar: [1, 4] } },
-        'mortal-tras':   { ms: 80, salto: { vx: -300, ar: [1, 6] } },
-        // meia barra (SMOKE FISTS): dá um trago no baseado, solta a fumaça e manda os punhos de fumaça um
-        // atrás do outro (cada um acerta sozinho); o último é o punho grande, que derruba
-        'especial':   { ms: [100, 140, 170, 230, 150, 120, 120, 120, 120, 170, 200], custo: 50,
-                        tiros: [
-                          { frame: 5, img: 'fumaca', explosao: 'fumaca-puff', x: 150, y: 300, vel: 900, dano: 3, forte: false, multi: true, escala: 0.85, msVoo: 80, escalaExplosao: 0.8 },
-                          { frame: 6, img: 'fumaca', explosao: 'fumaca-puff', x: 150, y: 290, vel: 950, dano: 3, forte: false, multi: true, escala: 0.85, msVoo: 80, escalaExplosao: 0.8 },
-                          { frame: 7, img: 'fumaca', explosao: 'fumaca-puff', x: 150, y: 305, vel: 950, dano: 3, forte: false, multi: true, escala: 0.85, msVoo: 80, escalaExplosao: 0.8 },
-                          { frame: 8, img: 'fumaca', explosao: 'fumaca-puff', x: 150, y: 295, vel: 1000, dano: 3, forte: false, multi: true, escala: 0.85, msVoo: 80, escalaExplosao: 0.8 },
-                          { frame: 9, img: 'fumaca-grande', explosao: 'fumaca-fim', x: 160, y: 300, vel: 1000, dano: 8, forte: true, escala: 0.9, msVoo: 90, escalaExplosao: 1.1 },
-                        ] },
-        // barra cheia (LEGENDARY BODYBUILDER), 4 partes:
-        // 1) as duas mulheres entram pela esquerda, beijam ele e os olhos viram coração (oponente congelado)
-        'super':   { ms: [900, 320, 320, 450, 600], custo: 150, congela: 99, prox: 'super-2',
-                     entrada: { img: 'mulheres', de: 0, ate: 0, x0: -1000, x1: -230, escala: 0.92 } },
-        // 2) a camiseta rasga e ele vira o bodybuilder
-        'super-2': { ms: [260, 260, 320, 500], tamanho: [1, 1.04, 1.12, 1.14],   // cresce até o tamanho dos socos (o último quadro veio bem maior na sheet)
-                     superParte: true, semGanho: true, congela: 99, prox: 'super-3' },
-        // 3) avança no oponente e solta a sequência de socos; o último arremessa longe
-        'super-3': { ms: [180, 150, 110, 110, 260], tamanho: 1.45, superParte: true, semGanho: true, congela: 4, prox: 'super-4', lanca: 620,
-                     avanco: { de: 0, ate: 1, vel: 1100, perto: 270 }, repetir: { de: 2, ate: 3, vezes: 3 },   // bodybuilder é enorme: para mais longe
-                     multi: { frames: [2, 3, 4], dano: 4, danoFinal: 13, forte: true, alcance: 420 } },
-        // 4) flexiona, salta pra fora da tela, volta caindo já normal e a poeira sobe quando ele aterrissa
-        'super-4': { ms: [350, 520, 420, 300], tamanho: [1.45, 1.3, 1, 1], superParte: true, semGanho: true,
-                     alturas: { 1: [0, 1150], 2: [1150, 0] },
-                     explode: { frame: 3, img: 'poeira', x: 0, y: 190, escala: 1 } },
       },
     },
     'xvictor': {
@@ -2785,8 +2714,6 @@ window.iniciarJogo = () => {
     'matutue':       { 'especial': [[1, 'carga', 0.7], [3, 'rajada', 0.8]], 'super': [[0, 'carga-super']], 'super-2': [[0, 'rajada', 1], [1, 'explosao-2', 0.7]], 'transformar': [[0, 'explosao-2', 0.9]] },
     'matutue-2':     { 'especial': [[1, 'carga', 0.6], [2, 'vento', 0.8], [8, 'vento', 0.8]], 'super': [[0, 'carga-super']], 'transformacao': [[0, 'carga-super'], [3, 'explosao-2', 0.9]] },
     'xvictor':       { 'especial': [[3, 'arrancada', 0.8], [6, 'vento', 0.8]], 'super': [[0, 'carga-super']], 'super-3': [[3, 'vento', 0.7]] },
-    'arthurzim':     { 'especial': [[3, 'fumaca', 0.8], [5, 'fumaca-tiro', 0.6], [6, 'fumaca-tiro', 0.6], [7, 'fumaca-tiro', 0.6], [8, 'fumaca-tiro', 0.6], [9, 'fumaca-tiro', 1]],
-                       'super': [[0, 'carga-super']], 'super-2': [[2, 'critico']], 'super-4': [[1, 'arrancada', 0.8], [3, 'chao']] },
     'bcart':         { 'especial': [[4, 'chave'], [5, 'carro']], 'super': [[0, 'carga-super']], 'super-3': [[4, 'aguia'], [6, 'rajada', 0.6]] },
   };
   // aba escondida / app em segundo plano: para a música
@@ -3269,7 +3196,7 @@ window.iniciarJogo = () => {
   // os 13 do elenco: os que já estão no jogo e caixas pretas pros que ainda vão entrar
   // (o Matutue não entra na seleção: vai ser o boss final das torres)
   // a última caixa é a do ALEATÓRIO: confirmar nela sorteia um dos lutadores
-  const ELENCO_FUTURO = { 'vet-edu': 'VET EDU', arthurzim: 'ARTHURZIM', crivin: 'CRIVIN', xvictor: 'XVICTOR' };
+  const ELENCO_FUTURO = { 'vet-edu': 'VET EDU', crivin: 'CRIVIN', xvictor: 'XVICTOR' };
   const ALEATORIO = 'aleatorio';
   const ELENCO = [...NOMES, ...Object.keys(ELENCO_FUTURO).filter(c => !NOMES.includes(c)), ALEATORIO];
   const pronto = ch => TODOS.includes(ch);   // tem sprite (o boss também aparece nas telas de VS, torre e fotos)
