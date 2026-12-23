@@ -934,17 +934,17 @@ window.iniciarJogo = () => {
         'agachar':      { ms: 50, seguraEm: 3 },
         'defesa':       { ms: 50, seguraEm: 2 },
         'defesa-agachado': { ms: 50, seguraEm: 3 },
-        'soco-fraco':   { ms: [60, 70, 110, 80, 70],             golpe: { frames: [2], dano: 4 } },
-        'soco-forte':   { ms: [60, 70, 80, 120, 150, 100, 90],   golpe: { frames: [3, 4], dano: 7, forte: true } },
-        'chute-fraco':  { ms: [60, 70, 120, 90, 70],             golpe: { frames: [2], dano: 4 } },
-        'chute-forte':  { ms: [60, 70, 80, 130, 150, 100, 90],   golpe: { frames: [3, 4], dano: 8, forte: true } },
-        'uppercut':     { ms: [60, 70, 80, 110, 130, 120, 110, 100], golpe: { frames: [3, 4], dano: 9, forte: true },
+        'soco-fraco':   { ms: [60, 70, 110, 80, 70],             golpe: { frames: [2], dano: 3 } },
+        'soco-forte':   { ms: [60, 70, 80, 120, 150, 100, 90],   golpe: { frames: [3, 4], dano: 6, forte: true } },
+        'chute-fraco':  { ms: [60, 70, 120, 90, 70],             golpe: { frames: [2], dano: 3 } },
+        'chute-forte':  { ms: [60, 70, 80, 130, 150, 100, 90],   golpe: { frames: [3, 4], dano: 7, forte: true } },
+        'uppercut':     { ms: [60, 70, 80, 110, 130, 120, 110, 100], golpe: { frames: [3, 4], dano: 8, forte: true },
                           arco: { de: 3, ate: 6, alt: 80 } },
-        'rasteira':     { ms: [70, 80, 130, 160, 110, 100],      golpe: { frames: [2, 3], dano: 7, forte: true } },
-        'soco-fraco-ar':  { ms: [40, 60, 120, 120, 100],         ar: true, golpe: { frames: [2, 3], dano: 4 } },
-        'soco-forte-ar':  { ms: [40, 50, 60, 130, 130, 100],     ar: true, golpe: { frames: [3, 4], dano: 7 } },
+        'rasteira':     { ms: [70, 80, 130, 160, 110, 100],      golpe: { frames: [2, 3], dano: 6, forte: true } },
+        'soco-fraco-ar':  { ms: [40, 60, 120, 120, 100],         ar: true, golpe: { frames: [2, 3], dano: 3 } },
+        'soco-forte-ar':  { ms: [40, 50, 60, 130, 130, 100],     ar: true, golpe: { frames: [3, 4], dano: 6 } },
         'chute-fraco-ar': { ms: [40, 60, 120, 120, 100],         ar: true, golpe: { frames: [2, 3], dano: 4 } },
-        'chute-forte-ar': { ms: [40, 50, 60, 130, 130, 100, 90], ar: true, golpe: { frames: [3, 4], dano: 8 } },
+        'chute-forte-ar': { ms: [40, 50, 60, 130, 130, 100, 90], ar: true, golpe: { frames: [3, 4], dano: 7 } },
         'dano':         { ms: [260] },
         'queda':        { ms: [80, 90, 100, 110, 120, 130, 160, 450], prox: 'levantar' },
         'levantar':     { ms: [180, 90, 80, 80, 80, 80, 80, 80, 80, 90, 120] },
@@ -965,7 +965,7 @@ window.iniciarJogo = () => {
                         invoca: { frame: 1, etapas: [
                           { ms: 340, img: 'orbe-forma', msQuadro: 115, dono: true, x: 105, y: 265, escala: [0.18, 0.42], surge: 0.3, brilho: true },
                         ] },
-                        tiros: [{ frame: 3, img: 'orbe-voo', explosao: 'estouro-fumaca', x: 150, y: 270, vel: 760, dano: 14, forte: true,
+                        tiros: [{ frame: 3, img: 'orbe-voo', explosao: 'estouro-fumaca', x: 150, y: 270, vel: 700, dano: 10, forte: true,
                                   escala: 0.5, msVoo: 70, estouraNaAltura: true, escalaExplosao: 1.3, msExplosao: 65 }] },
         // barra cheia (APOCALYPSE), 3 partes:
         // 1) para, levanta os braços e conjura: chamas sobem do chão e uma esfera gigante de energia primordial
@@ -980,9 +980,9 @@ window.iniciarJogo = () => {
         'super-2': { ms: [160, 800], superParte: true, semGanho: true, congela: 99, prox: 'super-3',
                      tiros: [
                        ...[[0, 0, 300, 1.0], [0, 90, 250, 1.15], [1, 0, 330, 1.25], [1, 110, 270, 1.4]].map(([frame, atraso, y, escala]) =>
-                         ({ frame, atraso, img: 'orbe-voo', explosao: 'estouro', x: 140, y, vel: 950, dano: 3, forte: false, multi: true,
+                         ({ frame, atraso, img: 'orbe-voo', explosao: 'estouro', x: 140, y, vel: 950, dano: 2, forte: false, multi: true,
                             escala, msVoo: 60, estouraNaAltura: true, escalaExplosao: 1.1, msExplosao: 55, volSom: 0.6 })),
-                       { frame: 1, atraso: 240, img: 'orbe-voo', explosao: 'explosao', x: 140, y: 290, vel: 950, dano: 10, forte: true,
+                       { frame: 1, atraso: 240, img: 'orbe-voo', explosao: 'explosao', x: 140, y: 290, vel: 950, dano: 8, forte: true,
                          escala: 2.0, msVoo: 60, escalaExplosao: 1.9, msExplosao: 90 },
                      ] },
         // 3) fica imóvel observando e volta pra guarda
@@ -1010,17 +1010,17 @@ window.iniciarJogo = () => {
         'agachar':      { ms: 50, seguraEm: 3 },
         'defesa':       { ms: 50, seguraEm: 2 },
         'defesa-agachado': { ms: 50, seguraEm: 3 },
-        'soco-fraco':   { ms: [50, 60, 110, 80, 60],             golpe: { frames: [2], dano: 5 } },
-        'soco-forte':   { ms: [50, 60, 80, 120, 150, 100, 80],   golpe: { frames: [3, 4], dano: 8, forte: true } },
-        'chute-fraco':  { ms: [50, 60, 120, 90, 60],             golpe: { frames: [2], dano: 5 } },
-        'chute-forte':  { ms: [50, 60, 80, 130, 150, 100, 80],   golpe: { frames: [3, 4], dano: 9, forte: true } },
-        'uppercut':     { ms: [50, 60, 90, 110, 120, 110, 100, 90], golpe: { frames: [2, 3, 4], dano: 10, forte: true },
+        'soco-fraco':   { ms: [50, 60, 110, 80, 60],             golpe: { frames: [2], dano: 4 } },
+        'soco-forte':   { ms: [50, 60, 80, 120, 150, 100, 80],   golpe: { frames: [3, 4], dano: 7, forte: true } },
+        'chute-fraco':  { ms: [50, 60, 120, 90, 60],             golpe: { frames: [2], dano: 4 } },
+        'chute-forte':  { ms: [50, 60, 80, 130, 150, 100, 80],   golpe: { frames: [3, 4], dano: 8, forte: true } },
+        'uppercut':     { ms: [50, 60, 90, 110, 120, 110, 100, 90], golpe: { frames: [2, 3, 4], dano: 8, forte: true },
                           arco: { de: 2, ate: 5, alt: 90 } },
-        'rasteira':     { ms: [60, 70, 130, 160, 110, 100],      golpe: { frames: [2, 3], dano: 8, forte: true } },
-        'soco-fraco-ar':  { ms: [40, 50, 60, 120, 120, 80, 70, 60], ar: true, golpe: { frames: [3, 4], dano: 5 } },
-        'soco-forte-ar':  { ms: [40, 50, 60, 70, 130, 130, 80, 60], ar: true, golpe: { frames: [4, 5], dano: 8 } },
-        'chute-fraco-ar': { ms: [40, 50, 60, 130, 100, 80],      ar: true, golpe: { frames: [3], dano: 5 } },
-        'chute-forte-ar': { ms: [40, 60, 130, 130, 100],         ar: true, golpe: { frames: [2, 3], dano: 9 } },
+        'rasteira':     { ms: [60, 70, 130, 160, 110, 100],      golpe: { frames: [2, 3], dano: 6, forte: true } },
+        'soco-fraco-ar':  { ms: [40, 50, 60, 120, 120, 80, 70, 60], ar: true, golpe: { frames: [3, 4], dano: 4 } },
+        'soco-forte-ar':  { ms: [40, 50, 60, 70, 130, 130, 80, 60], ar: true, golpe: { frames: [4, 5], dano: 7 } },
+        'chute-fraco-ar': { ms: [40, 50, 60, 130, 100, 80],      ar: true, golpe: { frames: [3], dano: 4 } },
+        'chute-forte-ar': { ms: [40, 60, 130, 130, 100],         ar: true, golpe: { frames: [2, 3], dano: 8 } },
         'dano':         { ms: [240] },
         'queda':        { ms: [80, 90, 100, 110, 120, 130, 160, 450], prox: 'levantar' },
         'levantar':     { ms: [180, 90, 80, 80, 80, 80, 80, 80, 90, 120] },
@@ -1033,16 +1033,16 @@ window.iniciarJogo = () => {
         'mortal-tras':   { ms: 85, salto: { vx: -320, ar: [1, 5] } },
         // meia barra (VOID CLAWS): as mãos viram garras espectrais e ele corta várias vezes (a última derruba)
         'especial':   { ms: [100, 110, 80, 110, 90, 120, 100, 110, 80, 130, 140, 160], custo: 50,
-                        multi: { frames: [2, 3, 8, 9], dano: 3, danoFinal: 7, forte: true, alcance: 380 },
+                        multi: { frames: [2, 3, 8, 9], dano: 2, danoFinal: 6, forte: true, alcance: 380 },
                         explode: { frame: 9, img: 'arranhao', x: 300, y: 260, escala: 1.3, ms: 80 } },
         // barra cheia: chamas roxas sobem do chão, mãos espectrais esmagam o oponente, o espírito ancestral
         // surge cuspindo fogo e tudo explode
         'super':   { ms: [250, 300, 350, 400, 600], custo: 150, congela: 99, prox: 'super-2', esperaObjeto: true,
                      invoca: { frame: 4, congela: true, etapas: [
-                       { ms: 420, img: 'chama', msQuadro: 70, alvo: true, x: 0, chao: true, escala: 0.9, acerta: true, mais: true, forte: false, dano: 4, raio: 280, som: 'fumaca', vol: 0.8 },
-                       { ms: 540, img: 'maos', msQuadro: 90, alvo: true, x: 0, y: 230, escala: 1.4, acerta: true, mais: true, forte: false, dano: 5, raio: 280, som: 'urso', vol: 0.7 },
-                       { ms: 720, img: 'demonio', msQuadro: 120, alvo: true, x: -40, chao: true, escala: 1.5, acerta: true, mais: true, forte: false, dano: 5, raio: 300, som: 'dragao', vol: 0.8 },
-                       { ms: 540, img: 'explosao', msQuadro: 90, alvo: true, x: 0, chao: true, escala: 1.6, acerta: true, mais: true, dano: 12, raio: 300, treme: 0.7 },
+                       { ms: 420, img: 'chama', msQuadro: 70, alvo: true, x: 0, chao: true, escala: 0.9, acerta: true, mais: true, forte: false, dano: 2, raio: 280, som: 'fumaca', vol: 0.8 },
+                       { ms: 540, img: 'maos', msQuadro: 90, alvo: true, x: 0, y: 230, escala: 1.4, acerta: true, mais: true, forte: false, dano: 3, raio: 280, som: 'urso', vol: 0.7 },
+                       { ms: 720, img: 'demonio', msQuadro: 120, alvo: true, x: -40, chao: true, escala: 1.5, acerta: true, mais: true, forte: false, dano: 4, raio: 300, som: 'dragao', vol: 0.8 },
+                       { ms: 540, img: 'explosao', msQuadro: 90, alvo: true, x: 0, chao: true, escala: 1.6, acerta: true, mais: true, dano: 9, raio: 300, treme: 0.7 },
                        { ms: 450, img: 'fumaca', msQuadro: 90, chao: true, escala: 1.4, some: true, solta: true },
                      ] } },
         'super-2': { ms: [300, 300, 400], superParte: true, semGanho: true },
@@ -1078,6 +1078,13 @@ window.iniciarJogo = () => {
                     especial: 0.6,  pulo: 0.08, antiAereo: 0.35, recua: 0.15, emenda: 0.4 },
     'og-gangsta': { nome: 'OG GANGSTA', reacao: [0.1, 0.22],  agressao: 0.8,  defesa: 0.7,  perfeito: 0.55,
                     especial: 0.9,  pulo: 0.1,  antiAereo: 0.8,  recua: 0.1,  emenda: 0.75 },
+    // boss final (Matutue): um nível por torre. barraSeg = quanto a barra dele enche sozinha por segundo [1ª forma, 2ª forma]
+    'boss-novato':    { nome: 'MATUTUE', reacao: [0.45, 0.8],  agressao: 0.45, defesa: 0.18, perfeito: 0.1,
+                        especial: 0.3,  pulo: 0.05, antiAereo: 0.1,  recua: 0.3,  emenda: 0.15, barraSeg: [1, 1.5] },
+    'boss-guerreiro': { nome: 'MATUTUE', reacao: [0.32, 0.58], agressao: 0.55, defesa: 0.3,  perfeito: 0.2,
+                        especial: 0.4,  pulo: 0.07, antiAereo: 0.25, recua: 0.22, emenda: 0.3,  barraSeg: [1.5, 2] },
+    'boss-lenda':     { nome: 'MATUTUE', reacao: [0.22, 0.4],  agressao: 0.65, defesa: 0.42, perfeito: 0.3,
+                        especial: 0.55, pulo: 0.08, antiAereo: 0.4,  recua: 0.15, emenda: 0.45, barraSeg: [2, 3] },
   };
   let iaNivel = 'thugg';
   try { const s = localStorage.getItem('legado-ia'); if (s && (s === 'off' || IA_NIVEIS[s])) iaNivel = s; } catch (_) {}
@@ -2267,6 +2274,7 @@ window.iniciarJogo = () => {
   };
   window.LEGADO_DEBUG = { p1: () => p1, p2: () => p2, jogo: () => jogo, musica: () => musica,   // pra testes pelo console
     img: (ch, a, f) => imgs[ch]?.[a]?.[f], meta: (ch, a) => SPRITES[ch]?.[a], pers: ch => PERSONAGENS[ch],
+    ia: n => { iaNivel = n; ia.acao = null; ia.prox = 0; },   // nível da IA (inclusive os do boss)
     passo: (ms = 1000 / 60) => quadroJogo(antes + ms) };   // avança o jogo na mão (aba escondida não roda o laço)
   // os controles podem ter pedido um ajuste antes do jogo carregar
   if (window.cenaPendente) window.ajustarCena(...window.cenaPendente);
@@ -3430,7 +3438,7 @@ window.iniciarJogo = () => {
     const i = torre.pos, ias = torre.def.ia;
     const ehBoss = i >= torre.adv.length;
     selP2.value = ehBoss ? BOSS : torre.adv[i];
-    iaNivel = ehBoss ? 'og-gangsta' : ias[Math.min(i, ias.length - 1)];
+    iaNivel = ehBoss ? 'boss-' + torre.def.id : ias[Math.min(i, ias.length - 1)];
     jogo.boss = ehBoss ? { fase: 1 } : null;
     if (ehBoss) carregarPersonagem('matutue-2');   // a 2ª forma já vem baixando
     sairP2(); jogo.infinita = false;
@@ -3722,7 +3730,6 @@ window.iniciarJogo = () => {
   const escolher = l => l[Math.floor(Math.random() * l.length)];
   function controlarIA() {
     const eu = p2, ele = p1, n = IA_NIVEIS[iaNivel];
-    if (jogo.boss && !eu.ko) eu.barra = Math.min(BARRA_MAX, eu.barra + (eu.ch === 'matutue-2' ? 0.22 : 0.15));   // boss: a barra enche sozinha
     if (eu.ko || ele.ko) { if (eu.livre && !eu.demo) eu.set('parado'); return; }
     if (jogo.superDe === ele) return;   // congelado pelo super do outro
     const dist = Math.abs(ele.x - eu.x);
@@ -4287,7 +4294,12 @@ window.iniciarJogo = () => {
         jogo.intro.t += dt;
         for (const p of [p1, p2]) if (p.livre && p.anim !== 'parado') p.set('parado');
         if (jogo.intro.t >= INTRO_T) { const d = jogo.intro.depois; jogo.intro = null; soltarTeclas(); if (d) jogo.mensagem(...d); }
-      } else { controlarP1(); controlarP2(); }
+      } else {
+        controlarP1(); controlarP2();
+        // boss: a barra enche sozinha, devagar (só quando ninguém está no meio de um super)
+        const cheia = IA_NIVEIS[iaNivel]?.barraSeg;
+        if (jogo.boss && cheia && !p2Humano && !p2.ko && !jogo.superDe) p2.ganhar(cheia[p2.ch === 'matutue-2' ? 1 : 0] * dt);
+      }
       // durante o super, o oponente fica congelado até o golpe sair
       const sd = jogo.superDe;
       if (sd && sd.anim !== 'super' && !sd.cfg.superParte) jogo.superDe = null;
