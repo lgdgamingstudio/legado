@@ -1,0 +1,18 @@
+# o que NAO vai pro site da Cloudflare (mesma sintaxe do .gitignore)
+.git
+.gitignore
+.github
+.claude
+.wrangler
+.assetsignore
+node_modules
+wrangler.jsonc
+_referencias
+ferramentas
+_sheet.png
+_preview
+*.md
+*.ps1
+*.bat
+docs
+teste-ps5.html

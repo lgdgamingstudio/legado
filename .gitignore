@@ -5,3 +5,7 @@ assets/sprites/**/frames/_preview/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# simulador da Cloudflare
+.wrangler/
+node_modules/

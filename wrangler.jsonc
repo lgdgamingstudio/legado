@@ -1,0 +1,7 @@
+{
+  // Cloudflare (lgdfighter.com.br): publica o jogo como site estatico.
+  // O deploy roda sozinho a cada push no GitHub (npx wrangler deploy).
+  "name": "lgdfighter",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./" }
+}
